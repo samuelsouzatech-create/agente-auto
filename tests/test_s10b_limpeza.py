@@ -85,8 +85,14 @@ def test_excecoes_usam_o_indice():
     assert {"idx_mensagens_loja", "idx_mensagens_loja_direcao"} <= aceitos
     plano = _plano("SELECT canal, MAX(criado_em) FROM mensagens WHERE direcao = ? GROUP BY canal", ("x",))
     assert any(nome in plano for nome in aceitos), plano
-    assert "idx_custos_data" in _plano(
-        "SELECT AVG(latencia_ms) FROM uso_custos WHERE criado_em >= ?", ("2026-01-01",))
+    # RG3 (Maratona 5): como no AR com as mensagens, o PostgreSQL às vezes escolhe OUTRO índice de
+    # uso_custos que também tem criado_em (idx_custos_loja_data), conforme as estatísticas; os dois servem.
+    plano_custos = _plano("SELECT AVG(latencia_ms) FROM uso_custos WHERE criado_em >= ?", ("2026-01-01",))
+    with closing(conectar()) as c:
+        com_data = {l[0] for l in c.execute("SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'uso_custos'")
+                    .fetchall() if "criado_em" in l[1]}
+    assert "idx_custos_data" in com_data
+    assert any(nome in plano_custos for nome in com_data), plano_custos
 
 
 def test_paginacao():

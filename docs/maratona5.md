@@ -445,3 +445,81 @@ porque o reinício normal indexa com o Gemini (proibido neste bloco).
 - Testes antigos ajustados: `test_s4a_configuracao.py` (a lista de campos do Plano e limites ganhou o
   limite diário: 25 -> 26) e o do RG1 que copiava a régua sem confirmar.
 - Branch `regua-2`, tag `rg2`.
+
+---
+
+## Merge do RG2 (30/11/2026)
+Merge na `main` (commit `26b58fb`), suíte 935 + 1263 + 1148 = **3346 passaram**; push e tag `agente-rg2`.
+
+## RG3 — Textos dos modelos e prazos; demo pronta (branch `regua-3`, saiu da `main` 26b58fb)
+
+Sem canal real. O prompt do Léo não mudou; o prompt do redator também não. Sem migração.
+
+### 1. Textos dos modelos (`segmentos/veiculos/modelos.json`)
+Trocados EXATAMENTE pelos textos pedidos: `retomada_alternativa`, `retomada_geral`, `reativacao_contato`,
+`pos_venda_troca`, `reativacao_cliente`. Os antigos tinham "chegou um"/"Chegaram opções novas"/"Chegaram
+carros novos" (fato que ninguém informou) e "Temos boas condições" (promessa).
+- Teste novo (`tests/test_rg3_textos_e_prazos.py`): TODO modelo de TODO segmento (`segmentos/*/modelos.json`,
+  hoje só veículos tem) passa pelas MESMAS checagens que barram o texto do redator: fato inventado, ação
+  inventada, promessa, preço e emoji. Passam os 11. O teste também prova que os textos antigos seriam
+  barrados.
+- `_texto_reserva` (o texto pronto quando a IA falha): passou nas mesmas checagens, nos 3 toques e nos 3
+  casos (carro disponível, carro vendido com parecido, sem carro). Não precisou mudar.
+- `modelos_loja` (o que a loja tem na Meta): **não guarda texto**, só status (rascunho, submetido, aprovado,
+  rejeitado) e a categoria da Meta (teste confere). O texto vem sempre do `modelos.json`: as lojas já usam o
+  texto novo, não há o que atualizar nelas. **Atenção para a Meta:** um modelo que já foi submetido ou
+  aprovado com o texto antigo precisa ser submetido de novo (nenhuma loja fictícia submeteu nada).
+
+### 2. Primeiro toque em 20 h (decisão NOVA do analista, registrada no `docs/decisoes_e_roteiro.md`)
+- `remarketing.primeiro_toque_h` padrão **20** (era 48) e o mínimo desde a última fala do cliente
+  **20 h** (era 24 h; `app/lojas.MIN_HORAS_SEM_RESPOSTA`). 2º e 3º toques iguais (120 h e 288 h). Assim o 1º
+  toque cai DENTRO da janela de 24 h do WhatsApp: vai como texto livre do redator, sem custo de modelo.
+- **Detalhe que o pedido não previa:** o horário de envio de cada dia é o horário de envio (padrão
+  09:00-19:00) **cortado pela abertura da loja** (regra do H13), e o fim não entra (19:00 já é fora). Na
+  loja padrão (aberta até 18:00), a faixa real é 09:00-17:59. Testes (relógio fixo, WhatsApp):
+  - conversa às **15h** -> 1º toque às **11h** do dia seguinte, janela aberta, **pelo redator**;
+  - conversa às **23h** -> alvo às **19h** do dia seguinte, mas 19h já é fora do horário -> sai às **09:00
+    do outro dia**, com a janela fechada (34 h): **por modelo**. O pedido esperava "19h do dia seguinte";
+    isso só aconteceria com uma loja aberta depois das 19h e com o fim da faixa contando. **Decisão para
+    o analista:** deixar assim (a janela fecha antes) ou mudar a regra da faixa;
+  - conversa às **21:59** -> 17:59 do dia seguinte, ainda dentro: pelo redator (teste a mais);
+  - conversa **sábado às 22h** -> domingo não envia -> **segunda às 09:00**, janela fechada: **por modelo**.
+- Testes antigos ajustados SEM mudar o que conferem (eles tinham o "48 h" na preparação):
+  `test_etapa2_bloco2.py` (esperar antes do 1º toque: 47 h -> 19 h; conversa recente do Léo: 30 h -> 13 h;
+  ordem dos elegíveis: 100 h -> 85 h, porque com 20 h e a regra de atraso do RG1 o cliente de 100 h já
+  estaria atrasado) e o cenário "aguardando_intervalo" do S6 (47 h -> 19 h).
+- **Teste `-m api` do redator com o Gemini real** (1 vez): **6 de 6 PASSARAM** (18 respostas, nenhuma
+  barrada), custo **US$ 0,0031**. Relatório: `logs/testes_api/remarketing_20261130_123000.txt`.
+  Acabamento visto: o modelo repete quase o mesmo texto nas 3 tentativas do mesmo caso (é a mesma entrada).
+
+### 3. Revisão desligada por padrão
+- O passo `revisao` da régua de veículos vem com `"ativo": false`: não é agendado (teste). Os outros passos
+  continuam ligados.
+- **Como o operador liga:** hoje **não há tela nem configuração** para ligar um passo; a função
+  `regua.ligar_passo(loja, passo, ativo)` existe, mas só por código. **Item para o ensaio:** ligar a revisão
+  de uma loja hoje exige um comando (ex.: no Docker, `python -c` chamando `regua.ligar_passo`), ou uma tela
+  nova no painel do operador (Mensagens automáticas).
+- Régua copiada nas 4 lojas fictícias (`python scripts/copiar_regua.py --todas --confirmar`):
+| Loja | Nome | Régua copiada | Revisão | Agendados cancelados |
+|---|---|---|---|---|
+| 1 | Loja 1 | proxima (7 passos) | desligada | 0 |
+| 2 | Auto Center Teste | proxima (7 passos) | desligada | 0 |
+| 3 | Loja Prática | proxima (7 passos) | desligada | 0 |
+| 4 | Recife Seminovos Demo | proxima (7 passos) | desligada | 0 (a demo estava sem agendados desde o RG2) |
+
+### 4. Mensagem dupla (reativação x pós-venda)
+- **Existia em parte.** A reativação já pulava quem tem pós-venda **agendado** ("Já está no pós-venda"), mas
+  NÃO quem **recebeu** pós-venda há pouco. Ex.: cliente que comprou há 6 meses recebe a revisão (ou outro
+  passo) e, numa reativação de "parados há 3 meses", também receberia a `reativacao_cliente` dias depois.
+- Agora pula também quem teve pós-venda **enviado nos últimos 30 dias**, com motivo próprio
+  **`pos_venda_recente`** ("Recebeu mensagem do pós-venda nos últimos 30 dias"), na montagem da fila e logo
+  antes de enviar (é a mesma regra). Testes: enviado há 10 dias pula; há 40 dias não; agendado continua
+  pulando; outra loja não conta.
+
+### Suíte do RG3
+- 3 partes: 954 + 1285 + 1136 = **3375 passaram**, 0 falhas (+29 do RG3).
+- Na 1ª rodada (e de novo na repetição da parte 3), 1 falha em `test_s10b_limpeza.py::test_excecoes_usam_o_indice`:
+  o PostgreSQL escolheu outro índice de `uso_custos` que também tem a data (`idx_custos_loja_data`), conforme
+  as estatísticas. É o mesmo tipo de oscilação que o AR (Maratona 4) consertou para as mensagens; não tem a
+  ver com o RG3 (passa sozinho). O teste agora aceita qualquer índice de `uso_custos` com `criado_em`
+  (continua exigindo que exista o `idx_custos_data`). A parte 3 rodou de novo inteira: 1136 passaram.
