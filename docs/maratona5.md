@@ -523,3 +523,21 @@ carros novos" (fato que ninguém informou) e "Temos boas condições" (promessa)
   as estatísticas. É o mesmo tipo de oscilação que o AR (Maratona 4) consertou para as mensagens; não tem a
   ver com o RG3 (passa sozinho). O teste agora aceita qualquer índice de `uso_custos` com `criado_em`
   (continua exigindo que exista o `idx_custos_data`). A parte 3 rodou de novo inteira: 1136 passaram.
+
+### 5. Demo pronta para o ensaio
+- Docker montado a partir da `regua-3` (9 peças saudáveis) e demo reiniciada NO DOCKER, com a indexação
+  (`docker compose exec -T api-painel python scripts/reiniciar_demo.py`). Loja demo número 4. Senhas novas
+  das pessoas de teste em `logs/demo/senhas_demo_2026-11-30.txt` (fora do Git; conferido com `git check-ignore`).
+- **Pós-venda da demo com a régua nova:** régua ativa "proxima" de 7 passos (agradecimento 1 dia,
+  acompanhamento 7, avaliação **15**, **conferir a transferência 20**, revisão **desligada**, troca à vista 365,
+  troca financiada). **17 passos agendados**, todos da régua ativa: avaliação 4, conferir a transferência 5,
+  acompanhamento 2, troca à vista 3, troca financiada 3. Os cancelados (13) são das vendas antigas do
+  histórico da demo, com a data já passada (regra de sempre: passo com mais de 3 dias de atraso não é agendado).
+
+### Custo do Gemini neste pedido
+- Teste `-m api` do redator: **US$ 0,0031**.
+- Indexação da base no reinício da demo: **não medida** (a indexação não passa pela conta da bancada; é
+  centavos). Total estimado: abaixo de US$ 0,05 (teto do pedido: US$ 0,50).
+
+### Fim do RG3
+- Branch `regua-3`, tag `rg3`. Docker ligado a partir da `regua-3`.
