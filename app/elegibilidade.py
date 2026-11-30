@@ -25,9 +25,10 @@ Ordem das conferências (a primeira que barrar decide o motivo):
 
 Toques: só os ENVIADOS contam (simulado, falhou e bloqueado não gastam
 o teto nem o limite). Teto vale por lead e canal (UNIQUE da migração 5).
-Intervalos: o 1º toque usa remarketing.primeiro_toque_h, contado da última
+Intervalos: o 1º toque usa remarketing.primeiro_toque_h (RG3: padrão 20 h), contado da última
 mensagem da conversa (de qualquer lado); o toque N usa intervalos_h[N-1],
-contado do toque anterior. Nunca antes de 24 h da última fala do cliente.
+contado do toque anterior. Nunca antes de 20 h da última fala do cliente (RG3: era 24 h), para o 1º
+toque cair dentro da janela de 24 h do WhatsApp.
 
 Atraso (RG1): passou mais de ATRASO_MAXIMO (3 dias) da hora em que o toque deveria sair: "atrasado",
 não sai mais (a conversa nova do cliente recomeça a conta do 1º toque).
@@ -59,7 +60,7 @@ CANAIS_COM_REMARKETING = ("whatsapp", "telegram", "instagram")   # telegram: mod
 CANAIS_SEM_MODELO = frozenset({"instagram"})
 HORARIO_ENVIO_PADRAO = "09:00-19:00"
 DIAS_ENVIO_PADRAO = (0, 1, 2, 3, 4, 5)
-PRIMEIRO_TOQUE_PADRAO_H = 48
+PRIMEIRO_TOQUE_PADRAO_H = 20               # RG3: era 48
 INTERVALOS_PADRAO_H = (48, 120, 288)
 CARENCIA_PADRAO_DIAS = 7
 # RG1 (Maratona 5): toque que passou mais que isto da hora em que deveria sair não sai mais (não

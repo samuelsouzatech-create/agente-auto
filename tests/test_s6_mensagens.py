@@ -186,7 +186,7 @@ def _c_respondeu(lj):
 
 
 def _c_aguardando_intervalo(lj):
-    _conversa(lj, horas=47)
+    _conversa(lj, horas=19)             # RG3: 1º toque em 20 h
     return lj, L, "whatsapp", AGORA
 
 

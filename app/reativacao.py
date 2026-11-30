@@ -33,6 +33,7 @@ OPCOES_MESES = (3, 6, 12, 24)
 MESES_PADRAO = 6
 DIAS_POR_MES = 30.4375
 INTERVALO_ENTRE_REATIVACOES = timedelta(days=180)
+POS_VENDA_RECENTE = timedelta(days=30)        # RG3: nada de reativação logo depois de um pós-venda
 MAX_POR_LOTE = 500
 JANELA_CONTEXTO = timedelta(hours=72)
 MODELO_CLIENTE = "reativacao_cliente"
@@ -62,6 +63,7 @@ MOTIVOS = {
     "conversou_recente": "Conversou com a loja há pouco tempo",
     "comprou_recente": "Comprou há pouco tempo",
     "tem_pos_venda": "Já está no pós-venda",
+    "pos_venda_recente": "Recebeu mensagem do pós-venda nos últimos 30 dias",      # RG3
     "reativado_recente": "Já foi reativado nos últimos 6 meses",
     "ja_na_fila": "Já está na fila",
     "fora_do_publico": "Fora do público escolhido",
@@ -98,6 +100,7 @@ class Fotografia:
     compras: dict = field(default_factory=dict)      # telefone -> dia da última compra (AAAA-MM-DD)
     com_vendedor: set = field(default_factory=set)
     pos_venda: set = field(default_factory=set)
+    pos_venda_recente: set = field(default_factory=set)      # RG3: pós-venda enviado nos últimos 30 dias
     reativados: set = field(default_factory=set)
     na_fila: set = field(default_factory=set)
     bloqueados: set = field(default_factory=set)
@@ -134,6 +137,9 @@ def fotografia(loja_id, agora: datetime) -> Fotografia:
             "AND estado IN ('aguardando_humano', 'humano_assumiu')")
         foto.pos_venda = conjunto(
             "SELECT fone_br(lead_id) FROM regua_execucoes WHERE loja_id = ? AND estado = 'agendado'")
+        foto.pos_venda_recente = conjunto(           # RG3: a mensagem dupla (pós-venda + reativação)
+            "SELECT fone_br(lead_id) FROM regua_execucoes WHERE loja_id = ? AND estado = 'enviado' "
+            "AND executado_em >= ?", (loja_id, para_banco(agora - POS_VENDA_RECENTE)))
         foto.reativados = conjunto(
             "SELECT telefone FROM reativacao WHERE loja_id = ? AND estado = 'enviado' AND enviado_em >= ?",
             (loja_id, desde))
@@ -180,6 +186,8 @@ def motivo_para_nao_reativar(foto: Fotografia, contato: dict, agora: datetime, m
         return "comprou_recente"
     if fone in foto.pos_venda:
         return "tem_pos_venda"
+    if fone in foto.pos_venda_recente:
+        return "pos_venda_recente"
     if fone in foto.reativados:
         return "reativado_recente"
     if publico == "nunca_compraram" and compra:

@@ -30,7 +30,9 @@ from app.segmentos import segmento_existe, segmentos_disponiveis
 # ---------------------------------------------------------------------
 MAX_BOLHAS = 3
 TETO_TOQUES_REMARKETING = 3
-MIN_HORAS_SEM_RESPOSTA = 24
+# RG3 (Maratona 5, decisão do analista): 20 h (era 24 h). O 1º toque cai DENTRO da janela de 24 h do
+# WhatsApp (texto livre do redator, sem custo de modelo).
+MIN_HORAS_SEM_RESPOSTA = 20
 MODULOS = ("whatsapp", "instagram", "agendamento", "fotos", "remarketing", "pos_venda",
            "estoque")   # C2a (D2): estoque = a aba Estoque do painel da loja
 TIPOS_ENVIO = ("remarketing", "pos_venda", "reativacao")
@@ -88,7 +90,7 @@ PADROES: dict = {
     },
     "handoff": {"reaviso_min": 5, "gestor_min": 10},
     "remarketing": {
-        "primeiro_toque_h": 48,
+        "primeiro_toque_h": 20,                   # RG3: era 48 (decisão do analista)
         "intervalos_h": [48, 120, 288],
         "max_toques": 3,
         "horario_envio": "09:00-19:00",

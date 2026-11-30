@@ -19,13 +19,13 @@
       "nome": "retomada_alternativa",
       "categoria": "marketing",
       "objetivo": "Remarketing: o carro de interesse foi vendido; oferece um parecido.",
-      "texto": "Oi, {nome}! Aqui é o {agente}, da {loja}. Aquele carro que você viu já foi vendido, mas chegou um {carro} bem parecido. Quer dar uma olhada?"
+      "texto": "Oi, {nome}! Aqui é o {agente}, da {loja}. Aquele carro que você viu já foi vendido, mas temos um {carro} bem parecido. Quer dar uma olhada?"
     },
     {
       "nome": "retomada_geral",
       "categoria": "marketing",
       "objetivo": "Remarketing sem carro definido.",
-      "texto": "Oi, {nome}! Aqui é o {agente}, da {loja}. Passando para saber se você ainda está procurando carro. Chegaram opções novas por aqui, quer que eu te mostre?"
+      "texto": "Oi, {nome}! Aqui é o {agente}, da {loja}. Passando para saber se você ainda está procurando carro. Se quiser, te ajudo a encontrar uma opção no nosso estoque."
     },
     {
       "nome": "pos_venda_agradecimento",
@@ -61,19 +61,19 @@
       "nome": "pos_venda_troca",
       "categoria": "marketing",
       "objetivo": "Oferta de troca.",
-      "texto": "Oi, {nome}! Aqui é o {agente}, da {loja}. Já pensou em trocar o {carro}? Temos boas condições para quem já é cliente. Quer que eu te mostre algumas opções?"
+      "texto": "Oi, {nome}! Aqui é o {agente}, da {loja}. Já pensou em trocar o {carro}? Se quiser, te mostro algumas opções do nosso estoque."
     },
     {
       "nome": "reativacao_contato",
       "categoria": "marketing",
       "objetivo": "Reativação: contato antigo da base, parado há meses, sem compra registrada.",
-      "texto": "Oi, {nome}! Aqui é o {agente}, da {loja}. Faz um tempo que a gente não conversa. Chegaram carros novos por aqui; se estiver pensando em comprar ou trocar, quer que eu te mostre algumas opções?"
+      "texto": "Oi, {nome}! Aqui é o {agente}, da {loja}. Faz um tempo que a gente não conversa. Se estiver pensando em comprar ou trocar de carro, posso te mostrar as opções que temos hoje."
     },
     {
       "nome": "reativacao_cliente",
       "categoria": "marketing",
       "objetivo": "Reativação: cliente que comprou há bastante tempo.",
-      "texto": "Oi, {nome}! Aqui é o {agente}, da {loja}. Faz um tempo desde a compra do {carro}. Como ele está? Se pensar em trocar, temos boas condições para quem já é cliente da casa."
+      "texto": "Oi, {nome}! Aqui é o {agente}, da {loja}. Faz um tempo desde a compra do {carro}. Como ele está? Se pensar em trocar, é só me chamar."
     }
   ]
 }

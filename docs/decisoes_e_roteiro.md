@@ -327,3 +327,6 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
 - 27/11/2026, RG2: limite diário do remarketing (`remarketing.max_por_dia`, padrão 50, dia da loja); copiar a régua
   só com confirmação (cancela os agendados com `regua_trocada`); régua nova copiada para as 4 lojas fictícias.
   Acompanhamento de 7 dias fica "marketing" até a Meta decidir (o sistema guarda a categoria da Meta, mas nada a grava sozinho ainda).
+- 30/11/2026, RG3: **DECISÃO NOVA do analista: o 1º toque do remarketing sai em 20 h (era 48 h) e o mínimo desde a
+  última fala do cliente passa a 20 h (era 24 h)**, para o 1º toque cair dentro da janela de 24 h do WhatsApp. Textos
+  de 5 modelos trocados; revisão desligada por padrão; reativação pula quem recebeu pós-venda nos últimos 30 dias.

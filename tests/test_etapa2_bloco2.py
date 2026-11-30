@@ -82,7 +82,7 @@ def test_lead_parado_48h_recebe_o_primeiro_toque(ligada):
 
 
 def test_antes_de_48h_espera_e_diz_quando(ligada):
-    _conversa(horas=47)
+    _conversa(horas=19)                 # RG3: o 1º toque passou de 48 h para 20 h
     d = avaliar(1, LEAD, "whatsapp", AGORA)
     assert d.motivo == "aguardando_intervalo" and d.proximo_em == AGORA + timedelta(hours=1)
 
@@ -96,7 +96,7 @@ def test_23h_nao_dispara_25h_dispara(ligada, horas, esperado):
 
 def test_conversa_recente_do_leo_adia_e_cai_na_abertura(ligada):
     _msg(1, LEAD, "cliente", 60)
-    _msg(1, LEAD, "leo", 30)            # alvo: amanhã 6h em Recife, antes de abrir
+    _msg(1, LEAD, "leo", 13)            # RG3 (20 h): alvo hoje 19h em Recife, depois de fechar -> amanhã 9h
     d = avaliar(1, LEAD, "whatsapp", AGORA)
     assert d.motivo == "aguardando_intervalo" and d.proximo_em == AMANHA_9H
 
@@ -282,7 +282,7 @@ def test_sem_loja_e_recusado():
 
 def test_elegiveis_respeita_vagas_e_ordem(ligada):
     salvar_config(1, {"remarketing.limite_mensal": 1}, "teste")
-    _conversa(lead_id="A", horas=100)
+    _conversa(lead_id="A", horas=85)    # RG1/RG3: com 100 h o toque já estaria 3+ dias atrasado
     _conversa(lead_id="B", horas=60)
     _conversa(lead_id="C", horas=70)
     registrar_situacao(1, "C", "nao_contatar", motivo="teste")
