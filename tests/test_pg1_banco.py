@@ -93,7 +93,8 @@ def test_base_tem_as_mesmas_tabelas_e_colunas_do_sqlite_v20():
     mig21 = {"instagram_comentarios", "instagram_legendas", "clientes_vinculados", "pedidos_exclusao"}
     novas_21 = {"mensagens": ("id_externo",), "leads": ("origem", "origem_detalhe", "telefone", "telefone_em")}
     mig22 = {"cofre_credenciais"}      # SE2 (Maratona Segurança): só acrescenta a tabela do cofre
-    assert set(banco.tabelas()) == set(ESQUEMA_V20) | memoria | mig21 | mig22     # PG2: + memória das conversas
+    mig25 = {"remarketing_cutucadas"}  # RG3b (Maratona 5): só acrescenta a tabela da cutucada
+    assert set(banco.tabelas()) == set(ESQUEMA_V20) | memoria | mig21 | mig22 | mig25     # PG2: + memória das conversas
     for tabela, colunas in ESQUEMA_V20.items():
         assert tuple(banco.colunas(tabela)) == colunas + novas_21.get(tabela, ()), tabela
 

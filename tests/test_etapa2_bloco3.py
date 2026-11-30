@@ -276,7 +276,7 @@ def test_texto_com_cara_de_robo_vira_reserva():
 # ---------------------------------------------------------------- falhas
 def test_falha_no_envio_so_repete_depois_de_6h():
     _ligar()
-    _conversa("111")
+    _conversa("111", ha=timedelta(hours=26))     # RG3b: com 72 h, o 1º toque (2 h) passaria de 3 dias de atraso
     env = EnviadorFalso(ok=False)
     _rodar(envio_real=True, enviador=env)
     _rodar(AGORA + timedelta(hours=1), envio_real=True, enviador=env)

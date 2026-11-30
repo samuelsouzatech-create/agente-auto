@@ -34,6 +34,7 @@ from app.jobs.reativacao import envio_real_ligado as reativacao_real_ligado
 from app.jobs.reativacao import rodar_reativacao
 from app.jobs.remarketing import INTERVALO_S as INTERVALO_REMARKETING_S
 from app.jobs.remarketing import envio_real_ligado, rodar_remarketing
+from app.jobs.cutucada import rodar_cutucadas
 from app.jobs.trava import TTL_S, TravaRunner, cliente_redis_sincrono
 from app.jobs import batimento
 
@@ -165,6 +166,15 @@ def main(argv=None) -> int:
                           f"handoff={r['handoffs']} gasto={r['gastos']}")
             except Exception:
                 traceback.print_exc()
+
+            if not args.sem_remarketing:          # RG3b: a cutucada é conferida a CADA ciclo (30 s)
+                try:
+                    t = rodar_cutucadas(**_com_vivo(vivo))
+                    feitos = {k: v for k, v in t.items() if v and k != "pulado"}
+                    if feitos:
+                        print(f"[Runner] {datetime.now():%H:%M:%S} cutucada: {feitos}")
+                except Exception:
+                    traceback.print_exc()
 
             if not args.sem_remarketing and _na_vez(ultimo_remarketing, INTERVALO_REMARKETING_S):
                 ultimo_remarketing = time.monotonic()

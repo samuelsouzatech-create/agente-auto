@@ -82,7 +82,7 @@ def test_lead_parado_48h_recebe_o_primeiro_toque(ligada):
 
 
 def test_antes_de_48h_espera_e_diz_quando(ligada):
-    _conversa(horas=19)                 # RG3: o 1º toque passou de 48 h para 20 h
+    _conversa(horas=1)                  # RG3b: o 1º toque sai 2 h depois (era 20 h no RG3, 48 h antes)
     d = avaliar(1, LEAD, "whatsapp", AGORA)
     assert d.motivo == "aguardando_intervalo" and d.proximo_em == AGORA + timedelta(hours=1)
 
@@ -96,8 +96,8 @@ def test_23h_nao_dispara_25h_dispara(ligada, horas, esperado):
 
 def test_conversa_recente_do_leo_adia_e_cai_na_abertura(ligada):
     _msg(1, LEAD, "cliente", 60)
-    _msg(1, LEAD, "leo", 13)            # RG3 (20 h): alvo hoje 19h em Recife, depois de fechar -> amanhã 9h
-    d = avaliar(1, LEAD, "whatsapp", AGORA)
+    _msg(1, LEAD, "leo", -7)            # RG3b (2 h): o Léo falou às 19h; alvo 21h, depois das 20h -> amanhã 9h
+    d = avaliar(1, LEAD, "whatsapp", AGORA + timedelta(hours=7, minutes=1))
     assert d.motivo == "aguardando_intervalo" and d.proximo_em == AMANHA_9H
 
 
@@ -216,12 +216,19 @@ def test_de_noite_espera_a_abertura(ligada):
 
 def test_domingo_pula_para_segunda(ligada):
     domingo = datetime(2026, 11, 8, 15, 0, tzinfo=timezone.utc)
-    # RG1: a conversa terminou 49 h antes do DOMINGO (antes: 49 h antes de terça, e no domingo o
-    # toque já estaria 5 dias atrasado; agora toque atrasado mais de 3 dias não sai).
-    _conversa(horas=49 - int((domingo - AGORA).total_seconds() // 3600))
+    # RG3b: o 1º toque sai todos os dias (faixa 9-20); quem segue os dias de envio da loja (sem
+    # domingo) são o 2º e o 3º toques. Aqui: 1º toque 1 h antes de AGORA, o 2º (120 h) cai no domingo.
+    _conversa(horas=3)
+    _toque(1, LEAD, 1, 1)
     d = avaliar(1, LEAD, "whatsapp", domingo)
-    assert d.motivo == "fora_do_horario"
+    assert (d.toque, d.motivo) == (2, "fora_do_horario")
     assert d.proximo_em == datetime(2026, 11, 9, 12, 0, tzinfo=timezone.utc)
+
+
+def test_primeiro_toque_sai_no_domingo(ligada):
+    domingo = datetime(2026, 11, 8, 15, 0, tzinfo=timezone.utc)                 # 12h em Recife
+    _conversa(horas=3 - int((domingo - AGORA).total_seconds() // 3600))
+    assert avaliar(1, LEAD, "whatsapp", domingo).elegivel
 
 
 def test_limite_do_mes_atingido(ligada):
@@ -282,9 +289,9 @@ def test_sem_loja_e_recusado():
 
 def test_elegiveis_respeita_vagas_e_ordem(ligada):
     salvar_config(1, {"remarketing.limite_mensal": 1}, "teste")
-    _conversa(lead_id="A", horas=85)    # RG1/RG3: com 100 h o toque já estaria 3+ dias atrasado
+    _conversa(lead_id="A", horas=70)    # RG1/RG3b: com mais horas o toque (2 h) já estaria 3+ dias atrasado
     _conversa(lead_id="B", horas=60)
-    _conversa(lead_id="C", horas=70)
+    _conversa(lead_id="C", horas=65)
     registrar_situacao(1, "C", "nao_contatar", motivo="teste")
     todos = {d.lead_id: d.motivo for d in candidatos(1, AGORA)}
     assert todos == {"A": "elegivel", "B": "elegivel", "C": "nao_contatar"}

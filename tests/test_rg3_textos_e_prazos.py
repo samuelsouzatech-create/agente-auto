@@ -158,61 +158,58 @@ def _quando_sai(lead, de: datetime, ate: datetime):
     return None, None
 
 
-def test_padrao_e_20_horas():
+# RG3b (Maratona 5): a regra das 20 h do RG3 foi SUBSTITUÍDA pela decisão do Samuel (cutucada em 5 min e
+# 1º toque em 2 h, na faixa 9-20 todos os dias). Os mesmos horários do pedido do RG3, com a regra nova
+# (sem cutucada aqui: ela tem os testes próprios em tests/test_rg3b_cutucada.py).
+def test_padrao_agora_e_2_horas():
     loja = lojas.carregar_loja(1)
-    assert loja.get("remarketing.primeiro_toque_h") == 20
-    assert lojas.MIN_HORAS_SEM_RESPOSTA == 20
+    assert loja.get("remarketing.primeiro_toque_h") == 2
 
 
-def test_conversa_as_15h_sai_no_dia_seguinte_as_11h_pelo_redator():
+def test_conversa_as_15h_sai_as_17h_pelo_redator():
     lead = "5581933330001"
     conversa = datetime(2026, 11, 3, 15, 0, tzinfo=RECIFE)                # terça 15h
     _preparar_wa(lead, conversa)
     quando, janela = _quando_sai(lead, conversa, conversa + timedelta(days=3))
-    assert quando == datetime(2026, 11, 4, 11, 0, tzinfo=RECIFE) and janela is True
+    assert quando == datetime(2026, 11, 3, 17, 0, tzinfo=RECIFE) and janela is True
     env = Enviador()
     rmk.rodar_remarketing(quando.astimezone(timezone.utc), envio_real=True, redator=_redator, enviador=env,
                           lojas=[1], pausa_s=0)
     assert env.textos == [lead] and env.modelos == []                     # texto livre, sem modelo
 
 
-def test_conversa_as_23h_tem_alvo_as_19h_e_como_19h_ja_e_fora_do_horario_sai_as_9h_por_modelo():
-    """O alvo é 19:00 do dia seguinte (23h + 20 h). O horário de envio padrão é 09:00-19:00 e às 19:00
-    já está FECHADO (o fim não entra). Então sai às 09:00 do outro dia, com a janela de 24 h fechada:
-    por modelo. (Divergência do pedido, que esperava 19h: decisão para o analista no diário.)"""
+def test_conversa_as_23h_sai_as_9h_seguintes_pelo_redator():
+    """23h + 2 h = 01h, fora da faixa 9-20: sai às 09:00 seguintes, com a janela de 24 h ainda aberta."""
     lead = "5581933330002"
     conversa = datetime(2026, 11, 3, 23, 0, tzinfo=RECIFE)                # terça 23h
     _preparar_wa(lead, conversa)
-    d = avaliar(1, lead, "whatsapp", datetime(2026, 11, 4, 18, 59, tzinfo=RECIFE).astimezone(timezone.utc))
-    assert d.motivo == "aguardando_intervalo"
     quando, janela = _quando_sai(lead, conversa, conversa + timedelta(days=3))
-    assert quando == datetime(2026, 11, 5, 9, 0, tzinfo=RECIFE) and janela is False
+    assert quando == datetime(2026, 11, 4, 9, 0, tzinfo=RECIFE) and janela is True
     env = Enviador()
     rmk.rodar_remarketing(quando.astimezone(timezone.utc), envio_real=True, redator=_redator, enviador=env,
                           lojas=[1], pausa_s=0)
-    assert env.modelos == [lead] and env.textos == []
+    assert env.textos == [lead] and env.modelos == []
 
 
-def test_conversa_as_21h59_sai_as_17h59_pelo_redator():
-    """O horário de envio de cada dia é o de envio (09:00-19:00) CORTADO pela abertura da loja (H13; a loja
-    1 abre até 18:00). Conversa às 21:59 -> 17:59 do dia seguinte: dentro do horário e da janela."""
+def test_conversa_as_17h59_sai_as_19h59_pelo_redator():
+    """O fim da faixa não entra: 19:59 ainda sai; o horário da loja (aberta até 18:00) não conta no 1º toque."""
     lead = "5581933330004"
-    conversa = datetime(2026, 11, 3, 21, 59, tzinfo=RECIFE)
+    conversa = datetime(2026, 11, 3, 17, 59, tzinfo=RECIFE)
     _preparar_wa(lead, conversa)
-    d = avaliar(1, lead, "whatsapp", datetime(2026, 11, 4, 17, 59, tzinfo=RECIFE).astimezone(timezone.utc))
+    d = avaliar(1, lead, "whatsapp", datetime(2026, 11, 3, 19, 59, tzinfo=RECIFE).astimezone(timezone.utc))
     assert d.elegivel and d.janela_aberta is True
 
 
-def test_conversa_sabado_22h_sai_segunda_9h_por_modelo():
+def test_conversa_sabado_22h_sai_domingo_9h_pelo_redator():
     lead = "5581933330003"
     conversa = datetime(2026, 11, 7, 22, 0, tzinfo=RECIFE)                # sábado 22h
     _preparar_wa(lead, conversa)
     quando, janela = _quando_sai(lead, conversa, conversa + timedelta(days=4))
-    assert quando == datetime(2026, 11, 9, 9, 0, tzinfo=RECIFE) and janela is False
+    assert quando == datetime(2026, 11, 8, 9, 0, tzinfo=RECIFE) and janela is True
     env = Enviador()
     rmk.rodar_remarketing(quando.astimezone(timezone.utc), envio_real=True, redator=_redator, enviador=env,
                           lojas=[1], pausa_s=0)
-    assert env.modelos == [lead]
+    assert env.textos == [lead]
 
 
 def test_segundo_e_terceiro_toques_nao_mudam():

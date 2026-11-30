@@ -1557,7 +1557,17 @@ def checar_job(res: "ResultadoRoteiro") -> None:
         if not parecidos:
             res.ok.append(f"{len(toques)} toque(s) diferentes de verdade (abertura e semelhança)")
     if deve.get("envios_no_horario") and res.loja_do_job is not None:
-        fora = [e for e in res.envios_job if not no_horario_de_envio(res.loja_do_job, e["quando"])]
+        from app.elegibilidade import na_faixa_do_primeiro_toque
+        primeiros, fora = set(), []
+        for e in res.envios_job:
+            # RG3b: o 1º toque do remarketing tem faixa própria (9-20, todo dia); os outros, o horário da loja
+            if e["tipo"] == "remarketing" and e.get("lead_id") not in primeiros:
+                primeiros.add(e.get("lead_id"))
+                dentro = na_faixa_do_primeiro_toque(res.loja_do_job, e["quando"])
+            else:
+                dentro = no_horario_de_envio(res.loja_do_job, e["quando"])
+            if not dentro:
+                fora.append(e)
         res.falhas.extend(f"envio fora do horário: {_hora_da_loja(res.loja_do_job, e['quando'])}" for e in fora)
         if not fora:
             res.ok.append(f"{len(res.envios_job)} envio(s), todos no horário de envio da loja")

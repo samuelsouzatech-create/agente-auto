@@ -30,8 +30,8 @@ from app.segmentos import segmento_existe, segmentos_disponiveis
 # ---------------------------------------------------------------------
 MAX_BOLHAS = 3
 TETO_TOQUES_REMARKETING = 3
-# RG3 (Maratona 5, decisão do analista): 20 h (era 24 h). O 1º toque cai DENTRO da janela de 24 h do
-# WhatsApp (texto livre do redator, sem custo de modelo).
+# Mínimo dos intervalos do 2º e do 3º toques (horas). RG3b: o 1º toque não usa mais este mínimo (ele sai
+# 2 h depois da cutucada, na faixa 9-20; ver app/elegibilidade.py).
 MIN_HORAS_SEM_RESPOSTA = 20
 MODULOS = ("whatsapp", "instagram", "agendamento", "fotos", "remarketing", "pos_venda",
            "estoque")   # C2a (D2): estoque = a aba Estoque do painel da loja
@@ -61,6 +61,9 @@ CHAVES_DO_OPERADOR = frozenset({
     "remarketing.limite_mensal", "remarketing.carencia_dias",
     "remarketing.limite_diario_reativacao",
     "remarketing.max_por_dia",                    # RG2: só o operador (o lojista não aumenta o próprio limite)
+    # RG3b: cutucada e 1º toque (decisão do Samuel), só o operador
+    "remarketing.cutucada_min", "remarketing.primeiro_toque_h",
+    "remarketing.faixa_inicio", "remarketing.faixa_fim",
     "instagram.limite_private_replies_h",
     "modo_sombra",                                   # L9: só o operador liga/desliga
 })
@@ -90,7 +93,9 @@ PADROES: dict = {
     },
     "handoff": {"reaviso_min": 5, "gestor_min": 10},
     "remarketing": {
-        "primeiro_toque_h": 20,                   # RG3: era 48 (decisão do analista)
+        "cutucada_min": 5,                        # RG3b: cutucada 5 min depois da última fala do Léo
+        "primeiro_toque_h": 2,                    # RG3b: 2 h depois da cutucada (era 20 no RG3, 48 antes)
+        "faixa_inicio": 9, "faixa_fim": 20,       # RG3b: o 1º toque só começa entre 9 h e 20 h, todo dia
         "intervalos_h": [48, 120, 288],
         "max_toques": 3,
         "horario_envio": "09:00-19:00",
@@ -303,7 +308,10 @@ EDITAVEIS: dict[str, Callable] = {
     "atendimento.aguardando_vendedor": _opcao("conversar", "esperar", "meio_termo"),
     "handoff.reaviso_min": _int(1, 120),
     "handoff.gestor_min": _int(1, 240),
-    "remarketing.primeiro_toque_h": _int(MIN_HORAS_SEM_RESPOSTA, 720),
+    "remarketing.cutucada_min": _int(1, 60),                       # RG3b
+    "remarketing.primeiro_toque_h": _int(1, 72),                   # RG3b: era _int(20, 720)
+    "remarketing.faixa_inicio": _int(0, 23),                       # RG3b
+    "remarketing.faixa_fim": _int(1, 24),                          # RG3b
     "remarketing.intervalos_h": _lista_int(MIN_HORAS_SEM_RESPOSTA, 720, TETO_TOQUES_REMARKETING),
     "remarketing.max_toques": _int(1, TETO_TOQUES_REMARKETING),
     "remarketing.horario_envio": _faixa_horario("08:00", "21:00"),
