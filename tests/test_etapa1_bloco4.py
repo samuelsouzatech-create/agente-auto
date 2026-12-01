@@ -137,7 +137,7 @@ def test_turno_guarda_barra_preco_inventado():
     from app.handoff import estado_do_handoff
     grafo = GrafoRoteiro("O Civic sai por R$ 77.000", urls=["http://f/1.jpg"])
     r = asyncio.run(turno.executar_turno(1, "telegram", "lead-3", "quanto é?", grafo=grafo))
-    assert r.texto == MENSAGEM_SEGURA
+    assert r.texto == MENSAGEM_SEGURA + " Enquanto isso, com quem eu falo?"   # M7 V2: + o próximo passo do chamado
     assert r.midias == [] and r.handoff_aberto
     assert estado_do_handoff("lead-3", 1) == "aguardando_humano"
 

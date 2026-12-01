@@ -383,9 +383,10 @@ def test_guarda_grava_a_mensagem_segura_e_nao_o_preco_inventado(whatsapp):
     grafo.resposta = "O Civic sai por R$ 77.000"   # preço sem origem em tool
     asyncio.run(wh.processar_mensagem("5581", "quanto é o Civic?"))
 
-    assert saidas.respostas == [("5581", MENSAGEM_SEGURA)]
+    # M7 V2 (A5): o chamado da guarda ganha o próximo passo (o nome, que o Léo ainda não sabe)
+    assert saidas.respostas == [("5581", MENSAGEM_SEGURA + " Enquanto isso, com quem eu falo?")]
     hist = historico_do_lead("5581", 1)
-    assert hist[-1]["direcao"] == "leo" and hist[-1]["conteudo"] == MENSAGEM_SEGURA
+    assert hist[-1]["direcao"] == "leo" and hist[-1]["conteudo"] == MENSAGEM_SEGURA + " Enquanto isso, com quem eu falo?"
     assert all("77.000" not in m["conteudo"] for m in hist)
     assert estado_do_handoff("5581", 1) == "aguardando_humano"
 

@@ -255,4 +255,21 @@ Casos novos da V1 (carro vendido sem parecido). Textos reais:
 - Instagram: `test_ig3_instagram_whatsapp.py` (2: a frase agora diz "WhatsApp com DDD"; sem o WhatsApp da loja,
   pede o do cliente), `test_ig3_ponta_a_ponta.py` e `test_ig2_comentarios.py` ("quero sim" é interesse real: o
   pedido do WhatsApp vem na mensagem seguinte), `test_ba2_bancada_instagram.py` (+ o roteiro novo).
+- Achados na suíte completa (a regra nova agindo; só a expectativa mudou):
+  - próximo passo "Enquanto isso, com quem eu falo?" depois do chamado: `test_fase_3_handoff.py` (2 asserts),
+    `test_l2_loja.py::test_promessa_sem_chamado_abre_chamado_no_mesmo_turno`,
+    `test_etapa1_bloco4.py::test_turno_guarda_barra_preco_inventado`, `test_l11_base_e_politica.py` (2),
+    `test_l5c_fechamento.py::test_frase_proibida_no_turno_abre_chamado`;
+  - pix = cliente quente (visita para fechar): `test_l8_referencia_juiz.py::test_pix_no_turno_troca_a_frase_e_abre_chamado`;
+  - frase de oferta com chamado: `test_m3_n2_cerebro.py::test_oferta_so_sem_pergunta_e_sem_acao`;
+  - pós-venda sem nome usa o modelo sem nome: `test_etapa2_bloco6b.py::test_sem_nome_bloqueia` virou
+    `test_sem_nome_usa_o_modelo_sem_nome`;
+  - despedida: `test_m3_n5b_itens.py::test_loja_fechada_mantem_lista_e_frases_do_modelo` (a frase de exemplo "Fico à
+    disposição." virou "Me conta se ficou alguma dúvida.");
+  - chave nova do roteiro: `test_bancada_b1.py::test_le_yaml_com_todos_os_campos` (+ `nao_chama`).
 - Testes novos: `tests/test_m7_v2_fala.py` (31, com os textos reais da bancada, duas lojas).
+
+### Suíte final da V2 (3 partes, uma de cada vez)
+- 1ª rodada: 1282 + 1110 + 1134 passaram e **11 falhas**, todas da lista acima (regra nova). Ajustadas, os 11
+  arquivos rodaram de novo: 400 passaram (+ `test_fase_3_handoff.py` inteiro: 34). Total: **3537 passaram, 0 falhas**.
+- `vendas-2` enviada; tag **`v2`**.

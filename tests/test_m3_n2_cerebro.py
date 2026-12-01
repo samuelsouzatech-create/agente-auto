@@ -126,7 +126,9 @@ def test_oferta_so_sem_pergunta_e_sem_acao():
     assert oferta(True, inicial, "O Corolla está aqui.", False, [], "tem Corolla?")
     assert not oferta(True, inicial, "O Corolla está aqui. Prefere manhã ou tarde? Ok.", False, [], "tem Corolla?")
     assert not oferta(True, inicial, "Visita anotada para sábado às 10h.", False, ["agendar_visita"], "test-drive sábado")
-    assert not oferta(True, inicial, "O Corolla está aqui.", True, [], "tem Corolla?")
+    # M7 V2 (A6): com chamado aberto a oferta vale, fora de assunto sério
+    assert oferta(True, inicial, "O Corolla está aqui.", True, [], "tem Corolla?")
+    assert not oferta(True, inicial, "O Corolla está aqui.", True, [], "tem Corolla?", motivos=["PÓS-VENDA: barulho"])
     assert not oferta(False, inicial, "O Corolla está aqui.", False, [], "tem Corolla?")
 
 

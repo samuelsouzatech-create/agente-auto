@@ -230,7 +230,7 @@ PROMESSA = "Boa pergunta! Vou confirmar com a equipe e o pessoal vai falar com v
 
 def test_promessa_sem_chamado_abre_chamado_no_mesmo_turno(duas_lojas):
     r = _turno(LOJA_A, "lead-l2", PROMESSA)
-    assert r.texto == PROMESSA                     # a resposta não muda
+    assert r.texto == PROMESSA + " Enquanto isso, com quem eu falo?"   # a resposta não muda (M7 V2: + o próximo passo)
     assert r.handoff_aberto
     chamados = _chamados(LOJA_A, "lead-l2")
     assert len(chamados) == 1 and chamados[0]["estado"] == "aguardando_humano"
