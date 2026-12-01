@@ -125,14 +125,14 @@ def test_texto_antes_da_ferramenta_chega_ao_cliente(duas_lojas):
                          "O pessoal da equipe vai falar com você por aqui.")
     r = _turno(LOJA_A, "lt1", "consigo financiar com nome sujo?", grafo)
     assert r.texto == ("Sobre o financiamento, a análise de crédito é feita individualmente.\n\n"
-                       "O pessoal da equipe vai falar com você por aqui.")
+                       "O pessoal da equipe vai falar com você por aqui." + " Enquanto isso, com quem eu falo?")   # M7 V2
 
 
 def test_promessa_repetida_antes_da_ferramenta_sai(duas_lojas):
     grafo = GrafoComTool("Oi! Vou confirmar o endereço com o pessoal da equipe.",
                          "O pessoal da equipe vai falar com você por aqui.")
     r = _turno(LOJA_A, "lt2", "qual o endereço?", grafo)
-    assert r.texto == "Oi!\n\nO pessoal da equipe vai falar com você por aqui."
+    assert r.texto == "Oi!\n\nO pessoal da equipe vai falar com você por aqui." + " Enquanto isso, com quem eu falo?"   # M7 V2
 
 
 def test_sem_ferramenta_continua_igual(duas_lojas):

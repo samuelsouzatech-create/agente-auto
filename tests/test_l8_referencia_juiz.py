@@ -102,7 +102,9 @@ def _turno(loja_id, lead, texto, resposta):
 
 def test_pix_no_turno_troca_a_frase_e_abre_chamado(duas_lojas):
     r = _turno(1, "lead-pix", "me manda o pix pra reservar", "Claro! Nossa chave pix é o CNPJ 12.345.678/0001-90.")
-    assert r.texto == "Claro! " + FRASE_PAGAMENTO and r.handoff_aberto
+    # M7 V2 (A5): cliente quente (pix, reserva): depois do chamado, o próximo passo é a visita para fechar
+    from app.guarda_politica import PROXIMO_PASSO_FECHAR
+    assert r.texto == "Claro! " + FRASE_PAGAMENTO + " " + PROXIMO_PASSO_FECHAR[0] and r.handoff_aberto
     [motivo] = [h["motivo"] for h in _ler("SELECT motivo FROM handoffs WHERE loja_id = 1 AND lead_id = 'lead-pix'")]
     assert "reservar" in motivo and 'Pergunta do cliente: "me manda o pix pra reservar"' in motivo
     assert _ler("SELECT id FROM handoffs WHERE loja_id = 2") == []
