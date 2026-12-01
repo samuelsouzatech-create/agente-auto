@@ -1,0 +1,131 @@
+# Maratona 7 — merge, retomada e simulação, o que o Léo fala, vendedor sumido e visita, implantação sem terminal, chamado do vendedor e bancada
+
+Diário da maratona (01/12/2026). Trabalho sozinho; o Samuel estava fora. Sem canal real, sem túnel, sem abrir o
+`.env`. Gemini só nos testes `-m api` do redator (V1), nos `-m api` do CH e na BANCADA final. Teto da maratona:
+US$ 1,50 (parar de gastar em US$ 1,30).
+
+Cadeia de branches: `main` (Parte A) -> `vendas-1` (V1) -> `vendas-2` (V2) -> `vendas-3` (V3) -> `implantacao-1`
+(IM) -> `chamado-1` (CH). Tags `v1`, `v2`, `v3`, `im1`, `ch1`. Nada de merge na `main` depois da Parte A.
+
+## Script de manter acordado
+
+- Ligado no início (01/12, 12:42) pelo jeito novo: aberto pelo WMI (`Win32_Process.Create`), **fora da árvore de
+  processos da ferramenta**, com sinal de vida a cada 50 s (`acordado.vida`). PID 9364.
+- Conferido no começo de cada parte (anotado em cada seção).
+
+## Contradições encontradas no pedido (anotadas antes de começar)
+
+- Nada no pedido contradiz o `docs/decisoes_e_roteiro.md`.
+- **Dentro do próprio pedido**, a V3 (item 1) e o bloco CH (regra 4) dizem coisas diferentes sobre o chamado
+  ASSUMIDO: a V3 manda o Léo voltar a responder o básico 30 min depois que o vendedor assumiu e sumiu; o CH diz
+  "com conversa assumida, o Léo não fala (comportamento atual). Não mexer nisso" e pede o teste "conversa
+  assumida: o Léo não fala em nenhum caso". Como resolvi: a V3 foi feita como pedida (na branch `vendas-3`); o
+  CH, que é a decisão mais nova do Samuel e sai da última branch, cria o estado "em atendimento" (o vendedor
+  respondeu pelo painel sem clicar em "assumir") e devolve ao "assumir" o silêncio total. Detalhe e pergunta
+  para decidir na seção CH.
+
+---
+
+## Parte A — Merge (RG3c + raio-x)
+
+- Script acordado: rodando (PID 9364, sinal de vida 12:42).
+- `git checkout main ; git pull ; git merge --no-ff origin/raio-x-vendas -m "Merge RG3c e raio-x (vendas e implantacao)"`
+  (commit `327fb3c`).
+- Suíte completa (3 partes, uma de cada vez): 955 + 1285 + 1224 = **3464 passaram, 0 falhas** (o esperado).
+- `main` enviada; tags **`agente-rg3c`** e **`agente-raio-x`** criadas e enviadas.
+
+---
+## Parte V1 — Retomada e simulação (branch `vendas-1`, saiu da `main` 327fb3c)
+
+- Script acordado: conferido no começo da parte (sinal de vida 13:08, PID 9364).
+- Decisões registradas no `docs/decisoes_e_roteiro.md` (Registro de mudanças, 01/12/2026, M7 V1).
+- O prompt do Léo mudou **só no trecho do "vou pensar"** (pedido pela V1, item 1). Migração **27**.
+
+### 1. "Vou pensar" (raio-x A1)
+- `registrar_interesse` com `pediu_tempo` **só grava com prazo** (`retomar_em_dias` > 0, os dias de hoje até a data
+  do cliente). Sem prazo, a ferramenta não grava e devolve "Não anotei: o cliente não disse quando. Responda com
+  leveza, sem pressionar...". A descrição da ferramenta diz "SÓ quando ele diz QUANDO ("mês que vem", "depois do
+  dia 10", "daqui a 15 dias")".
+- Prompt (`prompts/base.md`, JEITO DE CONVERSAR): "Agora não", "vou pensar", "vou ver com minha esposa", sem dizer
+  quando: NÃO use `registrar_interesse`. Com a data: `pediu_tempo` com `retomar_em_dias`. A orientação da
+  ferramenta em `app/core/montagem.py` ganhou "'Vou pensar' sem data: não use".
+- Sem prazo vale o ciclo normal: sem cutucada (o "vou pensar" já era `cliente_encerrou`) e 1º toque em 2 h.
+- **O `pediu_tempo` cai sozinho** quando o cliente volta a escrever: `salvar_mensagem` (direção cliente) apaga a
+  situação `pediu_tempo` daquele cliente naquela loja (sem_interesse e não-contatar não caem).
+- Testes: "vou pensar" -> nada gravado e 1º toque em 2 h; "me chama mês que vem" -> nada até a data (e na data
+  volta); cliente com `pediu_tempo` volta a escrever e some -> ciclo novo (1º toque); loja B não perde o dela.
+
+### 2. Chamado esquecido (A3) — migração 27
+- `alertas.fechar_parados` (roda no ciclo do relógio, junto dos avisos): chamado **aguardando ou assumido** sem
+  nenhuma mensagem (cliente, vendedor ou Léo) há `handoff.fechar_parado_h` horas (padrão **48**, tempo corrido)
+  fecha sozinho com o motivo próprio **`parado`** (coluna nova `handoffs.encerrado_motivo`, migração
+  `027_chamado_parado.sql`, só acrescenta), avisa o gestor uma vez ("chamado fechado por falta de resposta da
+  equipe") e o cliente volta ao ciclo. O chamado fechado assim **não conta para a carência** de 7 dias (ninguém
+  atendeu).
+- Chave `handoff.fechar_parado_h` só do operador (Configuração > Plano e limites, 1 a 720).
+- Testes: aguardando e assumido fecham em 48 h (47 h 59 não), o gestor recebe 1 aviso, o cliente volta (nem
+  `com_vendedor` nem `carencia`); mensagem do vendedor renova o prazo; loja B com 72 h.
+
+### 3. Carro vendido sem parecido (R11)
+- Não bloqueia mais (`carro_vendido` deixou de sair): vai a **retomada geral**. Janela aberta: o redator recebe
+  "Carro de interesse: nenhum. O <vendido> já foi vendido e não há parecido: não ofereça esse carro; ofereça ajuda
+  para achar outra opção no estoque". Janela fechada: modelo **`retomada_geral`**. O texto reserva é o geral.
+
+### 4. Prazos do 2º e 3º toques
+- 2º toque **48 h** depois do 1º; 3º **120 h** depois do 2º (`remarketing.intervalos_h` = `[48, 48, 120]`; o
+  primeiro número não é usado, o 1º toque tem o campo próprio). A chave passou a ser **só do operador**. O freio de
+  6 em 30 dias não mudou.
+
+### 5. Simulação (3j, A4)
+- `tools/simular_financiamento.py`: **sem a taxa cadastrada pela loja, não simula** (o 1,9% do produto deixou de
+  ser usado; `TAXA_PADRAO` saiu); devolve ao Léo: "não diga taxa nem valor de parcela. Chame acionar_handoff com o
+  pedido... Depois ofereça um próximo passo". Com a taxa: mesma conta, "Taxa da loja usada: X% ao mês".
+- Campos novos (opcionais) em Configuração > Financiamento: **`financiamento.entrada_minima_pct`** (% do valor do
+  carro, 0 a 90) e **`financiamento.prazo_maximo_meses`** (6 a 120). Prazo maior: recusa ("o prazo máximo desta loja
+  é de N meses... ofereça simular em até Nx"). Entrada abaixo da mínima: simula e avisa.
+- **Na espera do vendedor a simulação continua**: `FERRAMENTAS_FORA_DA_ESPERA` vazio e o `TEXTO_EM_ESPERA` diz
+  "Simulação de parcelas você continua fazendo, sempre como estimativa (a aprovação é do banco)".
+- As lojas fictícias que simulam (bancada e demo, `scripts/rodar_bancada.py` e `app/demo.py` `CONFIG_DEMO`)
+  passaram a **cadastrar** a taxa de 1,9% (sem isso, os roteiros de simulação deixariam de simular). A demo que
+  está no banco não foi reiniciada.
+
+### 6. Guarda da troca (RG3c)
+- `app/ofertas.py`: aceita "equipe" (ou vendedor, avaliador...) **logo depois do substantivo "avaliação"** ("eu
+  adianto a avaliação com a equipe", "a avaliação para a equipe"). O verbo ("eu avalio", "vou avaliar") e valor
+  ("quanto vale", "valor do seu carro") continuam barrados. Testado com os textos reais do diário da Maratona 6.
+
+### Testes antigos ajustados (só o que a decisão nova mudou)
+- Prazo dos toques (só o prazo): `test_etapa2_bloco2.py` (`test_segundo_toque_depois_de_48h`, antes "de 5 dias";
+  `test_segundo_toque_antes_do_intervalo_espera`; `test_domingo_pula_para_segunda`), `test_etapa2_bloco3.py`
+  (`test_depois_de_enviado_espera_o_intervalo_e_manda_o_toque_2`: 6 dias -> 2 dias), `test_l6_bancada_jobs.py`
+  (`test_pede_parada_e_o_remarketing_para`: 4 dias -> 1 dia, para continuar sendo 1 toque),
+  `test_rg3_textos_e_prazos.py` e `test_rg3b_cutucada.py` (`test_segundo_e_terceiro_toques_nao_mudam`: os
+  padrões agora são 48, 48, 120).
+- Carro vendido: `test_etapa2_bloco3.py` (`..._manda_a_retomada_geral`), `test_etapa2_bloco8.py`
+  (`test_vendido_sem_parecido_vai_a_retomada_geral`, e os 2 de "parecido não conta" agora esperam `retomada_geral`).
+- Simulação: `test_etapa1_bloco2.py` (a loja 1 sem taxa não simula), `test_etapa1_bloco7.py` e
+  `test_revisao_etapa1.py` (a simulação fica na espera do meio-termo), `test_guarda_formatos.py` e `test_tools.py`
+  (cadastram a taxa antes de simular).
+- Ciclo do relógio: `test_etapa1_bloco7b.py` (+ "parados"). Configuração: `test_s4a_configuracao.py` (34 campos;
+  `fechar_parado_h` em Plano e limites). Migração 27: `test_pg1_banco.py` e `test_se3_tranca.py`.
+
+### 7. Gemini real (`-m api`, 1 vez): 17 de 17 passaram, **US$ 0,0076** (40 respostas)
+Relatórios: `logs/testes_api/remarketing_20261201_133850.txt` e `logs/testes_api/rg3b_cutucada_20261201_133850.txt`.
+Casos novos da V1 (carro vendido sem parecido). Textos reais:
+- 1º toque, vendido sem parecido: "Oi Ana, tudo bem? Como aquele Corolla não está mais disponível, gostaria de saber
+  se quer ajuda para encontrar outro sedã aqui na loja ou se prefere agendar uma visita para ver as opções que temos
+  no estoque." / "Oi Ana, tudo bem? Como aquele Corolla não está mais disponível, gostaria de saber se quer que eu te
+  ajude a buscar outra opção de sedã aqui na loja."
+- 2º toque, vendido sem parecido (sem nome): "Olá, aquele Civic não está mais disponível, mas posso te ajudar a ver
+  outras opções parecidas no nosso estoque. Você prefere que eu te envie fotos de outros modelos ou quer marcar uma
+  visita para conhecer o que temos aqui?" / "Olá, aquele Civic não está mais disponível, mas posso te ajudar a
+  encontrar outra opção no nosso estoque. Você gostaria de ver outros modelos parecidos que temos aqui na loja?"
+- **Troca com a guarda nova** (antes ia o reserva): "Pode me passar também o modelo e a versão do seu Gol para eu
+  adiantar a avaliação com a equipe?" (2x, passou) e "Pode me passar o modelo, ano e quilometragem dele para eu
+  adiantar a avaliação com a equipe?" (passou).
+- Financiamento, loja COM taxa: "Quer que eu peça para a equipe fazer uma simulação de parcelas para você?" / "Posso
+  fazer uma simulação de parcelas para você ter uma ideia dos valores?". Loja SEM taxa: "Quer que eu passe os dados
+  para a nossa equipe verificar as opções de financiamento para você?".
+- Os casos antigos: 4 PASSOU e 2 AVISO só do detector antigo do arquivo ("ofereceu foto"; com o módulo fotos
+  ligado, oferecer fotos é permitido desde o RG3c).
+

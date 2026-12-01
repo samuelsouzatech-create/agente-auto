@@ -45,7 +45,7 @@ FERRAMENTAS_UNIVERSAIS = [registrar_lead, acionar_handoff, buscar_conhecimento, 
 
 # Enquanto o vendedor não chega (decisão 1.12, opção B), o Léo não simula:
 # número de parcela é assunto que o vendedor fecha.
-FERRAMENTAS_FORA_DA_ESPERA = {"simular_financiamento"}
+FERRAMENTAS_FORA_DA_ESPERA: set[str] = set()     # M7 (V1): a simulação continua na espera do vendedor
 
 # Lista das tools do MOTOR (o agente usa para injetar loja_id). SG1: as do ramo vêm do pacote do
 # ramo (segmentos/<ramo>/ferramentas.py); o agente as reconhece por app/segmentos.py.
@@ -81,7 +81,7 @@ DESCRICOES = {
                             "IDENTIDADE e vem do cadastro da loja."),
     "registrar_interesse": ("o cliente deixa claro, com as palavras dele, que quer um tempo, "
                             "que não tem mais interesse ou que não quer mais receber mensagens. "
-                            "Na dúvida, não use. Quando ficar claro, chame NESTA resposta, com a loja aberta ou fechada, e não pergunte se pode registrar. Ex.: 'agora não dá, talvez mês que vem' = situacao pediu_tempo."),
+                            "Na dúvida, não use. Quando ficar claro, chame NESTA resposta, com a loja aberta ou fechada, e não pergunte se pode registrar. Ex.: 'agora não dá, talvez mês que vem' = situacao pediu_tempo com retomar_em_dias 30. 'Vou pensar' sem data: não use."),
 }
 
 AVISOS_MODULO_DESLIGADO = {
@@ -100,7 +100,8 @@ AVISOS_MODULO_DESLIGADO = {
 TEXTO_EM_ESPERA = """VENDEDOR A CAMINHO
 - Alguém da equipe de vendas já foi chamado para esta conversa e vai falar com o cliente por aqui.
 - Continue atendendo normalmente, como colega da equipe: dúvidas sobre carros, ficha técnica, fotos, horário, endereço e políticas da loja.
-- Preço negociado, desconto, simulação de parcelas, aprovação de crédito e reserva: diga com naturalidade que isso o pessoal das vendas acerta com ele (ex.: "isso o pessoal da equipe acerta com você por aqui").
+- Simulação de parcelas você continua fazendo, sempre como estimativa (a aprovação é do banco).
+- Preço negociado, desconto, aprovação de crédito e reserva: diga com naturalidade que isso o pessoal das vendas acerta com ele (ex.: "isso o pessoal da equipe acerta com você por aqui").
 - Não chame acionar_handoff de novo pelo mesmo assunto. Só chame se surgir um caso vermelho novo. Preço, simulação, parcelas, entrada e financiamento são do colega que já foi chamado: não são caso novo e não pedem outro chamado.
 - Nunca diga "aguarde na fila", "transferindo" ou qualquer coisa que soe como sistema."""
 

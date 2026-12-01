@@ -26,6 +26,9 @@ def salvar_mensagem(lead_id: str, direcao: str, conteudo: str,
                VALUES (?, ?, ?, ?, ?, ?, ?)""",
             (lead_id, loja_id, canal, direcao, tipo, conteudo, autor),
         )
+        if direcao == "cliente":       # M7 (V1): o "pediu um tempo" cai sozinho quando o cliente volta
+            conexao.execute("DELETE FROM situacao_lead WHERE loja_id = ? AND lead_id = ? "
+                            "AND situacao = 'pediu_tempo'", (loja_id, lead_id))
         conexao.commit()
         conexao.close()
     except Exception as erro:

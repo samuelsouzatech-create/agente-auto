@@ -185,7 +185,9 @@ def test_primeiro_contato_aparece_so_na_primeira_resposta(monkeypatch):
     assert "PRIMEIRO CONTATO" not in falso.prompts[1]
 
 
-def test_vendedor_a_caminho_muda_o_prompt_e_tira_a_simulacao(monkeypatch):
+def test_vendedor_a_caminho_muda_o_prompt_e_mantem_a_simulacao(monkeypatch):
+    """M7 (V1): a simulação continua na espera do vendedor (antes saía da lista). A loja 1 não cadastrou
+    a taxa: a ferramenta não simula e manda passar o pedido para a equipe."""
     agent = importar_agente()
     lead = _lead()
     acionar_handoff.func(motivo="desconto", resumo="r", lead_id=lead, loja_id=1)
@@ -197,9 +199,9 @@ def test_vendedor_a_caminho_muda_o_prompt_e_tira_a_simulacao(monkeypatch):
     resultado = _rodar(agent, "e em 48x?", 1, lead)
     assert "VENDEDOR A CAMINHO" in falso.prompts[0]
     tool_msgs = [m for m in resultado["messages"] if isinstance(m, ToolMessage)]
-    assert str(tool_msgs[0].content).startswith("Erro")
+    assert str(tool_msgs[0].content).startswith("Esta loja não tem a taxa cadastrada")
     nomes = {f.name for f in ferramentas_da_loja(lojas.carregar_loja(1), em_espera=True)}
-    assert "simular_financiamento" not in nomes and "consultar_estoque" in nomes
+    assert "simular_financiamento" in nomes and "consultar_estoque" in nomes
 
 
 def test_agente_injeta_o_canal_no_registrar_interesse(monkeypatch):

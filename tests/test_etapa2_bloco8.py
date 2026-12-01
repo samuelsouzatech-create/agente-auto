@@ -100,16 +100,16 @@ def _rodar(agora=AGORA, **kw):
 
 
 # ---------------------------------------------------------------- carro vendido
-def test_vendido_sem_parecido_bloqueia_e_nao_envia():
+def test_vendido_sem_parecido_vai_a_retomada_geral():
+    # M7 (V1, R11): antes bloqueava (carro_vendido); agora o modelo retomada_geral (sem o carro vendido)
     _ligar()
     _lead("5581", "Ana Souza")
     _conversa("5581", canal="whatsapp")
     _interesse_vendido("5581")
-    env = EnviadorFalso()
-    _rodar(envio_real=True, enviador=env)
+    _rodar()
     e = _envios()[0]
-    assert (e["estado"], e["motivo_bloqueio"]) == ("bloqueado", "carro_vendido")
-    assert env.modelos == [] and env.textos == []
+    assert (e["estado"], e["modelo"], e["motivo_bloqueio"]) == ("simulado", "retomada_geral", None)
+    assert "Corolla" not in json.loads(e["contexto"])["texto"]
 
 
 def test_vendido_com_parecido_usa_modelo_de_alternativa():
@@ -135,7 +135,7 @@ def test_parecido_fora_da_faixa_de_preco_nao_conta():
     _interesse_vendido("5581")
     _carro("Fiat", "Uno", 2015, 40000)
     _rodar()
-    assert _envios()[0]["motivo_bloqueio"] == "carro_vendido"
+    assert _envios()[0]["modelo"] == "retomada_geral"          # M7 (V1): sem parecido = retomada geral
 
 
 def test_parecido_de_outra_loja_nao_conta():
@@ -146,7 +146,7 @@ def test_parecido_de_outra_loja_nao_conta():
     _interesse_vendido("5581")
     _carro("Toyota", "Corolla", 2020, 130000, loja_id=loja2)
     _rodar()
-    assert _envios()[0]["motivo_bloqueio"] == "carro_vendido"
+    assert _envios()[0]["modelo"] == "retomada_geral"          # M7 (V1): sem parecido = retomada geral
 
 
 def test_ia_recebe_o_vendido_e_a_alternativa():

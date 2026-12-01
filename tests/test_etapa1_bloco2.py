@@ -244,7 +244,8 @@ def test_financiamento_usa_a_taxa_da_loja(duas_lojas):
     pedido = {"valor_carro": 60000, "entrada": 10000, "parcelas": 48}
     r1 = simular_financiamento.invoke({**pedido, "loja_id": 1})
     rb = simular_financiamento.invoke({**pedido, "loja_id": LOJA_B})
-    assert "1,9%" in r1
+    # M7 (V1): a loja 1 não cadastrou a taxa -> não simula (o padrão de 1,9% não é mais usado)
+    assert "1,9%" not in r1 and "R$" not in r1 and "acionar_handoff" in r1
     assert "2,5%" in rb
     assert r1 != rb
 

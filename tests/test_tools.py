@@ -55,6 +55,8 @@ def test_financiamento_entrada_cobre_total():
     assert "não é necessário financiamento" in resultado.lower()
 
 def test_financiamento_calculo_normal():
+    from app import lojas                  # M7 (V1): sem a taxa cadastrada pela loja, a ferramenta não simula
+    lojas.salvar_config(1, {"financiamento.taxa_mensal": 0.019}, "teste")
     resultado = simular_financiamento.invoke(
         {"loja_id": 1, "valor_carro": 50000, "entrada": 10000, "parcelas": 48}
     )

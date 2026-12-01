@@ -349,3 +349,16 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
 - 01/12/2026, Maratona 6 (Partes C e D, só leitura): `docs/raio_x_vendas.md` (regras que deixam o cliente esfriar,
   TOP 10 com decisão x defeito) e `docs/raio_x_implantacao.md` (passos para implantar uma loja nova; 4 só por terminal).
   Nenhuma decisão nova: as sugestões esperam o Samuel.
+- 01/12/2026, M7 Parte A (Maratona 7): merge do RG3c e dos raio-x na `main` (3464 testes); tags `agente-rg3c` e
+  `agente-raio-x`. Nada mudou.
+- 01/12/2026, M7 V1: **DECISÕES do Samuel e do analista.** (1) "Vou pensar" sem prazo NÃO registra `pediu_tempo`
+  (vale o ciclo normal: sem cutucada, 1º toque em 2 h); só com o prazo do cliente ("mês que vem", "depois do dia
+  10", "daqui a 15 dias"), até a data dele; o `pediu_tempo` cai sozinho quando o cliente volta a escrever (substitui
+  o "30 dias sem data" do Bloco 7A). (2) Chamado aguardando ou assumido sem nenhuma mensagem há 48 h fecha sozinho
+  (motivo `parado`, migração **27**), avisa o gestor, e o cliente volta ao ciclo (`handoff.fechar_parado_h`, só do
+  operador). (3) Carro vendido sem parecido: retomada geral em vez de bloquear. (4) 2º toque 48 h depois do 1º e 3º
+  120 h depois do 2º (eram 120 e 288; `intervalos_h` passa a ser só do operador); freio de 6 em 30 dias mantido.
+  (5) Simulação só com a taxa CADASTRADA pela loja (sem ela, a ferramenta manda passar à equipe; o 1,9% do produto
+  não é mais usado); campos opcionais `financiamento.entrada_minima_pct` e `financiamento.prazo_maximo_meses`; a
+  simulação continua na espera do vendedor (sempre como estimativa). (6) Guarda da troca aceita "a avaliação com a
+  equipe". Próxima migração livre: 28.

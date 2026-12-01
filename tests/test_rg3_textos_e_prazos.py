@@ -214,7 +214,7 @@ def test_conversa_sabado_22h_sai_domingo_9h_pelo_redator():
 
 def test_segundo_e_terceiro_toques_nao_mudam():
     loja = lojas.carregar_loja(1)
-    assert list(loja.get("remarketing.intervalos_h")) == [48, 120, 288]
+    assert list(loja.get("remarketing.intervalos_h")) == [48, 48, 120]   # M7 (V1): 2º em 48 h, 3º em 120 h
 
 
 # ================================================================== 3. revisão desligada por padrão

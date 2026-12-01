@@ -17,8 +17,9 @@ Bloco 4: falhou 3 vezes -> 'bloqueado' (falhas_repetidas) e não tenta
 mais sozinho. Lead pulado não ocupa vaga da rodada.
 
 Bloco 8: carro de interesse vendido -> oferece um parecido (mesma loja,
-preço até 20% de diferença); sem parecido, bloqueia (carro_vendido) e
-confere de novo em 6 h. Limite do mês acabou -> avisa gestor e operador.
+preço até 20% de diferença). M7 (V1): sem parecido, NÃO bloqueia mais: vai a
+retomada geral (redator sem carro; fora da janela, o modelo retomada_geral).
+Limite do mês acabou -> avisa gestor e operador.
 
 MODO SIMULAÇÃO é o padrão: faz tudo, menos enviar, e grava 'simulado'
 com o texto que sairia. Envio de verdade só com REMARKETING_ENVIO_REAL=1
@@ -160,6 +161,9 @@ _QUEM = {"cliente": "Cliente", "leo": "Você", "vendedor": "Vendedor da loja"}
 
 
 def _linha_do_carro(dados: dict) -> str:
+    if dados.get("vendido_sem_parecido"):          # M7 (V1): retomada geral
+        return (f"nenhum. O {dados['vendido_sem_parecido']} que ele viu já foi vendido e não há parecido: "
+                "não ofereça esse carro; ofereça ajuda para achar outra opção no estoque.")
     if dados.get("alternativa"):
         return (f"{dados['carro']} (JÁ FOI VENDIDO: não ofereça esse). "
                 f"Ofereça no lugar o {dados['alternativa']}, que está disponível e é parecido.")
@@ -637,10 +641,9 @@ def processar_lead(loja: Loja, decisao: Decisao, agora: datetime, *, real: bool,
         return "pulado"
     dados = _dados_do_lead(loja.id, d.lead_id)
     if dados["carro_vendido"] and not dados["alternativa"]:
-        # Carro vendido e nada parecido: não manda "ainda tem interesse?".
-        # Confere de novo em 6 h (pode entrar um parecido no estoque).
-        return _registrar(loja, d, agora, "bloqueado", real=real, origem="regra",
-                          motivo="carro_vendido", veiculo_id=dados["veiculo_id"])
+        # M7 (V1, R11): carro vendido e nada parecido: retomada GERAL (sem carro), nunca "ainda tem
+        # interesse no ...?". O nome do vendido vai só para o redator saber o que NÃO oferecer.
+        dados = {**dados, "carro": "", "carro_disponivel": False, "vendido_sem_parecido": dados["carro"]}
     if d.janela_aberta:
         return _mensagem_livre(loja, d, agora, dados, real=real, redator=redator, enviador=enviador)
     from app.elegibilidade import CANAIS_SEM_MODELO

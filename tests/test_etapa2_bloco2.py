@@ -109,16 +109,17 @@ def test_nunca_conversou_nao_entra(ligada):
 
 # ---------------------------------------------------------------- toques seguintes e teto
 
-def test_segundo_toque_depois_de_5_dias(ligada):
+def test_segundo_toque_depois_de_48h(ligada):
+    # M7 (V1): o 2º toque sai 48 h depois do 1º (eram 120 h)
     _msg(1, LEAD, "cliente", 300)
-    _toque(1, LEAD, 1, 121)
+    _toque(1, LEAD, 1, 49)
     d = avaliar(1, LEAD, "whatsapp", AGORA)
     assert d.elegivel and d.toque == 2
 
 
 def test_segundo_toque_antes_do_intervalo_espera(ligada):
     _msg(1, LEAD, "cliente", 300)
-    _toque(1, LEAD, 1, 100)
+    _toque(1, LEAD, 1, 30)                       # M7 (V1): 48 h depois do 1º (eram 120 h)
     d = avaliar(1, LEAD, "whatsapp", AGORA)
     assert d.motivo == "aguardando_intervalo" and d.toque == 2 and d.proximo_em == AMANHA_9H
 
@@ -220,9 +221,9 @@ def test_de_noite_espera_a_abertura(ligada):
 def test_domingo_pula_para_segunda(ligada):
     domingo = datetime(2026, 11, 8, 15, 0, tzinfo=timezone.utc)
     # RG3b: o 1º toque sai todos os dias (faixa 9-20); quem segue os dias de envio da loja (sem
-    # domingo) são o 2º e o 3º toques. Aqui: 1º toque 1 h antes de AGORA, o 2º (120 h) cai no domingo.
+    # domingo) são o 2º e o 3º toques. Aqui: 1º toque na sexta, o 2º (M7 V1: 48 h) cai no domingo.
     _conversa(horas=3)
-    _toque(1, LEAD, 1, 1)
+    _toque(1, LEAD, 1, -72)
     d = avaliar(1, LEAD, "whatsapp", domingo)
     assert (d.toque, d.motivo) == (2, "fora_do_horario")
     assert d.proximo_em == datetime(2026, 11, 9, 12, 0, tzinfo=timezone.utc)

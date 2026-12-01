@@ -240,8 +240,8 @@ def test_opcao_de_espera_muda_ferramentas_e_prompt():
     prompt = montagem.montar_prompt(loja, montagem.ferramentas_da_loja(loja, True), AGORA, em_espera=True)
     assert "inclusive simulações" in prompt
 
-    loja = _loja_com("meio_termo")
-    assert "simular_financiamento" not in _nomes(loja) and "consultar_estoque" in _nomes(loja)
+    loja = _loja_com("meio_termo")       # M7 (V1): a simulação continua na espera do vendedor
+    assert "simular_financiamento" in _nomes(loja) and "consultar_estoque" in _nomes(loja)
 
     loja = _loja_com("esperar")
     assert _nomes(loja) <= montagem.FERRAMENTAS_DA_ESPERA_QUIETA

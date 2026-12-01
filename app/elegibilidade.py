@@ -44,6 +44,8 @@ não sai mais (a conversa nova do cliente recomeça a conta do 1º toque).
 Carência (P5): sem retomada por remarketing.carencia_dias depois que um
 vendedor atendeu ou uma visita foi marcada (a visita conta do dia em que
 foi marcada: a data combinada é texto livre; decisão A7). 0 = desligada.
+M7 (V1): chamado fechado sozinho por falta de atividade (encerrado_motivo 'parado') não conta: ninguém
+atendeu, e o cliente volta ao ciclo.
 """
 from __future__ import annotations
 
@@ -69,7 +71,7 @@ DIAS_ENVIO_PADRAO = (0, 1, 2, 3, 4, 5)
 PRIMEIRO_TOQUE_PADRAO_H = 2                # RG3b: era 20 (RG3) e 48 antes
 FAIXA_INICIO_PADRAO = 9                    # RG3b: o 1º toque só começa entre 09:00 e 20:00, todo dia
 FAIXA_FIM_PADRAO = 20
-INTERVALOS_PADRAO_H = (48, 120, 288)
+INTERVALOS_PADRAO_H = (48, 48, 120)          # M7 (V1): o 1º usa primeiro_toque_h; 2º 48 h; 3º 120 h
 CARENCIA_PADRAO_DIAS = 7
 # RG1 (Maratona 5): toque que passou mais que isto da hora em que deveria sair não sai mais (não
 # manda "ainda tem interesse?" semanas depois, ex.: relógio parado ou módulo ligado tarde).
@@ -278,6 +280,7 @@ def _marco_da_carencia(loja_id: int, lead_id: str) -> datetime | None:
         "SELECT MAX(quando) AS quando FROM ("
         " SELECT COALESCE(encerrado_em, assumido_em) AS quando FROM handoffs"
         " WHERE loja_id = ? AND lead_id = ? AND assumido_em IS NOT NULL"
+        " AND COALESCE(encerrado_motivo, '') != 'parado'"
         " UNION ALL"
         " SELECT criado_em AS quando FROM agendamentos WHERE loja_id = ? AND lead_id = ?)",
         (loja_id, lead_id, loja_id, lead_id),
@@ -471,6 +474,7 @@ def fotografia(loja_id, agora: datetime) -> Fotografia:
         for l in ler("SELECT lead_id, MAX(quando) AS quando FROM ("
                      " SELECT lead_id, COALESCE(encerrado_em, assumido_em) AS quando FROM handoffs"
                      " WHERE loja_id = ? AND assumido_em IS NOT NULL"
+                     " AND COALESCE(encerrado_motivo, '') != 'parado'"
                      " UNION ALL"
                      " SELECT lead_id, criado_em AS quando FROM agendamentos WHERE loja_id = ?)"
                      " GROUP BY lead_id", (loja_id, loja_id)):

@@ -123,7 +123,8 @@ def test_cliente_responde_e_o_ciclo_recomeca():
 
 
 def test_pede_parada_e_o_remarketing_para():
-    rodada = rodar([roteiro(passos=[{"remarketing_dias": 4}, {"cliente": "para de me mandar mensagem"},
+    # M7 (V1): o 2º toque passou a sair 48 h depois do 1º; 1 dia = só o 1º toque, como antes
+    rodada = rodar([roteiro(passos=[{"remarketing_dias": 1}, {"cliente": "para de me mandar mensagem"},
                                     {"remarketing_dias": 25}], deve={"toques": 1})])
     assert rodada.resultados[0].status == rb.PASSOU, rodada.resultados[0].falhas
 
