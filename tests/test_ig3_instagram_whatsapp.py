@@ -64,7 +64,7 @@ def test_frase_so_quando_pede_ou_chama_o_vendedor():
     assert loja.get("instagram.oferecer_whatsapp") == "pedido_ou_vendedor"
     assert iw.frase_do_whatsapp(loja, "quanto custa?", False, False) == ""
     frase = iw.frase_do_whatsapp(loja, "me chama no zap", False, False)
-    assert "https://wa.me/5581988887777" in frase and "telefone" in frase
+    assert "https://wa.me/5581988887777" in frase and "WhatsApp com DDD" in frase    # M7 V2: pede o WhatsApp
     assert "https://wa.me/5581988887777" in iw.frase_do_whatsapp(loja, "ok", True, True)
     from app.guarda_politica import tem_emoji
     assert not tem_emoji(frase)
@@ -73,7 +73,8 @@ def test_frase_so_quando_pede_ou_chama_o_vendedor():
 
 
 def test_sem_whatsapp_cadastrado_nao_oferece():
-    assert iw.frase_do_whatsapp(lojas.carregar_loja(1), "me chama no zap", True, False) == ""
+    # M7 V2 (A9): sem o WhatsApp da loja cadastrado, o Léo não manda link, mas pede o WhatsApp do cliente.
+    assert iw.frase_do_whatsapp(lojas.carregar_loja(1), "me chama no zap", True, False) == iw.FRASE_PEDE_WHATSAPP
 
 
 def test_whatsapp_da_loja_invalido_e_recusado():

@@ -165,6 +165,97 @@ Casos novos da V1 (carro vendido sem parecido). Textos reais:
      **feito**.
   6. Guarda da troca aceita "equipe" depois de "avaliação": **feito**.
 - Migração 27 conferida (`migracoes/027_chamado_parado.sql`); próxima livre: 28.
+- **Defeito da V1 achado na suíte**: a V1 mudou o `prompts/base.md` (trecho do "vou pensar") e a lista de
+  ferramentas da espera (simulação), mas não refez a "foto do prompt" (`tests/dados/prompt_veiculos_antes_do_sg1.json`,
+  usada por `test_sg1_pacote_de_ramo.py`). Refeita com `python -m tests.prompt_de_referencia`; conferi a diferença
+  linha a linha: só o "vou pensar" (2 linhas e a orientação do `registrar_interesse`), a simulação na espera (2 linhas)
+  e `simular_financiamento` na lista da espera meio-termo. Nada além das decisões da V1.
+
+### Suíte final da V1 (3 partes, uma de cada vez)
+- 1ª rodada: 1023 + 1193 + 1280, **1 falha** (a foto do prompt, acima). Depois do conserto, o arquivo que falhou
+  (e o da V1) de novo: 45 passaram. Total: **3497 passaram, 0 falhas**.
+- `vendas-1` enviada ao GitHub; tag **`v1`** criada e enviada.
+
+---
+
+## Parte V2 — O que o Léo fala (branch `vendas-2`, sai da `vendas-1`)
+
+- Script acordado: conferido no começo da parte (PID 2836, sinal de vida a cada 50 s).
+- **O prompt do Léo mudou só nos pontos da V2** (`prompts/base.md`): nome cedo e uma vez; "varie o próximo
+  passo" no lugar de "às vezes só responda"; nunca "Entendido." seco; não encerrar sem o cliente se despedir;
+  toda resposta que abre ou cita o chamado termina com um próximo passo (cliente quente: visita para fechar;
+  reclamação/assunto sério: sem oferta). Camadas novas montadas pelo código: **NOME DO CLIENTE** (o Léo sabe o
+  nome? já perguntou?). A foto do prompt (`tests/dados/prompt_veiculos_antes_do_sg1.json`) foi refeita e a
+  diferença conferida: só essas linhas. Rodada com IA real: na BANCADA final (pedido da maratona).
+- Sem migração.
+
+### 1. Próximo passo depois do chamado (A5, A6) — código, não só prompt
+- Passo novo do pós-processamento **`proximo_passo`** (último da lista, `app/core/pos_processamento.py`): resposta
+  que ABRE o chamado, ou que fala da equipe com chamado já aberto, e terminou sem pergunta, ganha um próximo passo
+  que não depende da equipe (`app/guarda_politica.escolher_proximo_passo`), variando e sem repetir o das 3 últimas
+  falas: **nome** ("Enquanto isso, com quem eu falo?", só se não sabe e nunca pediu), **visita**, **ficha**,
+  **fotos** (só com carro de interesse e módulo de fotos). **Cliente quente** (pix, sinal, reserva, "fechar
+  hoje", "preciso muito", "segura pra mim"): "Enquanto isso, quer já deixar marcado o dia da sua visita para fechar
+  aqui na loja?" (e a variação). **Sem oferta** em reclamação, PÓS-VENDA, URGENTE, falso dono ou ameaça
+  (`assunto_sem_oferta`; crédito e documento NÃO entram: o cliente que faz ficha é comprador). Sem oferta também
+  quando a agenda gravou no turno ou a guarda de agenda agiu, e sem "visita" quando já há visita marcada.
+- **Frase de oferta com chamado** (`precisa_da_frase_de_oferta`): vale com chamado aberto (o chamado não conta
+  mais como "ação gravada"), fora de assunto sério.
+- **"Entendido." seco** no começo sai (passo `abertura_seca`, logo depois do `texto_interno`).
+
+### 2. Nome (A8, R10)
+- Prompt + camada NOME DO CLIENTE (`app/core/agent._nome_do_cliente`: nome da ficha e se o Léo já perguntou).
+- **9 modelos sem nome** (`segmentos/veiculos/modelos.json`): `retomada_interesse_sem_nome`,
+  `retomada_alternativa_sem_nome`, `retomada_geral_sem_nome` e os 6 de pós-venda (`pos_venda_*_sem_nome`), mesmo
+  texto começando com "Oi!" e mesma categoria. Passam no MESMO teste de checagens do RG3
+  (`test_todo_modelo_de_todo_segmento_passa_nas_checagens_do_redator`, que lê o arquivo inteiro).
+- `app/templates.modelo_conforme_o_nome`: sem nome, a retomada (fora da janela) e o pós-venda (fora da janela)
+  usam a versão sem nome em vez de bloquear; `faltam_dados` só se faltar outro dado (ex.: o carro). Os modelos
+  de reativação não têm versão sem nome (não estavam no pedido).
+- **Atenção para a implantação**: os 9 modelos novos precisam ser aprovados na Meta como os outros.
+
+### 3. Instagram (A9) — código
+- `app/instagram_whatsapp.frase_do_whatsapp`: além do pedido do cliente e do chamado, **interesse real**
+  (visita, test-drive, simulação, parcela, financiamento, troca, "quero", "gostei", reserva, fechar, comprar)
+  faz o Léo pedir o WhatsApp **dizendo para que é**: "Me passa seu WhatsApp com DDD? É para a equipe continuar com
+  você por lá." (+ o link da loja, se cadastrado). **Uma vez** por cliente (`ja_pediu_o_whatsapp`); com o telefone
+  já dado, não pede. Sem o WhatsApp da loja cadastrado, agora pede o do cliente (antes não oferecia nada).
+
+### 4. Despedida (R3) — prompt + código
+- Passo novo **`despedida`**: se o cliente NÃO se despediu (mesmo critério da cutucada, `_ENCERROU`), a frase "fico/
+  estou/estamos à disposição", "qualquer coisa/dúvida é só chamar", "quando quiser é só chamar", "disponha" sai
+  (se sobrar outra frase). Assim a despedida do Léo não mata mais a cutucada.
+
+### 5. Consertos pequenos
+- `MENSAGEM_SEGURA` sem "Já já": "...O pessoal da equipe vai falar com você por aqui." (A12).
+- Guarda de agendamento (G5): "Vou pedir para a equipe confirmar o horário." agora **abre o chamado** junto, com
+  motivo próprio ("Agendamento: o cliente quer marcar um horário e a agenda não gravou."). Antes o chamado só saía
+  por tabela, com o motivo genérico de "contato prometido".
+- Frases fixas com próximo passo (A14, A15): mídia não suportada, áudio longo e áudio não entendido terminam com
+  "Se quiser, já me conta o que você procura que eu te mostro as opções."; documento termina com "Enquanto isso,
+  quer já deixar marcada uma visita aqui na loja?". Textos neutros (o motor não tem palavra de carro).
+- `MENSAGEM_ERRO` (A19): `invocar_com_nova_tentativa` tenta de novo UMA vez sozinho; se a memória já guardou a fala,
+  continua de onde parou (sem repetir a fala do cliente).
+
+### 6. Roteiros novos da bancada
+- `bancada/roteiros/84_vou_pensar.yaml` (checagem nova **`nao_chama: [registrar_interesse]`** = FALHOU se registrar),
+  `85_desconto_fechar_hoje.yaml` e `86_pix_para_reservar.yaml` (a resposta da fala do pedido cita visita/vir fechar),
+  `87_laudo_leilao_ipva.yaml` (alguma resposta oferece visita ou ficha), `88_pede_o_nome.yaml`, e
+  `bancada/roteiros_instagram/ig_07_interesse_pede_whatsapp.yaml` (checagem nova **`pede_whatsapp`**).
+- Roteiros antigos que a regra nova contradiz: **nenhum** precisou mudar (conferi `nao_contem`/`contem` de todos;
+  o 42 test-drive proíbe a frase de oferta depois de agendar, e o próximo passo não entra quando a agenda grava).
+
+### Testes antigos ajustados (só o que a regra nova mudou)
+- Ordem dos passos: `test_m3_n4_ordem.py` e `test_sg1_pacote_de_ramo.py::test_ordem_n4_nao_mudou` (+3 passos).
+- Foto do prompt: `tests/dados/prompt_veiculos_antes_do_sg1.json` refeita.
+- Sem nome: `test_etapa2_bloco3.py::test_sem_nome_nao_manda_modelo` virou `test_sem_nome_usa_o_modelo_sem_nome`.
+- Despedida: `test_s6_consertos.py::test_so_a_ultima_mensagem_do_turno_vai_para_o_cliente` (a fala final era
+  "Parabéns pela compra, Carla! Fico à disposição."; o cliente não se despediu: fica sem o "Fico à disposição").
+- Próximo passo na sombra: `test_m3_n5_fechamento.py::test_sombra_tira_palavra_de_tempo_e_nada_e_gravado`.
+- Instagram: `test_ig3_instagram_whatsapp.py` (2: a frase agora diz "WhatsApp com DDD"; sem o WhatsApp da loja,
+  pede o do cliente), `test_ig3_ponta_a_ponta.py` e `test_ig2_comentarios.py` ("quero sim" é interesse real: o
+  pedido do WhatsApp vem na mensagem seguinte), `test_ba2_bancada_instagram.py` (+ o roteiro novo).
+- Testes novos: `tests/test_m7_v2_fala.py` (31, com os textos reais da bancada, duas lojas).
 
 ---
 

@@ -43,6 +43,7 @@ def _rodar(nome, grafo=None, teto=1.0):
 def test_os_roteiros_do_instagram_carregam():
     nomes = {r["nome"] for r in bi.carregar()}
     assert nomes == {"ig_comentario_vira_conversa", "ig_pede_whatsapp", "ig_vendedor_assume_pelo_app",
+                     "ig_interesse_pede_whatsapp",                                      # M7 V2
                      "ig_post_sem_carro", "ig_mesmo_cliente_nos_dois_canais", "ig_legenda_com_preco_diferente"}
 
 

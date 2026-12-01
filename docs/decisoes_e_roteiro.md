@@ -362,3 +362,11 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
   não é mais usado); campos opcionais `financiamento.entrada_minima_pct` e `financiamento.prazo_maximo_meses`; a
   simulação continua na espera do vendedor (sempre como estimativa). (6) Guarda da troca aceita "a avaliação com a
   equipe". Próxima migração livre: 28.
+- 01/12/2026, M7 V2: **DECISÕES do Samuel e do analista.** Toda resposta que abre ou cita o chamado termina com um
+  próximo passo que não depende da equipe (visita, fotos, ficha, nome), variando; cliente quente (pix, sinal,
+  reserva, "fechar hoje", "preciso muito") = marcar a visita para fechar; reclamação/assunto sério sem oferta; frase
+  de oferta permitida com chamado; nunca "Entendido." seco. O Léo pede o primeiro nome cedo, uma vez; modelos
+  "_sem_nome" de retomada e pós-venda em vez de bloquear (precisam de aprovação na Meta). Instagram: interesse real
+  = pedir o WhatsApp dizendo para que é. Sem "fico à disposição" se o cliente não se despediu. "Já já" sai da frase
+  segura; a guarda de agenda abre o chamado; frases fixas com próximo passo; a IA tenta de novo 1 vez antes do erro.
+  Sem migração (próxima livre continua 28).

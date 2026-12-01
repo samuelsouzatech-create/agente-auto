@@ -309,6 +309,12 @@ def test_nova_tentativa_continua_de_onde_parou_se_a_memoria_guardou_a_fala():
         def get_state(self, config):
             return type("Estado", (), {"next": ("agente",)})()
 
+        def invoke(self, entrada, config=None):
+            if entrada is None:                          # continua da memória
+                self.chamadas.append(None)
+                return {"messages": [AIMessage(content="ok")]}
+            return super().invoke(entrada, config)
+
     grafo = ComMemoria("ok", falhas=1)
     turno.invocar_com_nova_tentativa(grafo, {"messages": [HumanMessage(content="x")]}, {}, "[t]")
     assert grafo.chamadas[1] is None

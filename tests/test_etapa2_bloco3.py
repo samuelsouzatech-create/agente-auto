@@ -225,12 +225,14 @@ def test_modelo_aprovado_sai_e_registra_custo_da_meta():
     assert custo == [{"tipo": "remarketing", "msgs_marketing": 1}]
 
 
-def test_sem_nome_nao_manda_modelo():
+def test_sem_nome_usa_o_modelo_sem_nome():
+    """M7 V2 (A8, R10): sem o nome, a retomada fora da janela usa a versão sem nome (antes: bloqueava)."""
     _ligar()
     _conversa("5581", canal="whatsapp")
     _rodar()
     e = _envios()[0]
-    assert (e["estado"], e["motivo_bloqueio"]) == ("bloqueado", "faltam_dados")
+    assert e["estado"] != "bloqueado" and e["motivo_bloqueio"] is None
+    assert e["modelo"].endswith("_sem_nome")
 
 
 def test_carro_de_interesse_disponivel_usa_retomada_interesse():
