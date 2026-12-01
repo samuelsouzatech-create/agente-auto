@@ -361,6 +361,28 @@ Casos novos da V1 (carro vendido sem parecido). Textos reais:
   (categoria utilidade, a aprovar na Meta). Uma vez por visita (`remarcar_em`). Depois, a régua normal.
 - Visita marcada para daqui a 10 dias: nenhuma retomada antes dela.
 
+### Testes
+- Novos: `tests/test_m7_v3_vendedor_e_visita.py` (16, relógio fixo, duas lojas): os 6 casos pedidos (22h responde na
+  hora sem negociar; 15h re-aviso 10, gestor 20, Léo 30; vendedor responde dentro dos 30 min e o Léo não fala;
+  vendedor assumiu e sumiu e o Léo volta com o básico; vendedor fala por último e o cliente some -> cutucada e 1º
+  toque citando a fala dele; vendedor escreve de novo -> silêncio e régua nova), a 1ª resposta pelo painel assume, e a
+  visita (data gravada; nada antes da visita de daqui a 10 dias; "Conseguiu vir? Quer remarcar?" no dia seguinte às
+  10:00, uma vez, pelo redator ou pelo modelo sem nome; com venda não pergunta).
+- Testes antigos ajustados (só o que a regra nova mudou): `test_c2c_conversas.py` (2 comparam com os dados falsos:
+  `docs/api/mocks/conversas_lead__aguardando.json` e `..._loja_em_teste.json` agora têm `responder` permitido;
+  `test_responder_sem_assumir_e_recusado` virou `test_responder_sem_assumir_assume_sozinho`), `test_s4a_configuracao.py`
+  (2: as 3 chaves novas), `test_s6_mensagens.py` (cenários dos 2 motivos novos, `visita_marcada` e `visita_remarcar`,
+  conferidos também pela fotografia), `test_etapa1_bloco7b.py` (o ciclo do relógio tem "sumidos"), migração 28 em
+  `test_pg1_banco.py` e `test_se3_tranca.py`. `docs/api/conferir_mocks.py`: tudo certo.
+- Painel React (`leo-painel-web`): sem mudar a tela (ela já usa `acoes.responder`); a cópia dos dois dados falsos e o
+  teste `p2-atender` acompanharam, na branch **`painel-implantacao`** (tag **`painel-im1`**; `npm test` 95 passaram,
+  `npm run build` ok).
+
+### Suíte final da V3 (3 partes, uma de cada vez)
+- 1131 + 1362 + 1059 passaram e **6 falhas** (as da lista acima: dados falsos, chaves e motivos novos). Ajustadas, os
+  arquivos rodaram de novo: 103 passaram. Total: **3558 passaram, 0 falhas**.
+- `vendas-3` enviada; tag **`v3`**.
+
 ---
 
 ## Parte IM — Implantação sem terminal (branch `implantacao-1`, sai da `vendas-3`) — migração 29
