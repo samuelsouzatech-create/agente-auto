@@ -360,3 +360,49 @@ Casos novos da V1 (carro vendido sem parecido). Textos reais:
   remarcar?", sem outro assunto), ou pelo modelo novo **`visita_remarcar`** / **`visita_remarcar_sem_nome`** fora dela
   (categoria utilidade, a aprovar na Meta). Uma vez por visita (`remarcar_em`). Depois, a régua normal.
 - Visita marcada para daqui a 10 dias: nenhuma retomada antes dela.
+
+---
+
+## Parte IM — Implantação sem terminal (branch `implantacao-1`, sai da `vendas-3`) — migração 29
+
+Baseada no `docs/raio_x_implantacao.md` (Maratona 6, parte D).
+
+### 1. Token no cofre pela tela Canais
+- Configuração > Canais > cartão do canal > **"Colar o token"** (campo de senha, o formulário limpa ao enviar):
+  `app/equipe_canais.guardar_token_do_canal` **só grava** (cifrado, `app/cofre.guardar_token`) e nunca devolve o
+  token; no Telegram confere que o número antes dos dois-pontos é o id do robô DESTE canal; recusa token com espaço,
+  vazio, de outro robô, canal de outra loja, ou cofre sem a chave mestra. Vai para o Registro sem o token.
+
+### 2. "Descobrir meu número" do Telegram
+- `app/codigos_telegram.py` + tabela `codigos_telegram` (migração 29, só o hash do código, vale 24 h, uso único).
+  Configuração > Equipe > **"Descobrir o número do Telegram"** (por pessoa) e Configuração > Canais > **"Descobrir o
+  número do Telegram de quem vai testar"**: a tela mostra o link `t.me/<bot de avisos>?start=<código>`; a pessoa toca em
+  Começar e o serviço de bots grava o número do chat dela sozinho (no "Telegram de aviso" da pessoa ou como número de
+  teste do Telegram da loja). O @ do bot de avisos vem do `.env` (`TELEGRAM_AVISOS_BOT_NOME`, opcional) ou do próprio
+  Telegram (getMe), uma vez.
+
+### 3. Serviço único de bots do Telegram
+- `app/servico_bots.py`: liga TODOS os bots dos canais Telegram ativos de lojas ativas (token do cofre, ou a reserva do
+  `.env` como hoje), num processo só, e confere a cada 60 s: loja/canal novo entra sozinho; canal desativado sai; token
+  trocado religa. Liga também o bot de avisos (só para os códigos do item 2). O atendimento é o mesmo de antes
+  (`app/api/telegram_bot.ao_receber`), agora com a loja de cada bot no `bot_data` (contextvar por update).
+- Tabela `bots_ouvindo` (migração 29): a tela Canais mostra "🟢 Bot ouvindo as mensagens" ou "🔴 Bot parado: <motivo>"
+  (sem a chave, não ligou, sem sinal há mais de 3 min).
+- Docker: o serviço `telegram` (perfil "telegram", como antes) passa a rodar `python -m app.servico_bots`. O comando
+  antigo de um bot só continua existindo para uso manual.
+- Testes offline com bots falsos (`tests/test_m7_im_implantacao.py`).
+
+### 4. Chave geral de envio real do servidor
+- Continua no `.env` (proteção de propósito). `app/modo_envio.chave_geral_na_tela`: a tela de Envios (Mensagens
+  automáticas) e o Resumo mostram em palavras, sem nome de variável, se está ligada, desligada ou ligada só para
+  alguns tipos.
+
+### 5. Checklist e ajudas
+- Ajudas com os nomes de tela de hoje (Configuração > Equipe / Canais; o bot também), a ajuda do "nome da chave" fala
+  do cofre ("Deixe vazio"), itens novos **Limite mensal de mensagens (obrigatório)** e **Taxa do financiamento
+  (recomendado)**, a **ordem dos passos** no Resumo (`app/implantacao.ORDEM_DOS_PASSOS`) e o campo de horário explica
+  que é o horário da EQUIPE e que o Léo atende 24 h.
+
+### 6. `docs/raio_x_implantacao.md` atualizado
+- 23 passos: **22 TELA e 1 TERMINAL** (a chave geral de envio real, de propósito). Antes: 4 TERMINAL. Uma vez por
+  servidor: subir o Docker com o perfil do Telegram e configurar o bot de avisos no `.env`.

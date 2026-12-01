@@ -379,3 +379,9 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
   sistema não vê). Visita com data de verdade (**migração 28**): carência até o dia da visita; no dia seguinte, 10:00,
   "Conseguiu vir? Quer remarcar?" (modelo `visita_remarcar`). Leitura do Claude a confirmar: chamado AGUARDANDO
   continua com o Léo respondendo na hora (os 10/20/30 min valem com um vendedor na conversa). Próxima livre: 29.
+- 01/12/2026, M7 IM: implantação sem terminal. Token no cofre pela tela Canais ("Colar o token", só grava), "Descobrir
+  o número do Telegram" (link do bot de avisos com código), serviço ÚNICO de bots do Telegram no Docker (serviço
+  `telegram`, perfil "telegram": liga todos os bots dos canais ativos e confere a cada minuto), a chave geral de envio
+  real continua no `.env` (proteção) mas aparece nas telas; checklist com limite mensal (obrigatório) e taxa
+  (recomendado). **Migração 29 usada** (códigos do Telegram e "bot ouvindo"); próxima livre: 30. Implantar uma loja
+  nova: 22 passos de tela e 1 de terminal (a chave geral, de propósito).
