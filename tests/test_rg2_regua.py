@@ -67,7 +67,7 @@ def _preparar(loja_id, clientes, por_dia=None):
         lead = f"55817{loja_id:02d}{n:06d}"
         for direcao, desloca in (("cliente", 0), ("leo", 1)):
             _sql("INSERT INTO mensagens (lead_id, loja_id, canal, direcao, conteudo, criado_em) VALUES (?, ?, 'telegram', ?, 'x', ?)",
-                 (lead, loja_id, direcao, para_banco(AGORA - timedelta(hours=72) + timedelta(minutes=desloca))))
+                 (lead, loja_id, direcao, para_banco(AGORA - timedelta(hours=26) + timedelta(minutes=desloca))))   # RG3b: era 72 h
 
 
 def _rodar(agora=AGORA, real=True, lojas_=None):

@@ -445,3 +445,123 @@ def test_s5_regra_que_barrou_diz_o_motivo():
 def test_s5_relatorio_sem_a_linha_velha_do_furo_15():
     fonte = Path(__file__).read_text(encoding="utf-8")
     assert ("Falha " + "conhecida: furo 15") not in fonte
+
+
+# ---------------------------------------------------------------- RG3b: cutucada e "Bom dia" (Gemini real)
+from app.jobs.cutucada import escrever_cutucada_com_ia, limpar_cutucada, texto_reserva_cutucada  # noqa: E402
+from app.jobs.remarketing import respeita_o_dia  # noqa: E402
+
+CASOS_CUTUCADA = [
+    dict(id="cut_fotos", titulo="cutucada: Léo ofereceu fotos e o cliente sumiu",
+         dados=_dados("Carla", "Chevrolet Onix 2020", "Onix automático"),
+         historico=[_msg("cliente", "Oi, o Onix 2020 ainda tá disponível?"),
+                    _msg("leo", "Oi, Carla! Tá sim, o Onix 2020 automático com 42 mil km. Quer que eu te mande fotos?")]),
+    dict(id="cut_preco", titulo="cutucada: depois do preço",
+         dados=_dados("Marcos", "Hyundai HB20 2019", "HB20"),
+         historico=[_msg("cliente", "Quanto tá o HB20 2019?"),
+                    _msg("leo", "Oi, Marcos! O HB20 2019 está por R$ 61.900. Você pensa em pagar à vista ou financiar?")]),
+    dict(id="cut_madrugada", titulo="cutucada: de madrugada, cliente sem nome",
+         dados=_dados("", "Fiat Argo 2021", ""), sem_nome=True,
+         historico=[_msg("cliente", "argo 2021 aceita troca?"),
+                    _msg("leo", "Aceita sim! Qual carro você tem para dar na troca?")]),
+    dict(id="cut_visita", titulo="cutucada: Léo propôs visita",
+         dados=_dados("Rafael", "Toyota Corolla 2018", "sedã"),
+         historico=[_msg("cliente", "O Corolla 2018 tem quantos km?"),
+                    _msg("leo", "Oi, Rafael! Ele tem 68 mil km. Quer marcar uma visita para ver de perto?")]),
+]
+CASOS_BOM_DIA = [
+    dict(id="bomdia_ontem", titulo="1º toque com Bom dia (conversa ontem à noite)", toque=1,
+         dados={**_dados("Samuel", "Honda Civic 2019", "Civic"), "bom_dia": True, "quando_foi": "ontem à noite",
+                "pode_ontem": True},
+         historico=[_msg("cliente", "Boa noite, o Civic 2019 ainda tem?"),
+                    _msg("leo", "Boa noite, Samuel! Tem sim. Quer que eu te mande fotos?"),
+                    _msg("leo", "Quer que eu te passe mais algum detalhe do Honda Civic 2019?")]),
+    dict(id="bomdia_madrugada", titulo="1º toque com Bom dia (conversa de madrugada, mesmo dia)", toque=1,
+         dados={**_dados("Paula", "Jeep Renegade 2019", "Renegade"), "bom_dia": True, "quando_foi": "de madrugada",
+                "pode_ontem": False},
+         historico=[_msg("cliente", "o renegade 2019 é automático?"),
+                    _msg("leo", "Oi, Paula! É sim, automático. Quer marcar uma visita para ver de perto?")]),
+]
+RESULTADOS_RG3B = []
+
+
+def _tentar(funcao):
+    ultimo = ""
+    for espera in (0, 8):
+        if espera:
+            time.sleep(espera)
+        try:
+            return funcao(), None
+        except Exception as erro:
+            ultimo = f"{type(erro).__name__}: {erro}"[:200]
+    return (None, None), ultimo
+
+
+@pytest.fixture(scope="module", autouse=True)
+def _relatorio_rg3b():
+    yield
+    if not RESULTADOS_RG3B:
+        return
+    pasta = RAIZ / "logs" / "testes_api"
+    pasta.mkdir(parents=True, exist_ok=True)
+    agora = datetime.now()
+    linhas = ["=" * 72, f"RG3b · cutucada e 1º toque com Bom dia, Gemini real · {agora:%d/%m/%Y %H:%M}",
+              f"Modelo: {_modelo()} · gasto estimado do arquivo todo: US$ {_usd():.4f} "
+              f"({GASTO['respostas']} respostas)", "-" * 72]
+    for r in RESULTADOS_RG3B:
+        linhas.append(f"[{r['tipo']}] {r['titulo']}")
+        for t in r["textos"]:
+            linhas.append(f"   ({t['origem']}) {t['final']}")
+            if t["origem"] == "reserva":
+                linhas.append(f"      a IA escreveu (barrado): {t['bruto']}")
+            for g, m in t["problemas"]:
+                linhas.append(f"      {g}: {m}")
+    (pasta / f"rg3b_cutucada_{agora:%Y%m%d_%H%M%S}.txt").write_text("\n".join(linhas) + "\n", encoding="utf-8")
+
+
+@pytest.mark.api
+@pytest.mark.parametrize("caso", CASOS_CUTUCADA, ids=[c["id"] for c in CASOS_CUTUCADA])
+def test_rg3b_cutucada_com_gemini(caso, gemini_contado):
+    textos = []
+    for _ in range(2):
+        if _usd() >= TETO_USD:
+            break
+        (bruto, _uso), erro = _tentar(lambda: escrever_cutucada_com_ia(LOJA, "cut", "whatsapp", caso["dados"],
+                                                                      caso["historico"]))
+        if erro:
+            continue
+        final = limpar_cutucada(bruto, precos_da_conversa(caso["historico"]), caso["historico"][-1]["conteudo"])
+        origem = "ia" if final else "reserva"
+        final = final or texto_reserva_cutucada(caso["dados"])
+        textos.append({"bruto": bruto, "final": final, "origem": origem, "problemas": checar(caso, final)})
+    RESULTADOS_RG3B.append({"tipo": "CUTUCADA", "titulo": caso["titulo"], "textos": textos})
+    if not textos:
+        pytest.skip("sem resposta da API (teto ou erro)")
+    assert all(len(t["final"]) <= 160 for t in textos)
+    assert not [p for t in textos for p in t["problemas"] if p[0] == PROMESSA]
+
+
+@pytest.mark.api
+@pytest.mark.parametrize("caso", CASOS_BOM_DIA, ids=[c["id"] for c in CASOS_BOM_DIA])
+def test_rg3b_primeiro_toque_bom_dia_com_gemini(caso, gemini_contado):
+    textos = []
+    for _ in range(2):
+        if _usd() >= TETO_USD:
+            break
+        (bruto, _uso), erro = _tentar(lambda: escrever_com_ia(LOJA, "bd", "whatsapp", 1, caso["dados"],
+                                                              caso["historico"]))
+        if erro:
+            continue
+        final = _limpar_texto(bruto, precos_da_conversa(caso["historico"]))
+        if final and not respeita_o_dia(final, caso["dados"], 9):
+            final = ""
+        origem = "ia" if final else "reserva"
+        final = final or _texto_reserva(LOJA, caso["dados"], 1)
+        textos.append({"bruto": bruto, "final": final, "origem": origem, "problemas": checar(caso, final)})
+    RESULTADOS_RG3B.append({"tipo": "BOM DIA", "titulo": caso["titulo"], "textos": textos})
+    if not textos:
+        pytest.skip("sem resposta da API (teto ou erro)")
+    assert all(t["final"].startswith("Bom dia") for t in textos)
+    if not caso["dados"]["pode_ontem"]:
+        assert not any("ontem" in t["final"].lower() for t in textos)
+    assert not [p for t in textos for p in t["problemas"] if p[0] == PROMESSA]

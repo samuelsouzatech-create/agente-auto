@@ -193,7 +193,7 @@ Como escrever:
   estado do carro que ninguém informou.
 - Não ofereça vídeo nem material que não existe.
 - Não diga prazo nem palavra de tempo ("já já", "em breve", "logo").
-- {_ORIENTACAO_DO_TOQUE.get(toque, _ORIENTACAO_DO_TOQUE[3])}
+- {_ORIENTACAO_DO_TOQUE.get(toque, _ORIENTACAO_DO_TOQUE[3])}{_bloco_do_dia(dados)}
 - Escreva só a mensagem, sem aspas.{_bloco_dos_anteriores(dados)}
 
 Nome do cliente: {dados['nome'] or 'não informado'}
@@ -202,6 +202,22 @@ Carro de interesse: {_linha_do_carro(dados)}
 
 Conversa (mais antiga primeiro):
 {conversa}"""
+
+
+def _bloco_do_dia(dados: dict) -> str:
+    """RG3b: o 1º toque que sai de manhã depois de uma conversa da noite (ou da madrugada) começa com
+    "Bom dia" e retoma o assunto dizendo QUANDO foi. "ontem" só quando a conversa foi ontem."""
+    linhas = []
+    if dados.get("bom_dia"):
+        quando = dados.get("quando_foi") or ""
+        linhas.append('Comece com "Bom dia" e o primeiro nome do cliente (ex.: "Bom dia, Ana!"; sem nome: '
+                      '"Bom dia!").')
+        if quando:
+            linhas.append(f'A conversa foi {quando}: retome o assunto dizendo isso (ex.: "{quando.capitalize()} '
+                          'você perguntou do Civic...").')
+    if not dados.get("pode_ontem"):
+        linhas.append('Não use a palavra "ontem" (a conversa não foi ontem).')
+    return "".join(f"\n- {l}" for l in linhas)
 
 
 def _bloco_dos_anteriores(dados: dict) -> str:
@@ -251,6 +267,8 @@ def _texto_reserva(loja: Loja, dados: dict, toque: int = 1) -> str:
     """Texto pronto quando a IA falha ou repete um toque anterior. L10: um diferente por toque."""
     nome = _primeiro_nome(dados["nome"])
     oi = f"Oi, {nome}!" if nome else "Oi!"
+    if dados.get("bom_dia") and toque == 1:          # RG3b: 1º toque da manhã depois da conversa da noite
+        oi = f"Bom dia, {nome}!" if nome else "Bom dia!"
     quem = f"{loja.get('nome_agente') or 'Léo'} aqui, da {loja.nome}."
     if dados.get("alternativa"):
         opcoes = (f"{oi} {quem} Aquele {dados['carro']} já foi vendido, mas temos um "
@@ -267,6 +285,58 @@ def _texto_reserva(loja: Loja, dados: dict, toque: int = 1) -> str:
                   "Lembrei de você por aqui. Se ainda estiver procurando carro, me conta o que precisa.",
                   "Fico à disposição para quando quiser voltar a conversar.")
     return opcoes[min(max(toque, 1), len(opcoes)) - 1]
+
+
+_ONTEM = re.compile(r"(?i)\bontem\b")
+_COMECA_BOM_DIA = re.compile(r"(?i)^\s*bom\s+dia\b")
+_SAUDACOES = ((re.compile(r"(?i)\bbom\s+dia\b"), range(5, 12)),
+              (re.compile(r"(?i)\bboa\s+tarde\b"), range(12, 18)),
+              (re.compile(r"(?i)\bboa\s+noite\b"), (*range(18, 24), *range(0, 5))))
+AUTORES_AUTOMATICOS = ("remarketing", "pos_venda", "reativacao", "cutucada")
+
+
+def _ultima_conversa(loja_id: int, lead_id: str, canal: str):
+    """A última fala de CONVERSA (cliente, Léo ou vendedor; sem as mensagens automáticas), em UTC."""
+    marcas = ", ".join("?" * len(AUTORES_AUTOMATICOS))
+    conexao = conectar()
+    try:
+        linha = conexao.execute(
+            f"SELECT MAX(criado_em) AS quando FROM mensagens WHERE loja_id = ? AND lead_id = ? AND canal = ? "
+            f"AND COALESCE(autor, '') NOT IN ({marcas})", (loja_id, lead_id, canal, *AUTORES_AUTOMATICOS)).fetchone()
+    finally:
+        conexao.close()
+    return do_banco(linha["quando"]) if linha and linha["quando"] else None
+
+
+def contexto_do_dia(loja: Loja, ultima_conversa, toque: int, agora: datetime) -> dict:
+    """RG3b. bom_dia: 1º toque saindo de manhã, depois de uma conversa da noite anterior ou da madrugada.
+    quando_foi: "ontem", "ontem à noite", "de madrugada" ou "hoje cedo". pode_ontem: a conversa foi ontem."""
+    if ultima_conversa is None:
+        return {"bom_dia": False, "quando_foi": "", "pode_ontem": False}
+    from datetime import time as _hora
+    from app.elegibilidade import _faixa_do_primeiro_toque
+    local, conversa = hora_local(loja, agora), hora_local(loja, ultima_conversa)
+    ontem = conversa.date() == local.date() - timedelta(days=1)
+    bom_dia, quando = False, ""
+    inicio, _ = _faixa_do_primeiro_toque(loja)
+    mesma_madrugada = conversa.date() == local.date() and conversa.time() < inicio
+    if toque == 1 and local.hour < 12 and (ontem or mesma_madrugada):      # só a manhã SEGUINTE à conversa
+        bom_dia = True
+        if ontem:
+            quando = "ontem à noite" if conversa.time() >= _hora(18) else "ontem"
+        elif conversa.date() == local.date():
+            quando = "de madrugada" if conversa.time() < _hora(6) else "hoje cedo"
+    return {"bom_dia": bom_dia, "quando_foi": quando, "pode_ontem": ontem}
+
+
+def respeita_o_dia(texto: str, dados: dict, hora: int) -> bool:
+    """RG3b: "ontem" só se a conversa foi ontem; no modo "Bom dia" começa com "Bom dia"; e nada de
+    cumprimento da hora errada (ex.: "bom dia" às 15 h)."""
+    if not dados.get("pode_ontem") and _ONTEM.search(texto):
+        return False
+    if dados.get("bom_dia") and not _COMECA_BOM_DIA.search(texto):
+        return False
+    return all(hora in horas for padrao, horas in _SAUDACOES if padrao.search(texto))
 
 
 def _toques_anteriores(loja_id: int, lead_id: str, canal: str, toque: int) -> list[str]:
@@ -485,7 +555,8 @@ def _extra_da_alternativa(dados: dict) -> dict | None:
 
 def _mensagem_livre(loja, d, agora, dados, *, real, redator, enviador) -> str:
     anteriores = _toques_anteriores(loja.id, d.lead_id, d.canal, d.toque)
-    dados = {**dados, "toques_anteriores": anteriores}
+    dados = {**dados, "toques_anteriores": anteriores,
+             **contexto_do_dia(loja, _ultima_conversa(loja.id, d.lead_id, d.canal), d.toque, agora)}
     try:
         bruto, uso = redator(loja, d.lead_id, d.canal, d.toque, dados,
                              _historico(loja.id, d.lead_id, d.canal))
@@ -497,6 +568,9 @@ def _mensagem_livre(loja, d, agora, dados, *, real, redator, enviador) -> str:
     texto, origem = _limpar_texto(bruto, permitidos), "ia"
     if texto and repete_toque(texto, anteriores):          # L10: igual a um toque anterior
         print(f"[Remarketing][loja {loja.id}] Texto da IA repetia um toque anterior; usando reserva.")
+        texto = ""
+    if texto and not respeita_o_dia(texto, dados, hora_local(loja, agora).hour):     # RG3b
+        print(f"[Remarketing][loja {loja.id}] Texto da IA errou o dia (bom dia/ontem); usando reserva.")
         texto = ""
     if not texto:
         texto, origem = _texto_reserva(loja, dados, d.toque), "reserva"

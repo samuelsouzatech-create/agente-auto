@@ -279,10 +279,10 @@ async def _falso():
 def test_toque_atrasado_mais_de_3_dias_nao_sai():
     _ligar(1)
     colocar_no_ar(1)
-    _conversa(1, "5581977770001", ha=timedelta(hours=48) + ATRASO_MAXIMO + timedelta(days=1))
+    _conversa(1, "5581977770001", ha=timedelta(hours=2) + ATRASO_MAXIMO + timedelta(days=1))   # RG3b: 1º toque em 2 h
     d = avaliar(1, "5581977770001", "telegram", AGORA)
     assert (d.elegivel, d.motivo) == (False, "atrasado")
-    _conversa(1, "5581977770002", ha=timedelta(hours=48) + timedelta(days=2))          # 2 dias atrasado: ainda sai
+    _conversa(1, "5581977770002", ha=timedelta(hours=2) + timedelta(days=2))           # 2 dias atrasado: ainda sai
     assert avaliar(1, "5581977770002", "telegram", AGORA).elegivel
 
 

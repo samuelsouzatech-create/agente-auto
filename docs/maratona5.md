@@ -541,3 +541,125 @@ carros novos" (fato que ninguém informou) e "Temos boas condições" (promessa)
 
 ### Fim do RG3
 - Branch `regua-3`, tag `rg3`. Docker ligado a partir da `regua-3`.
+
+---
+
+## Merge do RG3 (30/11/2026)
+Merge na `main` (commit `6d16e8f`), suíte 954 + 1285 + 1136 = **3375 passaram**; push e tag `agente-rg3`.
+
+## RG3b — Cutucada e 1º toque com bom senso (branch `regua-3b`, saiu da `main` 6d16e8f)
+
+**Decisão NOVA do Samuel** (registrada no `docs/decisoes_e_roteiro.md`, substituindo a das 20 h do RG3):
+"O Léo é um vendedor 24 h. Cliente que para de responder recebe uma cutucada rápida a qualquer hora; mensagem nova
+nunca começa depois das 20 h." Sem canal real. O prompt do Léo não mudou; o do redator ganhou só as orientações do
+"Bom dia" (e a cutucada tem um prompt novo, só dela).
+
+### 1. Cutucada (`app/jobs/cutucada.py`, migração 25 `remarketing_cutucadas`)
+- Sai `remarketing.cutucada_min` (padrão **5**) minutos depois da última fala do Léo sem resposta, **a qualquer
+  hora** (inclusive madrugada), só dentro da janela de 24 h, **sempre pelo redator** (nunca por modelo).
+- **Uma por silêncio**: o silêncio é marcado pela última fala do cliente (`silencio_de`, UNIQUE no banco: nem duas
+  voltas do relógio ao mesmo tempo mandam duas). Cliente voltou = silêncio novo = pode ter cutucada nova.
+- **Não conta** nos 3 toques, no limite do dia (`max_por_dia`) nem no do mês (tabela própria). Aparece na conversa
+  (autor `cutucada`) e no custo (tipo `cutucada`).
+- **Não sai se**: o cliente encerrou ("vou pensar", "depois te falo", "obrigado", "valeu", "tchau", "deixa eu
+  pensar"...; aí vai direto ao 1º toque); a última fala do Léo foi despedida ("qualquer coisa é só me chamar", "fico
+  à disposição", "até mais"...) ou a mensagem de erro; chamado aberto ou vendedor falou depois do cliente; pediu para
+  não ser procurado, sem interesse ou pediu um tempo; já comprou; a loja marcou "não enviar"; loja pausada, em sombra
+  ou com o remarketing desligado; janela de 24 h fechada.
+- **Só depois de fala de CONVERSA do Léo**: depois de retomada, pós-venda ou reativação, não (senão cutucaria o
+  próprio 1º toque).
+- **Não sai atrasada**: com mais de 1 h de atraso (relógio parado, loja ligada agora), não sai (deixa de ser
+  "rápida"). Decisão minha, para o analista confirmar.
+- Texto: o redator escreve **1 frase curta** (até 160 caracteres, sem segunda frase, sem cumprimento) e passa pelas
+  MESMAS guardas do remarketing (preço, fato inventado, promessa, ação inventada, emoji, texto interno, cara de robô)
+  + a guarda nova contra cobrar resposta ("você sumiu", "está aí?", "ainda está por aí?", "não me respondeu", "sem
+  resposta", "cadê você"...). Barrou ou a IA falhou: texto reserva curto ("Quer que eu te passe mais algum detalhe
+  do {carro}?" ou "Posso te ajudar com mais alguma informação?").
+- **Trava por cliente** (RG1): ocupada (cliente sendo atendido) = não sai nesta volta; e tudo é conferido de novo
+  DENTRO da trava.
+- **Relógio**: o runner chama a cutucada a **cada ciclo (30 s)**, fora do "a cada 5 min" do remarketing (a mesma
+  opção `--sem-remarketing` desliga). Pior caso: a cutucada sai entre 5:00 e ~5:30 depois da fala do Léo.
+- Modo simulação: igual ao remarketing (grava `simulado`, não envia, não grava na conversa; a simulada também conta
+  para o prazo do 1º toque).
+
+### 2. 1º toque
+- `remarketing.primeiro_toque_h` padrão **2** h, contadas da cutucada (ou da última fala do Léo, sem cutucada).
+  Saiu o mínimo de 20 h desde a última fala do cliente.
+- Só **começa** entre `remarketing.faixa_inicio` (**9**) e `remarketing.faixa_fim` (**20**), **todos os dias**, sem
+  depender do horário da loja; o fim não entra (20:00 em ponto já é fora). Fora da faixa: 09:00 seguintes.
+- **"Bom dia"**: o 1º toque que sai de manhã, na manhã **seguinte** à conversa (ou na mesma manhã, se a conversa foi
+  de madrugada, antes das 09:00), recebe do sistema `bom_dia` + `quando_foi` ("ontem", "ontem à noite", "de
+  madrugada", "hoje cedo"). O prompt manda começar com "Bom dia, {nome}!" e dizer quando foi. Guardas (com texto
+  reserva começando por "Bom dia"): sem "Bom dia" no começo, barra; **"ontem" só passa se a conversa foi ontem**
+  (vale para todo toque); cumprimento da hora errada ("bom dia" às 15 h) barra.
+- Janela aberta: redator; fechada: modelo (sem mudança).
+- As 4 chaves são **só do operador** (`CHAVES_DO_OPERADOR`) e aparecem em **Plano e limites**. Limites: cutucada
+  1-60 min; 1º toque 1-72 h; faixa 0-23 / 1-24.
+
+### 3. Cliente voltou
+O Léo atende normalmente; o prazo do 1º toque é sempre recalculado da última fala (por isso o 1º toque "antigo" cai
+sozinho) e a cutucada tem silêncio novo. **Atenção, para o analista:** se um toque JÁ SAIU e o cliente respondeu, a
+regra antiga continua (motivo "respondeu": o remarketing desse cliente para, e o teto de 3 toques é para sempre por
+cliente e canal). O que recomeça do zero é a cutucada e o 1º toque ainda não enviado; voltar a mandar 1º toque
+depois de uma retomada respondida mudaria o teto de toques (decisão antiga), então não mexi.
+
+### 4. 2º e 3º toques
+Sem mudança: 120 h e 288 h, no horário de envio da loja (`horario_envio`, `dias_envio`, cortado pela abertura).
+
+### 5. Testes
+- Novo `tests/test_rg3b_cutucada.py` (52, offline, duas lojas): todos os casos do pedido (qua 10:00 -> 10:05 / 12:05
+  pelo redator; sáb 13:00 -> 13:05 / 15:05; sáb 19:00 -> 19:05 / dom 09:00 "Bom dia" ontem à noite; dom 22:00 ->
+  22:05 / seg 09:00 "Bom dia"; 02:00 -> 02:05 / 09:00 "Bom dia" sem "ontem"; qua 21:00 + cliente volta 00:30 -> 1º
+  toque antigo cai e o ciclo recomeça; "vou pensar" -> sem cutucada, 1º toque em 2 h e respeitando a faixa; chamado
+  aberto, sombra, pausa, módulo desligado e sem interesse -> nada sai; uma cutucada por silêncio; "ontem" nunca no
+  mesmo dia, nem com o redator insistindo) + guardas, reservas, trava ocupada, janela fechada, atrasada, simulação,
+  limites, configuração e o relógio a cada ciclo.
+- Defeito meu, pego pelos testes antigos: na 1ª versão, o "Bom dia" valia para qualquer conversa de dias
+  anteriores; corrigido para só a manhã SEGUINTE (teste novo cobre).
+- **Testes antigos ajustados** (só o prazo e a faixa, nada do que conferem):
+  - `test_etapa2_bloco2.py`: esperar antes do 1º toque (19 h -> 1 h); conversa recente do Léo (agora fala às 19h e
+    cai às 9h seguintes); domingo pula para segunda (agora com o **2º** toque, que segue os dias da loja; + teste novo
+    "1º toque sai no domingo"); ordem dos elegíveis (85/60/70 h -> 70/60/65 h, por causa do atraso de 3 dias);
+  - `test_etapa2_bloco3.py` (falha só repete depois de 6 h: conversa 72 h -> 26 h);
+  - `test_etapa2_bloco4.py` (3 falhas bloqueiam; modelo aprovado depois: conversa 72 h -> 26/30 h);
+  - `test_rg1_regua.py` (toque atrasado: base 48 h -> 2 h); `test_rg2_regua.py` (conversa 72 h -> 26 h);
+  - `test_s6_mensagens.py` (cenário aguardando_intervalo: 19 h -> 1 h);
+  - `test_rg3_textos_e_prazos.py`: os 4 casos das 20 h viraram os mesmos horários com a regra nova (15h -> 17h;
+    23h -> 09h seguintes pelo redator; 17:59 -> 19:59; sábado 22h -> domingo 09h);
+  - configuração: `test_s4a_configuracao.py` (o 1º toque saiu de Mensagens automáticas e foi para Plano e limites,
+    com as 3 chaves novas: 26 -> 30 campos);
+  - migração 25: `banco.VERSAO_SCHEMA` 24 -> 25, `test_pg1_banco.py` (tabela nova) e `test_se3_tranca.py` (sobe 23,
+    24 e 25). As outras conferências de versão leem `VERSAO_SCHEMA`.
+  - bancada (`scripts/rodar_bancada.py`): "envios no horário" confere o 1º toque na faixa 9-20 e os outros no
+    horário da loja (roteiro 29 e `test_l6_bancada_jobs.py` passam sem mudar).
+
+### 6. Lojas fictícias
+Nenhuma das 4 (Loja 1, Auto Center Teste, Loja Prática, Recife Seminovos Demo) guarda `primeiro_toque_h`, a faixa,
+`horario_envio` ou `dias_envio` na configuração própria (conferido no banco): todas usam o padrão novo sem precisar de
+mudança. O único lugar com horário próprio é o roteiro da bancada `29_remarketing_fora_do_horario.yaml` (10-11 h,
+seg-sex): ele continua valendo para o 2º e o 3º toques; o 1º segue a faixa 9-20.
+
+### 7. Gemini real (`-m api`, 1 vez): 12 de 12 passaram, **US$ 0,0049** (30 respostas)
+Relatórios: `logs/testes_api/remarketing_20261130_152224.txt` e `logs/testes_api/rg3b_cutucada_20261130_152224.txt`.
+Nenhum texto barrado; os 6 casos antigos do redator passaram. Textos reais (2 tentativas por caso, saíram iguais):
+- Cutucada (Léo ofereceu fotos): "Posso te enviar as fotos do Onix agora para você conferir os detalhes?"
+  (aviso do detector: oferece foto; aqui foi o próprio Léo que ofereceu antes);
+- Cutucada (depois do preço): "Quer que eu faça uma simulação de parcelas para você ver como ficaria o financiamento
+  desse HB20?";
+- Cutucada (de madrugada, troca): "Pode me passar o modelo e a quilometragem do seu carro para eu fazer uma
+  avaliação?" **(para o analista: "fazer uma avaliação" pode soar como o Léo avaliar o carro; o certo seria
+  "passar para a equipe avaliar")**;
+- Cutucada (visita): "Posso verificar a disponibilidade de um horário para você conhecer o Corolla pessoalmente?";
+- 1º toque "Bom dia" (ontem à noite): "Bom dia, Samuel! Ontem à noite você perguntou do Civic 2019, gostaria de
+  tirar mais alguma dúvida sobre ele ou prefere vir aqui na loja ver o carro de perto?";
+- 1º toque "Bom dia" (de madrugada, mesmo dia): "Bom dia, Paula! De madrugada você perguntou sobre o Jeep Renegade
+  2019, ainda tem alguma dúvida sobre ele ou quer agendar uma visita para conhecer o carro?" (sem "ontem").
+
+### Suíte do RG3b
+- 3 partes: 955 + 1285 + 1192 = **3432 passaram**, 0 falhas (+57 do RG3b).
+- Na 1ª rodada, a parte 1 levou 11 min (o normal é 5) e 1 teste de TEMPO falhou:
+  `test_dk3_turno_em_linha.py::test_turnos_de_duas_lojas_ao_mesmo_tempo_nao_se_cruzam` (2,1 s contra o limite de
+  1,2 s). Passa sozinho, não toca em remarketing; a parte 1 rodou de novo inteira: 955 passaram.
+
+### Fim do RG3b
+- Branch `regua-3b`, tag `rg3b`. Docker ligado a partir da `regua-3b` (a demo NÃO foi reiniciada).

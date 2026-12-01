@@ -25,10 +25,14 @@ Ordem das conferências (a primeira que barrar decide o motivo):
 
 Toques: só os ENVIADOS contam (simulado, falhou e bloqueado não gastam
 o teto nem o limite). Teto vale por lead e canal (UNIQUE da migração 5).
-Intervalos: o 1º toque usa remarketing.primeiro_toque_h (RG3: padrão 20 h), contado da última
-mensagem da conversa (de qualquer lado); o toque N usa intervalos_h[N-1],
-contado do toque anterior. Nunca antes de 20 h da última fala do cliente (RG3: era 24 h), para o 1º
-toque cair dentro da janela de 24 h do WhatsApp.
+Intervalos: o 1º toque usa remarketing.primeiro_toque_h (RG3b: padrão 2 h), contado da última
+mensagem da conversa (de qualquer lado) ou da cutucada (app/jobs/cutucada.py), a mais recente; o
+toque N usa intervalos_h[N-1], contado do toque anterior.
+
+Faixa (RG3b, decisão do Samuel: "mensagem nova nunca começa depois das 20 h"): o 1º toque só COMEÇA
+entre remarketing.faixa_inicio (9) e remarketing.faixa_fim (20), TODOS os dias, sem depender do
+horário da loja; fora dela, sai na próxima abertura da faixa (09:00). O 2º e o 3º toques continuam no
+horário de envio da loja (remarketing.horario_envio e dias_envio, cortados pela abertura da loja).
 
 Atraso (RG1): passou mais de ATRASO_MAXIMO (3 dias) da hora em que o toque deveria sair: "atrasado",
 não sai mais (a conversa nova do cliente recomeça a conta do 1º toque).
@@ -50,9 +54,7 @@ from app.janela import (
     CANAIS_COM_JANELA, CANAIS_SEM_JANELA, DURACAO_JANELA, MARGEM_SEGURANCA,
     janela_aberta, ultima_mensagem_do_cliente,
 )
-from app.lojas import (
-    MIN_HORAS_SEM_RESPOSTA, TETO_TOQUES_REMARKETING, carregar_loja, modulo_ativo,
-)
+from app.lojas import TETO_TOQUES_REMARKETING, carregar_loja, modulo_ativo
 from app.relogio import dia_local, do_banco, fuso, hora_local, horario_do_dia, para_banco
 
 CANAIS_COM_REMARKETING = ("whatsapp", "telegram", "instagram")   # telegram: modo de testes
@@ -60,7 +62,9 @@ CANAIS_COM_REMARKETING = ("whatsapp", "telegram", "instagram")   # telegram: mod
 CANAIS_SEM_MODELO = frozenset({"instagram"})
 HORARIO_ENVIO_PADRAO = "09:00-19:00"
 DIAS_ENVIO_PADRAO = (0, 1, 2, 3, 4, 5)
-PRIMEIRO_TOQUE_PADRAO_H = 20               # RG3: era 48
+PRIMEIRO_TOQUE_PADRAO_H = 2                # RG3b: era 20 (RG3) e 48 antes
+FAIXA_INICIO_PADRAO = 9                    # RG3b: o 1º toque só começa entre 09:00 e 20:00, todo dia
+FAIXA_FIM_PADRAO = 20
 INTERVALOS_PADRAO_H = (48, 120, 288)
 CARENCIA_PADRAO_DIAS = 7
 # RG1 (Maratona 5): toque que passou mais que isto da hora em que deveria sair não sai mais (não
@@ -161,6 +165,38 @@ def proxima_abertura(loja, quando: datetime) -> datetime:
         if abertura > local:
             return abertura.astimezone(timezone.utc)
     return quando   # loja sem nenhum dia em comum com os dias de envio
+
+
+# ------------------------------------------------------------ faixa do 1º toque (RG3b)
+
+def _faixa_do_primeiro_toque(loja) -> tuple[time, time]:
+    inicio = loja.get("remarketing.faixa_inicio")
+    fim = loja.get("remarketing.faixa_fim")
+    inicio = FAIXA_INICIO_PADRAO if inicio is None else int(inicio)
+    fim = FAIXA_FIM_PADRAO if fim is None else int(fim)
+    return time(inicio), (time(fim) if fim < 24 else time.max)
+
+
+def na_faixa_do_primeiro_toque(loja, quando: datetime) -> bool:
+    """O fim não entra: com a faixa 9-20, 20:00 em ponto já é fora."""
+    inicio, fim = _faixa_do_primeiro_toque(loja)
+    return inicio <= hora_local(loja, _utc(quando)).time() < fim
+
+
+def proxima_na_faixa(loja, quando: datetime) -> datetime:
+    """'quando', se já estiver na faixa do 1º toque; senão, a próxima abertura dela (UTC)."""
+    quando = _utc(quando)
+    if na_faixa_do_primeiro_toque(loja, quando):
+        return quando
+    inicio, _ = _faixa_do_primeiro_toque(loja)
+    local = hora_local(loja, quando)
+    dia = local.date() if local.time() < inicio else local.date() + timedelta(days=1)
+    return datetime.combine(dia, inicio, tzinfo=fuso(loja)).astimezone(timezone.utc)
+
+
+def _abertura(loja, toque: int):
+    """A função 'próxima hora permitida' deste toque: faixa própria no 1º, horário da loja nos outros."""
+    return (lambda q: proxima_na_faixa(loja, q)) if toque == 1 else (lambda q: proxima_abertura(loja, q))
 
 
 def _inicio_do_dia_utc(loja, dia: date) -> datetime:
@@ -324,6 +360,12 @@ class _FonteBanco:
     def ultima_atividade(self):
         return _ultima_atividade(self.loja_id, self.lead_id, self.canal)
 
+    def ultima_cutucada(self):
+        linha = _consulta(
+            "SELECT MAX(criado_em) AS quando FROM remarketing_cutucadas WHERE loja_id = ? AND lead_id = ? "
+            "AND canal = ? AND estado IN ('enviado', 'simulado')", (self.loja_id, self.lead_id, self.canal))
+        return do_banco(linha[0]["quando"]) if linha and linha[0]["quando"] else None
+
     def enviados_no_mes(self) -> int:
         return enviados_no_mes(self.loja_id, self.agora)
 
@@ -348,6 +390,7 @@ class Fotografia:
     bloqueios: dict = field(default_factory=dict)          # lead -> [(tipo, passo)]
     com_vendedor: set = field(default_factory=set)
     marco_carencia: dict = field(default_factory=dict)     # lead -> datetime
+    ultima_cutucada: dict = field(default_factory=dict)    # (lead, canal) -> datetime (RG3b)
 
 
 def fotografia(loja_id, agora: datetime) -> Fotografia:
@@ -402,6 +445,10 @@ def fotografia(loja_id, agora: datetime) -> Fotografia:
                      " GROUP BY lead_id", (loja_id, loja_id)):
             if l["quando"]:
                 foto.marco_carencia[str(l["lead_id"])] = do_banco(l["quando"])
+        for l in ler("SELECT lead_id, canal, MAX(criado_em) AS quando FROM remarketing_cutucadas "
+                     "WHERE loja_id = ? AND estado IN ('enviado', 'simulado') GROUP BY lead_id, canal", (loja_id,)):
+            if l["quando"]:
+                foto.ultima_cutucada[(str(l["lead_id"]), l["canal"])] = do_banco(l["quando"])
     finally:
         conexao.close()
     return foto
@@ -453,6 +500,9 @@ class _FonteFoto:
     def ultima_atividade(self):
         return self.f.ultima_atividade.get(self.chave)
 
+    def ultima_cutucada(self):
+        return self.f.ultima_cutucada.get(self.chave)
+
     def enviados_no_mes(self) -> int:
         return self.f.enviados_no_mes
 
@@ -498,6 +548,7 @@ def _decidir(loja, loja_id: int, lead_id: str, canal: str, agora: datetime, font
     if len(toques) >= _max_toques(loja):
         return nao("teto_atingido")
     toque = len(toques) + 1
+    abre = _abertura(loja, toque)              # RG3b: o 1º toque tem faixa própria (9-20, todo dia)
     if fonte.bloqueado(toque):
         return nao("bloqueado_pela_loja", toque=toque)
     if fonte.com_vendedor():
@@ -508,7 +559,7 @@ def _decidir(loja, loja_id: int, lead_id: str, canal: str, agora: datetime, font
     if marco is not None:
         fim_carencia = marco + timedelta(days=dias)
         if agora < fim_carencia:
-            return nao("carencia", proxima_abertura(loja, fim_carencia), toque)
+            return nao("carencia", abre(fim_carencia), toque)
 
     # --- tempo
     ultima_cliente = fonte.ultima_cliente()
@@ -519,21 +570,22 @@ def _decidir(loja, loja_id: int, lead_id: str, canal: str, agora: datetime, font
             return nao("respondeu", toque=toque)
         alvo = toques[-1] + timedelta(hours=_horas_ate_o_toque(loja, toque))
     else:
-        base = fonte.ultima_atividade() or ultima_cliente
+        # RG3b: conta da última fala da conversa ou da cutucada (a mais recente). Sem o mínimo de horas
+        # desde a última fala do cliente (era 20 h no RG3): a cutucada e o 1º toque vêm em minutos/horas.
+        base = max(filter(None, (fonte.ultima_atividade() or ultima_cliente, fonte.ultima_cutucada())))
         alvo = base + timedelta(hours=_horas_ate_o_toque(loja, 1))
-    alvo = max(alvo, ultima_cliente + timedelta(hours=MIN_HORAS_SEM_RESPOSTA))
     # RG1: retomada atrasada é cancelada. "A hora em que deveria sair" é a primeira hora de envio
     # permitida depois do intervalo E da carência (esperar a carência ou o fim de semana não é atraso).
-    devido = proxima_abertura(loja, max(alvo, fim_carencia) if fim_carencia else alvo)
+    devido = abre(max(alvo, fim_carencia) if fim_carencia else alvo)
     if agora > devido + ATRASO_MAXIMO:
         return nao("atrasado", toque=toque)
     if agora < alvo:
-        return nao("aguardando_intervalo", proxima_abertura(loja, alvo), toque)
+        return nao("aguardando_intervalo", abre(alvo), toque)
     if fonte.enviados_no_mes() >= int(limite):
-        return nao("limite_mensal",
-                   proxima_abertura(loja, _inicio_do_proximo_mes(loja, agora)), toque)
-    if not no_horario_de_envio(loja, agora):
-        return nao("fora_do_horario", proxima_abertura(loja, agora), toque)
+        return nao("limite_mensal", abre(_inicio_do_proximo_mes(loja, agora)), toque)
+    dentro = na_faixa_do_primeiro_toque(loja, agora) if toque == 1 else no_horario_de_envio(loja, agora)
+    if not dentro:
+        return nao("fora_do_horario", abre(agora), toque)
 
     return Decisao(loja_id, lead_id, canal, True, "elegivel", toque, agora, fonte.janela_aberta())
 

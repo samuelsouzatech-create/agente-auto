@@ -327,6 +327,11 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
 - 27/11/2026, RG2: limite diário do remarketing (`remarketing.max_por_dia`, padrão 50, dia da loja); copiar a régua
   só com confirmação (cancela os agendados com `regua_trocada`); régua nova copiada para as 4 lojas fictícias.
   Acompanhamento de 7 dias fica "marketing" até a Meta decidir (o sistema guarda a categoria da Meta, mas nada a grava sozinho ainda).
-- 30/11/2026, RG3: **DECISÃO NOVA do analista: o 1º toque do remarketing sai em 20 h (era 48 h) e o mínimo desde a
-  última fala do cliente passa a 20 h (era 24 h)**, para o 1º toque cair dentro da janela de 24 h do WhatsApp. Textos
-  de 5 modelos trocados; revisão desligada por padrão; reativação pula quem recebeu pós-venda nos últimos 30 dias.
+- 30/11/2026, RG3: textos de 5 modelos trocados; revisão desligada por padrão; reativação pula quem recebeu
+  pós-venda nos últimos 30 dias. (A decisão das 20 h para o 1º toque, deste bloco, foi SUBSTITUÍDA no RG3b, abaixo.)
+- 30/11/2026, RG3b: **DECISÃO NOVA do Samuel (substitui a das 20 h do RG3): "O Léo é um vendedor 24 h. Cliente que
+  para de responder recebe uma cutucada rápida a qualquer hora; mensagem nova nunca começa depois das 20 h."**
+  Cutucada 5 min depois da última fala do Léo sem resposta, a qualquer hora, só dentro da janela de 24 h (redator,
+  nunca modelo), uma por silêncio, fora dos 3 toques e dos limites. 1º toque 2 h depois da cutucada (ou da última
+  fala do Léo), só começando entre 09:00 e 20:00, todos os dias, sem depender do horário da loja; de manhã depois
+  da conversa da noite, começa com "Bom dia". 2º e 3º toques sem mudança. Migração 25 (tabela da cutucada).

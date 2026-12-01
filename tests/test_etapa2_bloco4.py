@@ -54,9 +54,9 @@ def _mensagem(lead_id, canal, direcao, quando, texto="oi", loja_id=1):
     c.close()
 
 
-def _conversa(lead_id, canal="telegram"):
-    _mensagem(lead_id, canal, "cliente", AGORA - timedelta(hours=72), "quanto tá o Corolla?")
-    _mensagem(lead_id, canal, "leo", AGORA - timedelta(hours=71), "R$ 135.000")
+def _conversa(lead_id, canal="telegram", ha=72):
+    _mensagem(lead_id, canal, "cliente", AGORA - timedelta(hours=ha), "quanto tá o Corolla?")
+    _mensagem(lead_id, canal, "leo", AGORA - timedelta(hours=ha - 1), "R$ 135.000")
 
 
 def _lead(lead_id, nome):
@@ -106,7 +106,7 @@ def test_texto_bom_da_ia_passa():
 # ---------------------------------------------------------------- teto de falhas
 def test_tres_falhas_bloqueiam_e_param_de_tentar():
     _ligar()
-    _conversa("111")
+    _conversa("111", ha=26)       # RG3b: com 72 h, o 1º toque (2 h) passaria de 3 dias de atraso na 3ª tentativa
     env = EnviadorFalso(ok=False)
     _rodar(envio_real=True, enviador=env)                                   # 1ª
     _rodar(AGORA + timedelta(hours=7), envio_real=True, enviador=env)       # 2ª
@@ -121,7 +121,7 @@ def test_tres_falhas_bloqueiam_e_param_de_tentar():
 def test_modelo_aprovado_depois_volta_a_tentar():
     _ligar()
     _lead("5581", "Ana Souza")
-    _conversa("5581", canal="whatsapp")
+    _conversa("5581", canal="whatsapp", ha=30)    # RG3b: (era 72 h) janela fechada, sem passar de 3 dias de atraso
     env = EnviadorFalso()
     _rodar(envio_real=True, enviador=env)
     assert _envios()[0]["motivo_bloqueio"] == "modelo_nao_aprovado"

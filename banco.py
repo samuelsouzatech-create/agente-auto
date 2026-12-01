@@ -38,7 +38,7 @@ except ImportError:                     # pragma: no cover
     pass
 
 PASTA_MIGRACOES = Path(__file__).resolve().parent / "migracoes"
-VERSAO_SCHEMA = 24                       # 20 base; 21 Instagram; 22 cofre (SE2); 23 tranca por loja e 24 chaves da loja (SE3)
+VERSAO_SCHEMA = 25                       # 20 base; 21 Instagram; 22 cofre (SE2); 23 tranca por loja e 24 chaves da loja (SE3); 25 cutucada (RG3b)
 POOL_MIN = int(os.getenv("BANCO_POOL_MIN", "1"))
 POOL_MAX = int(os.getenv("BANCO_POOL_MAX", "10"))
 ESPERA_POOL_S = float(os.getenv("BANCO_POOL_ESPERA_S", "30"))
