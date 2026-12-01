@@ -165,3 +165,13 @@ Casos novos da V1 (carro vendido sem parecido). Textos reais:
      **feito**.
   6. Guarda da troca aceita "equipe" depois de "avaliação": **feito**.
 - Migração 27 conferida (`migracoes/027_chamado_parado.sql`); próxima livre: 28.
+- **Defeito da V1 achado na suíte**: a V1 mudou o `prompts/base.md` (trecho do "vou pensar") e a lista de
+  ferramentas da espera (simulação), mas não refez a "foto do prompt" (`tests/dados/prompt_veiculos_antes_do_sg1.json`,
+  usada por `test_sg1_pacote_de_ramo.py`). Refeita com `python -m tests.prompt_de_referencia`; conferi a diferença
+  linha a linha: só o "vou pensar" (2 linhas e a orientação do `registrar_interesse`), a simulação na espera (2 linhas)
+  e `simular_financiamento` na lista da espera meio-termo. Nada além das decisões da V1.
+
+### Suíte final da V1 (3 partes, uma de cada vez)
+- 1ª rodada: 1023 + 1193 + 1280, **1 falha** (a foto do prompt, acima). Depois do conserto, o arquivo que falhou
+  (e o da V1) de novo: 45 passaram. Total: **3497 passaram, 0 falhas**.
+- `vendas-1` enviada ao GitHub; tag **`v1`** criada e enviada.
