@@ -301,6 +301,20 @@ def _camada_da_retomada(retomada, agora) -> str:
         "sem insistir."
     )
 
+def _camada_do_nome(cliente) -> str:
+    """M7 V2 (A8): o Léo sabe o nome? Já perguntou? (pergunta o primeiro nome UMA vez, cedo)."""
+    if not cliente:
+        return ""
+    nome = str(cliente.get("nome") or "").strip()
+    if nome:
+        return f"NOME DO CLIENTE\n- O cliente se chama {nome}. Não pergunte o nome."
+    if cliente.get("ja_perguntou"):
+        return ("NOME DO CLIENTE\n- Você já perguntou o nome e ele não disse. Não pergunte de novo; "
+                "siga a conversa.")
+    return ("NOME DO CLIENTE\n- Você ainda não sabe o nome. Pergunte o primeiro nome nesta resposta, junto "
+            "do que ele perguntou (ex.: \"com quem eu falo?\").")
+
+
 def _camada_do_cliente_da_casa(compras) -> str:
     """Etapa 2, Bloco 5B: só aparece para quem já comprou nesta loja."""
     if not compras:
@@ -368,7 +382,8 @@ def base_do_ramo(base: str, loja) -> str:
 
 def montar_prompt(loja, ferramentas, agora, *, em_espera: bool = False,
                   primeiro_contato: bool = False, retomada: dict | None = None,
-                  compras: list | None = None, recados: list | None = None) -> str:
+                  compras: list | None = None, recados: list | None = None,
+                  cliente: dict | None = None) -> str:
     base = base_do_ramo(_ler_arquivo(str(PASTA_PROMPTS / "base.md")), loja)
     segmento = _ler_arquivo(str(pasta_do_segmento(segmento_da_loja(loja)) / "prompt.md"))
     data = (f"DATA E HORA ATUAL: {agora.strftime('%d/%m/%Y %H:%M')} "
@@ -379,6 +394,7 @@ def montar_prompt(loja, ferramentas, agora, *, em_espera: bool = False,
         segmento,
         _guia_ferramentas(loja, ferramentas),
         _camada_do_momento(loja, em_espera, primeiro_contato),
+        _camada_do_nome(cliente),
         _camada_do_cliente_da_casa(compras),
         _camada_da_retomada(retomada, agora),
         camada_dos_recados(recados or []),

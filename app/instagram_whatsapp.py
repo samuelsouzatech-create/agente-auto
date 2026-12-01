@@ -58,19 +58,51 @@ def link_whatsapp(loja) -> str:
     return f"https://wa.me/{fone}" if fone else ""
 
 
-def frase_do_whatsapp(loja, texto_do_cliente: str, abriu_chamado: bool, ja_tem_telefone: bool) -> str:
-    """A frase que vai junto da resposta do Léo no direct, ou "" (não oferece)."""
+# M7 V2 (A9): interesse real no direct (visita, simulação, troca, "quero"...): o Léo pede o WhatsApp,
+# dizendo para que é, UMA vez (passou de 24 h, o Instagram não tem modelo e o lead se perderia).
+_INTERESSE_REAL = re.compile(
+    r"\b(visit\w*|test.?drive|passar\s+(ai|la|na\s+loja)|ir\s+(ai|la)\s+ver|simul\w*|parcel\w*|financ\w*"
+    r"|troca\w*|quero|queria|tenho\s+interesse|gostei|reserv\w*|fechar|comprar)\b")
+FRASE_PEDE_WHATSAPP = "Me passa seu WhatsApp com DDD? É para a equipe continuar com você por lá."
+MARCA_PEDIU_WHATSAPP = "whatsapp com ddd"
+
+
+def interesse_real(texto: str) -> bool:
+    return bool(_INTERESSE_REAL.search(_sem_acento(texto)))
+
+
+def frase_do_whatsapp(loja, texto_do_cliente: str, abriu_chamado: bool, ja_tem_telefone: bool,
+                      ja_pediu: bool = False) -> str:
+    """A frase que vai junto da resposta do Léo no direct, ou "" (não oferece).
+    M7 V2: com interesse real (ou chamado, ou pedido do cliente) e sem telefone, pede o WhatsApp dizendo
+    para que é (uma vez; o link da loja vai junto se estiver cadastrado). Com telefone: só o link."""
     if (loja.get("instagram.oferecer_whatsapp") or OFERECER_PADRAO) == "nunca":
         return ""
-    if not (pediu_whatsapp(texto_do_cliente) or abriu_chamado):
+    pediu = pediu_whatsapp(texto_do_cliente)
+    if not (pediu or abriu_chamado or interesse_real(texto_do_cliente)):
         return ""
     link = link_whatsapp(loja)
-    if not link:
-        return ""
     if ja_tem_telefone:
+        if not (pediu or abriu_chamado) or not link:
+            return ""
         return f"Se preferir, a gente continua pelo WhatsApp da loja: {link}"
-    return (f"Se preferir continuar pelo WhatsApp, me passa seu telefone com DDD ou chama a gente "
-            f"direto no WhatsApp da loja: {link}")
+    if ja_pediu and not pediu:
+        return ""
+    if not link:
+        return FRASE_PEDE_WHATSAPP
+    return f"{FRASE_PEDE_WHATSAPP} Se preferir, chama a gente direto no WhatsApp da loja: {link}"
+
+
+def ja_pediu_o_whatsapp(loja_id, lead_id: str) -> bool:
+    """O Léo já pediu o WhatsApp a este cliente nesta loja?"""
+    loja_id = exigir_loja(loja_id)
+    conexao = conectar()
+    try:
+        falas = conexao.execute("SELECT conteudo FROM mensagens WHERE loja_id = ? AND lead_id = ? "
+                                "AND direcao = 'leo'", (loja_id, lead_id)).fetchall()
+    finally:
+        conexao.close()
+    return any(MARCA_PEDIU_WHATSAPP in _sem_acento(f["conteudo"]) for f in falas)
 
 
 def gravar_telefone(loja_id, lead_id: str, telefone: str) -> bool:

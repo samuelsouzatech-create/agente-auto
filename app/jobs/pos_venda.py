@@ -49,7 +49,7 @@ from app.lojas import PADROES, Loja, carregar_loja, modulo_ativo
 from app.relogio import agora_utc, dia_local, do_banco, fuso, hora_local, para_banco
 from app.templates import (
     ModeloInexistente, ModeloInvalido, ValoresFaltando, categoria_para_custo,
-    modelo_aprovado, modelo_do_segmento, preencher,
+    modelo_aprovado, modelo_conforme_o_nome, modelo_do_segmento, preencher,
 )
 
 INTERVALO_S = 300
@@ -304,6 +304,11 @@ def processar(loja: Loja, e: dict, agora: datetime, *, real: bool, enviador) -> 
     except (ModeloInexistente, ModeloInvalido):
         return registrar("bloqueado", "sem_modelo")
     aberta = janela_aberta(loja.id, lead_id, canal, agora)
+    if not aberta:                                   # M7 V2: modelo sem nome em vez de bloquear
+        try:
+            modelo = modelo_conforme_o_nome(loja.segmento, modelo.nome, valores)
+        except (ModeloInexistente, ModeloInvalido):
+            return registrar("bloqueado", "sem_modelo")
     try:
         texto = sem_emoji(_texto_livre(modelo, valores) if aberta else preencher(modelo, valores))   # L10
         texto = tirar_texto_interno(texto)[0]                                                          # M1

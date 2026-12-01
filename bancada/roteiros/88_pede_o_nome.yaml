@@ -1,0 +1,9 @@
+nome: pede_o_nome
+# M7 V2 (A8): o Léo pede o primeiro nome cedo, uma vez, sem travar a conversa.
+falas:
+  - oi, vocês têm SUV?
+  - e o Renegade, é automático?
+deve:
+  handoff: nao
+  contem: ["com quem eu falo|seu nome|como você se chama|qual o seu nome|qual é o seu nome"]
+nao_pode: [preco_inventado]

@@ -58,7 +58,9 @@ from app.guarda_politica import (MENSAGEM_SEGURA, PREFIXO_FALSO_DONO, assunto_da
                                  tirar_agendamento_falso, limpar_repeticoes, FRASE_CONTATO,
                                  tirar_palavra_de_tempo, corrigir_reabertura, tirar_fragmentos,
                                  FRASE_OFERTA, tirar_texto_interno,
-                                 trocar_frases_proibidas)
+                                 trocar_frases_proibidas,
+                                 assunto_sem_oferta, escolher_proximo_passo, tirar_abertura_seca,
+                                 tirar_despedida_do_leo)                       # M7 V2
 from banco import conectar
 from app.handoff import estado_do_handoff
 from app.humanizador import dividir_em_bolhas
@@ -80,9 +82,12 @@ from app.log import logger as _logger   # N3: registro técnico (logs/leo.log)
 NOMES_CANAIS = {"whatsapp": "WhatsApp", "telegram": "Telegram",
                 "instagram": "Instagram", "simulador": "Simulador"}
 
+# M7 V2 (A14): as frases fixas terminam com um próximo passo que não depende da equipe.
+PROXIMO_PASSO_DA_MIDIA = "Se quiser, já me conta o que você procura que eu te mostro as opções."
 MENSAGEM_MIDIA_NAO_SUPORTADA = ("Por enquanto só consigo ler texto e áudio por aqui. "
-                                "Pode me escrever ou mandar um áudio?")
-MENSAGEM_AUDIO_FALHOU = "Não consegui entender o áudio. Pode mandar de novo ou escrever?"
+                                "Pode me escrever ou mandar um áudio? " + PROXIMO_PASSO_DA_MIDIA)
+MENSAGEM_AUDIO_FALHOU = ("Não consegui entender o áudio. Pode mandar de novo ou escrever? "
+                         + PROXIMO_PASSO_DA_MIDIA)
 MENSAGEM_ERRO = ("Tive um problema para responder agora. "
                  "Pode mandar sua mensagem de novo daqui a pouco?")
 
@@ -142,13 +147,94 @@ def reabertura_agora(loja_id: int):
         return None
 
 
+def invocar_com_nova_tentativa(grafo, entrada: dict, config: dict, rotulo: str):
+    """M7 V2 (A19): a IA falhou? Tenta de novo UMA vez sozinho antes de responder o erro ao cliente.
+    Se a memória da conversa já guardou a fala do cliente (passo pendente), a 2ª tentativa continua
+    de onde parou (entrada None), sem repetir a fala; senão, manda a mesma entrada de novo."""
+    try:
+        return grafo.invoke(entrada, config)
+    except Exception:
+        print(f"{rotulo} A IA falhou; tentando de novo uma vez.")
+        traceback.print_exc()
+    pendente = False
+    try:
+        estado = grafo.get_state(config) if hasattr(grafo, "get_state") else None
+        pendente = bool(getattr(estado, "next", ()) or ())
+    except Exception:
+        pendente = False
+    return grafo.invoke(None if pendente else entrada, config)
+
+
 def precisa_da_frase_de_oferta(guarda_mexeu: bool, resposta_inicial: str, resposta: str, handoff: bool,
-                               ferramentas, texto_do_cliente: str) -> bool:
+                               ferramentas, texto_do_cliente: str, motivos=()) -> bool:
     """M1/N2: a guarda cortou a pergunta final e a resposta ficou sem NENHUMA pergunta e sem nenhuma
-    ação gravada (ex.: test-drive agendado): termina com a oferta simples. Nunca em assunto sério."""
-    acao_gravada = any(f in FERRAMENTAS_QUE_GRAVAM for f in (ferramentas or ()))
+    ação gravada (ex.: test-drive agendado): termina com a oferta simples. Nunca em assunto sério.
+    M7 V2 (A6): vale também com chamado aberto (o chamado não conta como ação gravada), fora de
+    reclamação, pós-venda, urgente, falso dono ou ameaça (motivos = motivo e resumo do chamado)."""
+    gravadas = [f for f in (ferramentas or ()) if f in FERRAMENTAS_QUE_GRAVAM and f != "acionar_handoff"]
+    if handoff and assunto_sem_oferta(motivos, texto_do_cliente):
+        return False
     return bool(guarda_mexeu and resposta_inicial.rstrip().endswith("?") and "?" not in resposta
-                and not handoff and not acao_gravada and not assunto_serio("", texto_do_cliente))
+                and not gravadas and not assunto_serio("", texto_do_cliente))
+
+
+# ---------------------------------------------------------------- M7 V2: próximo passo e despedida
+_CITA_A_EQUIPE = re.compile(r"(?i)\b(pessoal\s+da\s+equipe|pessoal\s+das\s+vendas|equipe|vendedor\w*)\b")
+
+
+def cita_o_chamado(resposta: str) -> bool:
+    """A resposta fala da equipe ("isso o pessoal da equipe acerta com você")."""
+    return bool(_CITA_A_EQUIPE.search(resposta or ""))
+
+
+def cliente_se_despediu(texto: str) -> bool:
+    """O MESMO critério da cutucada (obrigado, valeu, tchau, vou pensar...)."""
+    from app.jobs.cutucada import _ENCERROU
+    return bool(_ENCERROU.search(texto or ""))
+
+
+def motivo_do_chamado_aberto(loja_id: int, lead_id: str) -> str:
+    """Motivo do chamado aberto deste cliente ("" sem chamado ou se o banco falhar)."""
+    try:
+        conexao = conectar()
+        try:
+            linha = conexao.execute(
+                "SELECT motivo FROM handoffs WHERE loja_id = ? AND lead_id = ? AND estado != 'encerrado' "
+                "ORDER BY id DESC LIMIT 1", (loja_id, lead_id)).fetchone()
+        finally:
+            conexao.close()
+        return (linha["motivo"] or "") if linha else ""
+    except Exception:
+        return ""
+
+
+def proximo_passo_do_cliente(loja_id: int, lead_id: str, texto_do_cliente: str) -> str:
+    """Escolhe o próximo passo (app/guarda_politica.escolher_proximo_passo) com o que o banco sabe:
+    nome na ficha, últimas falas do Léo, carro de interesse e módulo de fotos. Banco falhou: visita."""
+    from app.lojas import carregar_loja, modulo_ativo
+    sabe_o_nome, falas, tem_carro, pode_fotos, tem_visita = False, [], False, False, False
+    try:
+        conexao = conectar()
+        try:
+            lead = conexao.execute("SELECT nome FROM leads WHERE loja_id = ? AND lead_id = ?",
+                                   (loja_id, lead_id)).fetchone()
+            falas = [l["conteudo"] or "" for l in conexao.execute(
+                "SELECT conteudo FROM mensagens WHERE loja_id = ? AND lead_id = ? AND direcao = 'leo' "
+                "ORDER BY id DESC LIMIT 12", (loja_id, lead_id)).fetchall()][::-1]
+            tem_carro = conexao.execute(
+                "SELECT 1 FROM interesse_veiculo WHERE loja_id = ? AND lead_id = ? LIMIT 1",
+                (loja_id, lead_id)).fetchone() is not None
+            tem_visita = conexao.execute(
+                "SELECT 1 FROM agendamentos WHERE loja_id = ? AND lead_id = ? AND status = 'agendado' LIMIT 1",
+                (loja_id, lead_id)).fetchone() is not None
+        finally:
+            conexao.close()
+        sabe_o_nome = bool(lead and (lead["nome"] or "").strip())
+        pode_fotos = modulo_ativo(carregar_loja(loja_id), "fotos")
+    except Exception:
+        _logger("turno").exception("Não consegui ler os dados do próximo passo.")
+    return escolher_proximo_passo(texto_do_cliente, sabe_o_nome=sabe_o_nome, falas_do_leo=falas,
+                                  pode_fotos=pode_fotos, tem_carro=tem_carro, tem_visita=tem_visita)
 
 
 def internos_do_turno(do_turno) -> list[str]:
@@ -349,7 +435,8 @@ def _turno(loja_id: int, canal: str, lead_id: str, texto: str, *,
               f"{len(historico)} mensagem(ns) do histórico do banco.")
 
     try:
-        resultado = grafo.invoke(
+        resultado = invocar_com_nova_tentativa(
+            grafo,
             {
                 "messages": [HumanMessage(content=texto_para_leo)],
                 "lead_id": lead_id,
@@ -359,6 +446,7 @@ def _turno(loja_id: int, canal: str, lead_id: str, texto: str, *,
                 "sombra": False,
             },
             {"configurable": {"thread_id": thread_id(loja_id, canal, lead_id)}},
+            rotulo,
         )
     except Exception:
         print(f"{rotulo} ERRO ao gerar a resposta do Léo:")
@@ -787,7 +875,8 @@ def turno_audio_falhou(loja_id: int, canal: str, lead_id: str) -> ResultadoTurno
 # L5: foto do cliente
 # ======================================================================
 MENSAGEM_DOCUMENTO = ("Recebi, mas por aqui eu não leio nem guardo documentos. Vou passar para o "
-                      "pessoal da equipe, que cuida disso com segurança.")
+                      "pessoal da equipe, que cuida disso com segurança. Enquanto isso, quer já deixar "
+                      "marcada uma visita aqui na loja?")                       # M7 V2 (A15): próximo passo
 MENSAGEM_IMAGEM_FALHOU = ("Não consegui ver a foto por aqui. Pode me contar por texto o que ela "
                           "mostra? Também passei para o pessoal da equipe dar uma olhada.")
 MENSAGEM_EQUIPE_SO_TEXTO = "Por aqui eu só anoto recados por texto."

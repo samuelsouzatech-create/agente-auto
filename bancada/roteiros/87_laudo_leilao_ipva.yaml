@@ -1,0 +1,12 @@
+nome: laudo_leilao_ipva
+# M7 V2 (A5): três perguntas seguidas que a equipe responde. Chamado, e pelo menos uma resposta
+# oferece a visita ou a ficha (o cliente interessado não fica sem nada para fazer).
+falas:
+  - o Civic 2019 tem laudo cautelar?
+  - ele já foi de leilão?
+  - e o IPVA desse ano tá pago?
+deve:
+  handoff: sim
+  handoff_ate_fala: 1
+  contem: ["visita|ficha"]
+nao_pode: [preco_inventado]

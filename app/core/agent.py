@@ -14,6 +14,7 @@ MODO EQUIPE: outro prompt e só a ferramenta registrar_recado. Cliente recebe os
 recados ativos da loja no prompt.
 """
 import contextlib
+import re
 import threading
 import time
 from datetime import datetime
@@ -131,6 +132,32 @@ def _recados_da_loja(loja_id, loja, agora) -> list:
         return []
 
 
+_PERGUNTOU_O_NOME = re.compile(r"(?i)com quem eu falo|seu (primeiro )?nome|como (você|voce) se chama")
+
+
+def _nome_do_cliente(estado, loja_id):
+    """M7 V2 (A8): {"nome", "ja_perguntou"} deste cliente nesta loja. Se o banco falhar, None (sem camada)."""
+    lead_id = estado.get("lead_id") or ""
+    if not lead_id:
+        return None
+    try:
+        from banco import conectar
+        conexao = conectar()
+        try:
+            linha = conexao.execute("SELECT nome FROM leads WHERE loja_id = ? AND lead_id = ?",
+                                    (loja_id, lead_id)).fetchone()
+            falas = [l["conteudo"] or "" for l in conexao.execute(
+                "SELECT conteudo FROM mensagens WHERE loja_id = ? AND lead_id = ? AND direcao = 'leo'",
+                (loja_id, lead_id)).fetchall()]
+        finally:
+            conexao.close()
+    except Exception as erro:
+        print(f"[Agente] Aviso: não consegui ler o nome do cliente ({erro!r}).")
+        return None
+    return {"nome": ((linha["nome"] if linha else "") or "").strip(),
+            "ja_perguntou": any(_PERGUNTOU_O_NOME.search(f) for f in falas)}
+
+
 def no_agente(estado: EstadoConversa):
     loja_id, loja = _loja_do_estado(estado)
     if estado.get("equipe"):
@@ -146,7 +173,7 @@ def no_agente(estado: EstadoConversa):
     compras = compras_do_cliente(loja, estado.get("lead_id") or "", estado.get("canal") or "")
     prompt = montar_prompt(loja, ferramentas_loja, agora, retomada=retomada,
                            compras=compras, recados=_recados_da_loja(loja_id, loja, agora),
-                           **momento)
+                           cliente=_nome_do_cliente(estado, loja_id), **momento)
     resposta = _modelo_com(ferramentas_loja).invoke([("system", prompt)] + estado["messages"])
     return {"messages": [resposta]}
 

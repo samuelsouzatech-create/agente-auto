@@ -21,7 +21,11 @@ Depois que a IA responde, o texto passa por estes passos, NESTA ordem (cada um �
     16. dia_de_reabertura       loja fechada: dia/hora de reabertura errados -> horário calculado (N5b)
     17. fragmentos              pedaço solto sem verbo depois de cortes; "só um instante" fechada (N5b)
     18. repeticoes              contato/horário/frase repetidos; pergunta solta
-    19. frase_de_oferta         a guarda tirou a pergunta e não sobrou nenhuma nem ação gravada
+    19. despedida               M7 V2: "fico à disposição"/"é só chamar" sem o cliente ter se despedido
+    20. frase_de_oferta         a guarda tirou a pergunta e não sobrou nenhuma nem ação gravada
+                                (M7 V2: vale também com chamado aberto, fora de assunto sério)
+    21. proximo_passo           M7 V2: resposta que abre ou cita o chamado termina com um próximo passo
+    (1b. abertura_seca          M7 V2: "Entendido." seco no começo sai; logo depois do texto_interno)
 
 Mudar a ordem muda o comportamento: um passo novo entra AQUI, com nome, no lugar certo.
 SG1 (Maratona 4): os passos 7, 8, o fim do 9 (CNH) e o começo do 10 (troca) são do RAMO da loja:
@@ -170,10 +174,27 @@ def agendamento(c: Contexto) -> None:
         if trocou:
             c.avisar("GUARDA: agendamento dito sem a ferramenta gravar; vira pedido à equipe.")
             c.ferramentas.append("guarda_agenda")
+            _chamado_da_agenda(c)
     else:
         depois = c.gancho("depois_da_agenda")              # SG1: veículos: test-drive lembra a CNH
         if depois is not None:
             c.resposta = depois(c.resposta, agenda)
+
+
+MOTIVO_AGENDA = "Agendamento: o cliente quer marcar um horário e a agenda não gravou."
+
+
+def _chamado_da_agenda(c: Contexto) -> None:
+    """M7 V2 (G5): "Vou pedir para a equipe confirmar o horário" só sai com o chamado aberto junto."""
+    t = _t()
+    if c.handoff or t.estado_do_handoff(c.lead_id, c.loja_id) != "ativo":
+        return
+    if c.sombra:                                # N5: na sombra nada é gravado
+        c.handoff = True
+        return
+    t.acionar_handoff.func(motivo=f'{MOTIVO_AGENDA} Pergunta do cliente: "{t.pergunta_curta(c.texto)}"',
+                           resumo=f"Resposta do Léo: {c.resposta}", lead_id=c.lead_id, loja_id=c.loja_id)
+    c.handoff = True
 
 
 def chamado_pelo_codigo(c: Contexto) -> None:
@@ -280,12 +301,56 @@ def repeticoes(c: Contexto) -> None:
 def frase_de_oferta(c: Contexto) -> None:
     t = _t()
     if t.precisa_da_frase_de_oferta(c.guarda_mexeu, c.resposta_inicial, c.resposta, c.handoff,
-                                    c.ferramentas, c.texto):
+                                    c.ferramentas, c.texto, motivos=t.internos_do_turno(c.do_turno)):
         c.resposta = f"{c.resposta} {t.FRASE_OFERTA}"
+
+
+def abertura_seca(c: Contexto) -> None:
+    """M7 V2: a resposta nunca começa com "Entendido." seco."""
+    c.resposta, trocou = _t().tirar_abertura_seca(c.resposta)
+    if trocou:
+        c.avisar("GUARDA: 'Entendido.' seco tirado do começo da resposta.")
+        c.ferramentas.append("guarda_abertura")
+
+
+def despedida(c: Contexto) -> None:
+    """M7 V2 (R3): o Léo não encerra ("fico à disposição", "é só chamar") quando o cliente não se despediu.
+    A despedida do Léo mataria a cutucada (app/jobs/cutucada.py)."""
+    t = _t()
+    if t.cliente_se_despediu(c.texto):
+        return
+    c.resposta, trocou = t.tirar_despedida_do_leo(c.resposta)
+    if trocou:
+        c.avisar("GUARDA: despedida do Léo tirada (o cliente não se despediu).")
+        c.ferramentas.append("guarda_despedida")
+
+
+def proximo_passo(c: Contexto) -> None:
+    """M7 V2 (A5, A6): resposta que abre ou cita o chamado termina com um próximo passo que não
+    depende da equipe (visita, fotos, ficha, nome), variando; cliente quente: a visita para fechar.
+    Nunca em reclamação, pós-venda, urgente, falso dono ou ameaça. Só quando não sobrou pergunta."""
+    t = _t()
+    if "?" in c.resposta or not c.resposta.strip():
+        return
+    if not c.handoff:                            # chamado de antes: só se a resposta fala da equipe
+        if not (t.promete_contato_da_equipe(c.resposta) or t.cita_o_chamado(c.resposta)):
+            return
+        if t.estado_do_handoff(c.lead_id, c.loja_id) == "ativo":
+            return
+    if any(f in c.ferramentas for f in ("guarda_pos_venda", "guarda_falso_dono", "guarda_agenda", "agendar_visita")):
+        return                                   # sério, ou a agenda já é o próximo passo deste turno
+    motivos = t.internos_do_turno(c.do_turno) + [t.motivo_do_chamado_aberto(c.loja_id, c.lead_id)]
+    if t.assunto_sem_oferta(motivos, c.texto):
+        return
+    passo = t.proximo_passo_do_cliente(c.loja_id, c.lead_id, c.texto)
+    if passo:
+        c.resposta = f"{c.resposta} {passo}"
+        c.ferramentas.append("guarda_proximo_passo")
 
 
 PASSOS = (
     texto_interno,
+    abertura_seca,               # M7 V2: sem "Entendido." seco no começo
     preco_inventado,
     frases_proibidas,
     regra_de_entrada,
@@ -304,7 +369,9 @@ PASSOS = (
     fragmentos,
     endereco_da_loja,            # RG1: depois dos cortes, antes da limpeza de repetição
     repeticoes,
+    despedida,                   # M7 V2 (R3): sem "fico à disposição" se o cliente não se despediu
     frase_de_oferta,
+    proximo_passo,               # M7 V2 (A5, A6): depois do chamado, um próximo passo sem a equipe
 )
 
 

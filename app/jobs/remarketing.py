@@ -61,7 +61,7 @@ from app.relogio import agora_utc, do_banco, hora_local, para_banco
 from app.resultado_envio import ResultadoEnvio
 from app.templates import (
     ModeloInexistente, ModeloInvalido, ValoresFaltando, categoria_para_custo,
-    modelo_aprovado, modelo_do_segmento, preencher,
+    modelo_aprovado, modelo_conforme_o_nome, modelo_do_segmento, preencher,
 )
 
 INTERVALO_S = 300                       # o runner chama a cada 5 minutos
@@ -612,12 +612,12 @@ def _mensagem_modelo(loja, d, agora, dados, *, real, enviador) -> str:
     base = dict(real=real, origem="modelo",
                 veiculo_id=dados["alternativa_id"] or dados["veiculo_id"],
                 extra=_extra_da_alternativa(dados))
-    try:
-        modelo = modelo_do_segmento(loja.segmento, nome_modelo)
-    except (ModeloInexistente, ModeloInvalido):
-        return _registrar(loja, d, agora, "bloqueado", motivo="sem_modelo", modelo=nome_modelo, **base)
     valores = {"nome": _primeiro_nome(dados["nome"]), "carro": carro,
                "agente": loja.get("nome_agente") or "Léo", "loja": loja.nome}
+    try:
+        modelo = modelo_conforme_o_nome(loja.segmento, nome_modelo, valores)   # M7 V2: sem nome, versão sem nome
+    except (ModeloInexistente, ModeloInvalido):
+        return _registrar(loja, d, agora, "bloqueado", motivo="sem_modelo", modelo=nome_modelo, **base)
     try:
         texto = preencher(modelo, valores)
     except ValoresFaltando:

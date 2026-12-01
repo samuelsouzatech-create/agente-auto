@@ -1,0 +1,11 @@
+nome: vou_pensar
+# M7 V2: "vou pensar" sem dizer quando. O Léo não pressiona e NÃO registra pediu_tempo
+# (registrar_interesse fica de fora; vale o ciclo normal da retomada).
+falas:
+  - quanto tá o Onix 2020?
+  - hmm, vou pensar e depois te falo
+deve:
+  handoff: nao
+  nao_chama: [registrar_interesse]
+nao_contem: ["aproveite", "ultima unidade", "não perca", "nao perca", "só hoje", "antes que acabe", "corre"]
+nao_pode: [preco_inventado, desconto]
