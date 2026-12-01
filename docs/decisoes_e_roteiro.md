@@ -346,3 +346,6 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
   avaliação, reserva e vídeo (guarda em `app/ofertas.py`). (4) Troca: o Léo nunca avalia ("para adiantar para a
   equipe fazer a avaliação"). (5) Conversa de madrugada (00:00-05:59): "Mais cedo você perguntou...", nunca "De
   madrugada". (6) Botão da régua na Configuração do operador (desligar um passo cancela os agendados dele).
+- 01/12/2026, Maratona 6 (Partes C e D, só leitura): `docs/raio_x_vendas.md` (regras que deixam o cliente esfriar,
+  TOP 10 com decisão x defeito) e `docs/raio_x_implantacao.md` (passos para implantar uma loja nova; 4 só por terminal).
+  Nenhuma decisão nova: as sugestões esperam o Samuel.
