@@ -134,7 +134,9 @@ def test_sombra_tira_palavra_de_tempo_e_nada_e_gravado():
                                    grafo=Grafo("O pessoal da equipe logo vai falar com você por aqui.")))
     assert r.silenciado
     [linha] = _ler("SELECT loja_id, sugestao FROM sombra_sugestoes")
-    assert linha == {"loja_id": 1, "sugestao": "O pessoal da equipe vai falar com você por aqui."}
+    # M7 V2: na sombra o texto passa pelos MESMOS passos: o chamado ganha o próximo passo (sem palavra de tempo)
+    assert linha == {"loja_id": 1, "sugestao": "O pessoal da equipe vai falar com você por aqui. "
+                                               "Enquanto isso, com quem eu falo?"}
     assert _ler("SELECT id FROM handoffs") == [] and _ler("SELECT id FROM mensagens") == []
 
 

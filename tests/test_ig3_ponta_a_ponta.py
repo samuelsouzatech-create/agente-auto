@@ -156,7 +156,8 @@ def test_comentario_ate_o_mesmo_cliente_no_painel(ambiente):
     # 3. o cliente responde no direct: o Léo sabe do carro
     _direct(cliente, "quero sim", "mid-cli-1")
     assert "Honda Civic 2019" in LLM.vistos[0]
-    assert meta.textos_enviados()[-1].startswith("Que bom! O Civic")
+    # M7 V2 (A9): interesse real: depois da resposta, o pedido do WhatsApp (mensagem seguinte)
+    assert any(t.startswith("Que bom! O Civic") for t in meta.textos_enviados()[-2:])
 
     # 4. pede o WhatsApp e passa o telefone: o link wa.me da loja vai junto (código)
     _direct(cliente, "pode me chamar no zap? meu número é (81) 99999-8888", "mid-cli-2")

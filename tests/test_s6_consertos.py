@@ -130,7 +130,7 @@ def test_so_a_ultima_mensagem_do_turno_vai_para_o_cliente(monkeypatch):
         monkeypatch.setattr(turno, nome, valor)
 
     junto = "Vou registrar aqui no sistema que você já comprou."
-    final = "Parabéns pela compra, Carla! Fico à disposição."
+    final = "Parabéns pela compra, Carla!"          # M7 V2 (R3): sem "Fico à disposição" se o cliente não se despediu
 
     class GrafoFalso:
         def invoke(self, entrada, config):

@@ -292,7 +292,8 @@ def test_a_pessoa_responde_e_o_leo_continua_sabendo_do_carro(lojas_ig, meta, mon
     monkeypatch.setattr(agent, "llm", LLM())
     asyncio.run(wi.processar_texto(1, "ig:9100000000000004", "quero sim"))
     assert "Honda Civic 2019" in vistos[0]                         # a mensagem privada está no contexto
-    assert meta.privadas[-1].startswith("Ótimo! O Civic")
+    # M7 V2 (A9): "quero sim" é interesse real: o Léo também pede o WhatsApp (mensagem seguinte)
+    assert any(p.startswith("Ótimo! O Civic") for p in meta.privadas[-2:])
 
 
 # ------------------------------------------------------------------ pela porta
