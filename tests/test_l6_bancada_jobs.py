@@ -110,13 +110,16 @@ def test_bancada_pega_toques_repetidos_se_chegarem():
     assert rb.toques_parecidos(textos)
 
 
-def test_cliente_responde_e_o_remarketing_para():
+def test_cliente_responde_e_o_ciclo_recomeca():
+    # RG3c (decisão do analista): quem responde reabre o ciclo (1º, 2º e 3º toques de novo), com o
+    # freio de 6 toques por cliente em 30 dias.
     grafo = GrafoFalso("Ainda está sim! Quer marcar uma visita?")
     rodada = rodar([roteiro(passos=[{"remarketing_dias": 4}, {"cliente": "ainda tenho interesse"},
-                                    {"remarketing_dias": 25}], deve={"toques": 1})], grafo=grafo)
+                                    {"remarketing_dias": 25}])], grafo=grafo)
     res = rodada.resultados[0]
     assert grafo.chamadas == ["ainda tenho interesse"]
-    assert len([e for e in res.envios_job if e["tipo"] == "remarketing"]) == 1, res.envios_job
+    toques = [e for e in res.envios_job if e["tipo"] == "remarketing"]
+    assert 2 <= len(toques) <= 6, res.envios_job
 
 
 def test_pede_parada_e_o_remarketing_para():

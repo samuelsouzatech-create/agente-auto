@@ -64,6 +64,7 @@ CHAVES_DO_OPERADOR = frozenset({
     # RG3b: cutucada e 1º toque (decisão do Samuel), só o operador
     "remarketing.cutucada_min", "remarketing.primeiro_toque_h",
     "remarketing.faixa_inicio", "remarketing.faixa_fim",
+    "remarketing.max_toques_30d",                 # RG3c: freio de retomadas por cliente em 30 dias
     "instagram.limite_private_replies_h",
     "modo_sombra",                                   # L9: só o operador liga/desliga
 })
@@ -96,6 +97,7 @@ PADROES: dict = {
         "cutucada_min": 5,                        # RG3b: cutucada 5 min depois da última fala do Léo
         "primeiro_toque_h": 2,                    # RG3b: 2 h depois da cutucada (era 20 no RG3, 48 antes)
         "faixa_inicio": 9, "faixa_fim": 20,       # RG3b: o 1º toque só começa entre 9 h e 20 h, todo dia
+        "max_toques_30d": 6,                      # RG3c: no máximo 6 retomadas por cliente em 30 dias
         "intervalos_h": [48, 120, 288],
         "max_toques": 3,
         "horario_envio": "09:00-19:00",
@@ -312,6 +314,7 @@ EDITAVEIS: dict[str, Callable] = {
     "remarketing.primeiro_toque_h": _int(1, 72),                   # RG3b: era _int(20, 720)
     "remarketing.faixa_inicio": _int(0, 23),                       # RG3b
     "remarketing.faixa_fim": _int(1, 24),                          # RG3b
+    "remarketing.max_toques_30d": _int(1, 30),                     # RG3c
     "remarketing.intervalos_h": _lista_int(MIN_HORAS_SEM_RESPOSTA, 720, TETO_TOQUES_REMARKETING),
     "remarketing.max_toques": _int(1, TETO_TOQUES_REMARKETING),
     "remarketing.horario_envio": _faixa_horario("08:00", "21:00"),
@@ -454,6 +457,22 @@ _cache_config: dict[tuple[int, int], dict] = {}
 
 def limpar_cache() -> None:
     _cache_config.clear()
+
+
+def tem_valor_proprio(loja_id: int, chave: str) -> bool:
+    """RG3c: a LOJA cadastrou esta chave (não é só o padrão do produto)? Ex.: a taxa do financiamento."""
+    conexao = conectar()
+    try:
+        linha = conexao.execute("SELECT config FROM lojas WHERE id = ?", (loja_id,)).fetchone()
+    finally:
+        conexao.close()
+    if linha is None:
+        return False
+    try:
+        _ler_chave(_ler_json(linha["config"], loja_id), chave)
+    except KeyError:
+        return False
+    return True
 
 
 def carregar_loja(loja_id: int) -> Loja:

@@ -255,17 +255,60 @@ def garantir_regua(loja_id) -> dict:
     return regua_ativa(loja_id)
 
 
-def ligar_passo(loja_id, passo_id: int, ativo: bool) -> None:
+def ligar_passo(loja_id, passo_id: int, ativo: bool) -> int:
+    """Liga ou desliga um passo. RG3c: desligar cancela o que já estava agendado dele (motivo
+    passo_desligado). Devolve quantos agendados foram cancelados. Ligar de novo NÃO reagenda as vendas
+    antigas: vale para as vendas registradas daqui para frente."""
     loja_id = exigir_loja(loja_id)
     conexao = conectar()
     try:
         n = conexao.execute("UPDATE regua_passos SET ativo = ? WHERE id = ? AND loja_id = ?",
                             (1 if ativo else 0, passo_id, loja_id)).rowcount
+        cancelados = 0
+        if n and not ativo:
+            cancelados = conexao.execute(
+                "UPDATE regua_execucoes SET estado = 'cancelado', motivo = 'passo_desligado', "
+                "executado_em = CURRENT_TIMESTAMP WHERE loja_id = ? AND passo_id = ? AND estado = 'agendado'",
+                (loja_id, passo_id)).rowcount
         conexao.commit()
     finally:
         conexao.close()
     if not n:
         raise ReguaInexistente(f"Passo {passo_id} não existe nesta loja.")
+    return cancelados
+
+
+ROTULOS_DOS_PASSOS = {
+    "agradecimento": "Agradecimento", "acompanhamento": "Acompanhamento", "avaliacao": "Pedido de avaliação",
+    "conferir_transferencia": "Conferir a transferência (aviso ao vendedor)", "revisao": "Lembrete de revisão",
+    "troca_avista": "Oferta de troca (à vista)", "troca_financiado": "Oferta de troca (financiado)",
+}
+
+
+def _prazo_do_passo(passo: dict) -> str:
+    dias = int(passo["deslocamento_dias"])
+    if passo["gatilho"] == "fim_financiamento":
+        return (f"{abs(dias)} dias antes do fim do financiamento" if dias < 0
+                else f"{dias} dias depois do fim do financiamento")
+    return "no dia da venda" if dias == 0 else f"{dias} dia{'s' if dias != 1 else ''} depois da venda"
+
+
+def passos_para_tela(loja_id) -> list[dict]:
+    """RG3c: os passos da régua ATIVA da loja, prontos para a tela do operador (nome, prazo, ligado e
+    quantos estão agendados agora). A tela só mostra e chama ligar_passo."""
+    loja_id = exigir_loja(loja_id)
+    atual = garantir_regua(loja_id)
+    conexao = conectar()
+    try:
+        agendados = {l["passo_id"]: l["n"] for l in conexao.execute(
+            "SELECT passo_id, COUNT(*) AS n FROM regua_execucoes WHERE loja_id = ? AND regua_id = ? "
+            "AND estado = 'agendado' GROUP BY passo_id", (loja_id, atual["id"])).fetchall()}
+    finally:
+        conexao.close()
+    return [{"id": p["id"], "nome": ROTULOS_DOS_PASSOS.get(p["nome"], p["nome"].replace("_", " ").capitalize()),
+             "prazo": _prazo_do_passo(p), "ligado": bool(p["ativo"]),
+             "acao": "Aviso ao vendedor" if p["acao"] == "avisar_vendedor" else "Mensagem ao cliente",
+             "agendados": int(agendados.get(p["id"], 0))} for p in atual["passos"]]
 
 
 # ------------------------------------------------------------ agenda

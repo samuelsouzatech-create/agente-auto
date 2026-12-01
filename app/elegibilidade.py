@@ -24,7 +24,11 @@ Ordem das conferências (a primeira que barrar decide o motivo):
          ainda não passou, limite do mês, fora do horário de envio
 
 Toques: só os ENVIADOS contam (simulado, falhou e bloqueado não gastam
-o teto nem o limite). Teto vale por lead e canal (UNIQUE da migração 5).
+o teto nem o limite). RG3c (decisão do analista): o teto de 3 vale por CICLO. O cliente que volta a
+escrever reabre o ciclo inteiro (cutucada, 1º, 2º e 3º toques), contado do novo silêncio; o ciclo é
+marcado pela última fala do cliente (coluna ciclo, migração 26). Freio: no máximo
+remarketing.max_toques_30d (padrão 6) toques ENVIADOS por cliente, por loja, em 30 dias corridos
+(as cutucadas não contam); atingiu, para até a janela de 30 dias liberar (motivo limite_30d).
 Intervalos: o 1º toque usa remarketing.primeiro_toque_h (RG3b: padrão 2 h), contado da última
 mensagem da conversa (de qualquer lado) ou da cutucada (app/jobs/cutucada.py), a mais recente; o
 toque N usa intervalos_h[N-1], contado do toque anterior.
@@ -70,6 +74,8 @@ CARENCIA_PADRAO_DIAS = 7
 # RG1 (Maratona 5): toque que passou mais que isto da hora em que deveria sair não sai mais (não
 # manda "ainda tem interesse?" semanas depois, ex.: relógio parado ou módulo ligado tarde).
 ATRASO_MAXIMO = timedelta(days=3)
+MAX_TOQUES_30D_PADRAO = 6                  # RG3c: freio por cliente, por loja, em 30 dias corridos
+JANELA_DO_FREIO = timedelta(days=30)
 
 ROTULOS = {
     "elegivel": "Pode receber agora",
@@ -86,11 +92,11 @@ ROTULOS = {
     "com_vendedor": "Conversa com vendedor",
     "carencia": "Pausa depois do atendimento com vendedor ou da visita marcada",
     "sem_conversa": "Nunca conversou com a loja neste canal",
-    "respondeu": "Respondeu depois do último contato",
     "aguardando_intervalo": "Ainda não deu o tempo do próximo contato",
     "limite_mensal": "Limite de contatos do mês atingido",
     "fora_do_horario": "Fora do horário de envio",
     "atrasado": "Passou mais de 3 dias da hora do contato: não sai mais",      # RG1
+    "limite_30d": "Já recebeu o máximo de retomadas em 30 dias",              # RG3c
 }
 
 
@@ -104,6 +110,7 @@ class Decisao:
     toque: int | None = None             # número do PRÓXIMO toque
     proximo_em: datetime | None = None   # quando pode (UTC), se der para saber
     janela_aberta: bool | None = None    # só calculada quando elegível
+    ciclo: str = ""                      # RG3c: a marca do ciclo (última fala do cliente, texto do banco)
 
     @property
     def rotulo(self) -> str:
@@ -224,14 +231,24 @@ def _consulta(sql: str, parametros: tuple):
         conexao.close()
 
 
-def _toques_enviados(loja_id: int, lead_id: str, canal: str) -> list[datetime]:
+def _toques_enviados(loja_id: int, lead_id: str, canal: str, ciclo: str) -> list[datetime]:
     linhas = _consulta(
         "SELECT COALESCE(enviado_em, criado_em) AS quando FROM remarketing_envios "
-        "WHERE loja_id = ? AND lead_id = ? AND canal = ? AND estado = 'enviado' "
+        "WHERE loja_id = ? AND lead_id = ? AND canal = ? AND ciclo = ? AND estado = 'enviado' "
         "ORDER BY toque",
-        (loja_id, lead_id, canal),
+        (loja_id, lead_id, canal, ciclo),
     )
     return [do_banco(l["quando"]) for l in linhas]
+
+
+def _enviados_30d(loja_id: int, lead_id: str, agora: datetime) -> list[datetime]:
+    """RG3c: toques ENVIADOS a este cliente nesta loja (qualquer canal e ciclo) nos últimos 30 dias."""
+    linhas = _consulta(
+        "SELECT enviado_em FROM remarketing_envios WHERE loja_id = ? AND lead_id = ? AND estado = 'enviado' "
+        "AND enviado_em >= ? AND enviado_em <= ? ORDER BY enviado_em",
+        (loja_id, lead_id, para_banco(agora - JANELA_DO_FREIO), para_banco(agora)),
+    )
+    return [do_banco(l["enviado_em"]) for l in linhas]
 
 
 def _ja_comprou(loja_id: int, lead_id: str) -> bool:
@@ -313,6 +330,11 @@ def vagas_no_mes(loja_id, agora: datetime) -> int:
 
 # ------------------------------------------------------------ regras de tempo
 
+def _max_toques_30d(loja) -> int:
+    valor = loja.get("remarketing.max_toques_30d")
+    return MAX_TOQUES_30D_PADRAO if valor is None else int(valor)
+
+
 def _max_toques(loja) -> int:
     return min(int(loja.get("remarketing.max_toques") or TETO_TOQUES_REMARKETING),
                TETO_TOQUES_REMARKETING)
@@ -342,8 +364,11 @@ class _FonteBanco:
     def ja_comprou(self) -> bool:
         return _ja_comprou(self.loja_id, self.lead_id)
 
-    def toques(self) -> list[datetime]:
-        return _toques_enviados(self.loja_id, self.lead_id, self.canal)
+    def toques(self, ciclo: str) -> list[datetime]:
+        return _toques_enviados(self.loja_id, self.lead_id, self.canal, ciclo)
+
+    def enviados_30d(self) -> list[datetime]:
+        return _enviados_30d(self.loja_id, self.lead_id, self.agora)
 
     def bloqueado(self, toque: int) -> bool:
         return bloqueado(self.loja_id, self.lead_id, "remarketing", toque)
@@ -386,7 +411,8 @@ class Fotografia:
     optouts: set = field(default_factory=set)
     situacoes: dict = field(default_factory=dict)          # lead -> linha de situacao_lead
     compraram: set = field(default_factory=set)
-    toques: dict = field(default_factory=dict)             # (lead, canal) -> [datetime]
+    toques: dict = field(default_factory=dict)             # (lead, canal) -> [(ciclo, datetime)]
+    enviados_30d: dict = field(default_factory=dict)       # lead -> [datetime] (RG3c)
     bloqueios: dict = field(default_factory=dict)          # lead -> [(tipo, passo)]
     com_vendedor: set = field(default_factory=set)
     marco_carencia: dict = field(default_factory=dict)     # lead -> datetime
@@ -427,10 +453,15 @@ def fotografia(loja_id, agora: datetime) -> Fotografia:
         foto.compraram = {str(l["lead_id"]) for l in ler(
             "SELECT lead_id FROM resultados WHERE loja_id = ? AND resultado = 'comprou' "
             "UNION SELECT lead_id FROM vendas WHERE loja_id = ?", (loja_id, loja_id))}
-        for l in ler("SELECT lead_id, canal, COALESCE(enviado_em, criado_em) AS quando "
+        for l in ler("SELECT lead_id, canal, ciclo, COALESCE(enviado_em, criado_em) AS quando "
                      "FROM remarketing_envios WHERE loja_id = ? AND estado = 'enviado' "
                      "ORDER BY lead_id, canal, toque", (loja_id,)):
-            foto.toques.setdefault((str(l["lead_id"]), l["canal"]), []).append(do_banco(l["quando"]))
+            foto.toques.setdefault((str(l["lead_id"]), l["canal"]), []).append(
+                (l["ciclo"] or "", do_banco(l["quando"])))
+        for l in ler("SELECT lead_id, enviado_em FROM remarketing_envios WHERE loja_id = ? AND estado = 'enviado' "
+                     "AND enviado_em >= ? AND enviado_em <= ? ORDER BY enviado_em",
+                     (loja_id, para_banco(agora - JANELA_DO_FREIO), para_banco(agora))):
+            foto.enviados_30d.setdefault(str(l["lead_id"]), []).append(do_banco(l["enviado_em"]))
         for l in ler("SELECT lead_id, tipo, passo FROM bloqueios_envio WHERE loja_id = ? "
                      "AND desfeito_em IS NULL AND tipo IN ('todos', 'remarketing')", (loja_id,)):
             foto.bloqueios.setdefault(_limpo(l["lead_id"]), []).append((l["tipo"], l["passo"]))
@@ -478,8 +509,11 @@ class _FonteFoto:
     def ja_comprou(self) -> bool:
         return self.lead_id in self.f.compraram
 
-    def toques(self) -> list[datetime]:
-        return list(self.f.toques.get(self.chave, []))
+    def toques(self, ciclo: str) -> list[datetime]:
+        return [quando for c, quando in self.f.toques.get(self.chave, []) if c == ciclo]
+
+    def enviados_30d(self) -> list[datetime]:
+        return list(self.f.enviados_30d.get(self.lead_id, []))
 
     def bloqueado(self, toque: int) -> bool:
         # Mesma regra de app/bloqueios.py (bloqueio_ativo).
@@ -544,11 +578,18 @@ def _decidir(loja, loja_id: int, lead_id: str, canal: str, agora: datetime, font
         return nao("nao_contatar")
     if fonte.ja_comprou():
         return nao("ja_comprou")
-    toques = fonte.toques()
+    # RG3c: o ciclo é marcado pela última fala do cliente. Ele voltou a escrever = ciclo novo, do zero.
+    ultima_cliente = fonte.ultima_cliente()
+    ciclo = para_banco(ultima_cliente) if ultima_cliente else ""
+    toques = fonte.toques(ciclo)
     if len(toques) >= _max_toques(loja):
         return nao("teto_atingido")
     toque = len(toques) + 1
     abre = _abertura(loja, toque)              # RG3b: o 1º toque tem faixa própria (9-20, todo dia)
+    recentes = sorted(fonte.enviados_30d())
+    freio = _max_toques_30d(loja)
+    if len(recentes) >= freio:                 # RG3c: libera quando o mais antigo que conta sai da janela
+        return nao("limite_30d", abre(recentes[len(recentes) - freio] + JANELA_DO_FREIO), toque)
     if fonte.bloqueado(toque):
         return nao("bloqueado_pela_loja", toque=toque)
     if fonte.com_vendedor():
@@ -562,12 +603,11 @@ def _decidir(loja, loja_id: int, lead_id: str, canal: str, agora: datetime, font
             return nao("carencia", abre(fim_carencia), toque)
 
     # --- tempo
-    ultima_cliente = fonte.ultima_cliente()
     if ultima_cliente is None:
         return nao("sem_conversa", toque=toque)
     if toques:
-        if ultima_cliente > toques[-1]:
-            return nao("respondeu", toque=toque)
+        # RG3c: os toques são só os DESTE ciclo (todos depois da última fala do cliente); "respondeu"
+        # não acontece mais: quem responde abre um ciclo novo.
         alvo = toques[-1] + timedelta(hours=_horas_ate_o_toque(loja, toque))
     else:
         # RG3b: conta da última fala da conversa ou da cutucada (a mais recente). Sem o mínimo de horas
@@ -587,7 +627,7 @@ def _decidir(loja, loja_id: int, lead_id: str, canal: str, agora: datetime, font
     if not dentro:
         return nao("fora_do_horario", abre(agora), toque)
 
-    return Decisao(loja_id, lead_id, canal, True, "elegivel", toque, agora, fonte.janela_aberta())
+    return Decisao(loja_id, lead_id, canal, True, "elegivel", toque, agora, fonte.janela_aberta(), ciclo)
 
 
 def avaliar(loja_id, lead_id, canal: str, agora: datetime) -> Decisao:

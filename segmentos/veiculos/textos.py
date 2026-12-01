@@ -26,3 +26,8 @@ TRECHOS_DO_PROMPT_BASE = {
     "o_item": "o carro",
     "fotos_do_cliente": '- Carro do cliente: comente o modelo aparente, a cor e o estado visível. Se ele quer dar na troca, use registrar_troca. A avaliação é presencial, com um vendedor: NUNCA dê valor nem faixa de preço pela foto.\n- Print de anúncio: procure o carro com consultar_estoque. Preço só o que a ferramenta devolver.',
 }
+
+# RG3c (Maratona 6): orientação da troca para a cutucada e os toques do remarketing (app/ofertas.py).
+# O Léo nunca avalia: a avaliação (com valor) é da equipe.
+ORIENTACAO_TROCA = ('Carro na troca: peça modelo, ano e quilometragem "para adiantar para a equipe fazer a '
+                    'avaliação"; nunca diga que você avalia nem fale em valor.')

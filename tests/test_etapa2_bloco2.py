@@ -49,11 +49,12 @@ def _conversa(loja_id=1, lead_id=LEAD, horas=49, canal="whatsapp"):
 
 
 def _toque(loja_id, lead_id, toque, horas_atras, estado="enviado", canal="whatsapp"):
+    # RG3c: o toque entra no ciclo da última fala do cliente antes dele (como a migração 26 faz)
     quando = para_banco(AGORA - timedelta(hours=horas_atras))
     _executar("INSERT INTO remarketing_envios (loja_id, lead_id, canal, toque, estado, "
-              "enviado_em, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)",
+              "enviado_em, criado_em, ciclo) VALUES (?, ?, ?, ?, ?, ?, ?, " + """(SELECT COALESCE(LEFT(MAX(m.criado_em), 19), '') FROM mensagens m WHERE m.loja_id = ? AND m.lead_id = ? AND m.canal = ? AND m.direcao = 'cliente' AND m.criado_em <= ?)""" + ")",
               (loja_id, lead_id, canal, toque, estado,
-               quando if estado == "enviado" else None, quando))
+               quando if estado == "enviado" else None, quando, loja_id, lead_id, canal, quando))
 
 
 @pytest.fixture
@@ -143,11 +144,13 @@ def test_toque_que_falhou_nao_gasta_o_teto(ligada):
     assert d.elegivel and d.toque == 1
 
 
-def test_respondeu_depois_do_toque_para(ligada):
+def test_respondeu_depois_do_toque_reabre_o_ciclo(ligada):
+    # RG3c (decisão do analista): quem responde abre um ciclo novo, que começa do 1º toque.
     _msg(1, LEAD, "cliente", 100)
     _toque(1, LEAD, 1, 60)
     _msg(1, LEAD, "cliente", 50)
-    assert _motivo() == "respondeu"
+    d = avaliar(1, LEAD, "whatsapp", AGORA)
+    assert d.elegivel and d.toque == 1
 
 
 # ---------------------------------------------------------------- barreiras do lead

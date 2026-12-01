@@ -165,7 +165,7 @@ def test_domingo_22h_cutucada_22h05_e_1o_toque_segunda_9h_com_bom_dia():
 def test_madrugada_2h_cutucada_2h05_e_1o_toque_9h_com_bom_dia_sem_ontem():
     _ligar()
     _conversa(R(5, 2))
-    _ciclo(R(5, 2), R(5, 9), bom_dia=True, quando_foi="de madrugada")
+    _ciclo(R(5, 2), R(5, 9), bom_dia=True, quando_foi="mais cedo")         # RG3c: era "de madrugada"
     assert DADOS_VISTOS[-1]["pode_ontem"] is False
 
 
@@ -182,7 +182,7 @@ def test_cliente_volta_de_madrugada_o_1o_toque_antigo_cai_e_o_ciclo_recomeca():
     assert _remarketing(R(5, 8, 59)).textos == []
     DADOS_VISTOS.clear()
     env = _remarketing(R(5, 9))                                            # o ciclo novo (base 00:36)
-    assert len(env.textos) == 1 and DADOS_VISTOS[-1]["quando_foi"] == "de madrugada"
+    assert len(env.textos) == 1 and DADOS_VISTOS[-1]["quando_foi"] == "mais cedo"
     assert "ontem" not in env.textos[0][2].lower()                        # a conversa agora é de hoje
 
 
@@ -291,7 +291,7 @@ def test_bom_dia_so_de_manha_e_ontem_so_se_foi_ontem():
     assert rmk.contexto_do_dia(loja, utc(R(7, 19, 5)), 1, utc(R(8, 9))) == \
         {"bom_dia": True, "quando_foi": "ontem à noite", "pode_ontem": True}
     assert rmk.contexto_do_dia(loja, utc(R(5, 2, 5)), 1, utc(R(5, 9))) == \
-        {"bom_dia": True, "quando_foi": "de madrugada", "pode_ontem": False}
+        {"bom_dia": True, "quando_foi": "mais cedo", "pode_ontem": False}
     assert rmk.contexto_do_dia(loja, utc(R(4, 10, 5)), 1, utc(R(4, 12, 5)))["bom_dia"] is False
     assert rmk.contexto_do_dia(loja, utc(R(7, 19, 5)), 2, utc(R(8, 9)))["bom_dia"] is False     # só o 1º toque
     assert rmk.contexto_do_dia(loja, utc(R(5, 19, 5)), 1, utc(R(7, 9)))["bom_dia"] is False     # só a manhã SEGUINTE

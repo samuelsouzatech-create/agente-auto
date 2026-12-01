@@ -120,6 +120,9 @@ CAMPOS: tuple[Campo, ...] = (
           "Vale todos os dias, sem depender do horário da loja. Padrão 9.", dono="operador"),
     Campo("remarketing.faixa_fim", "1º toque: não começa a partir de (hora)", "inteiro", "Remarketing",
           "Padrão 20: depois das 20:00, fica para as 09:00 seguintes.", dono="operador"),
+    Campo("remarketing.max_toques_30d", "Máximo de retomadas por cliente em 30 dias", "inteiro", "Remarketing",
+          "Cliente que responde recomeça as retomadas; este é o freio. Cutucadas não contam. Entre 1 e 30.",
+          dono="operador"),
     Campo("remarketing.intervalos_h", "Intervalos entre toques (horas)", "lista_numeros",
           "Remarketing", 'Separados por vírgula, ex.: "48, 120, 288". Cada um com no mínimo 24.'),
     Campo("remarketing.max_toques", "Máximo de toques por lead", "inteiro", "Remarketing",
@@ -219,7 +222,7 @@ GRUPOS_DO_ASSUNTO = {
 CAMPOS_AVULSOS_DO_ASSUNTO = {
     PLANO_E_LIMITES: ("remarketing.limite_mensal", "remarketing.max_por_dia", "remarketing.limite_diario_reativacao",
                       "remarketing.cutucada_min", "remarketing.primeiro_toque_h",          # RG3b
-                      "remarketing.faixa_inicio", "remarketing.faixa_fim",
+                      "remarketing.faixa_inicio", "remarketing.faixa_fim", "remarketing.max_toques_30d",
                       "instagram.limite_private_replies_h"),
 }
 GRUPOS_FORA_DA_CONFIGURACAO = {
