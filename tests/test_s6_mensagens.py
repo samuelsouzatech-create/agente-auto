@@ -180,6 +180,23 @@ def _c_carencia(lj):
     return lj, L, "whatsapp", AGORA
 
 
+def _visita(lj, quando):
+    _sql("INSERT INTO agendamentos (loja_id, lead_id, nome_cliente, tipo, data_hora, data_marcada, criado_em) "
+         "VALUES (?, ?, 'Ana', 'visita', 'visita', ?, ?)", (lj, L, para_banco(quando), para_banco(AGORA)))
+
+
+def _c_visita_marcada(lj):                                       # M7 V3: visita daqui a 2 dias
+    _conversa(lj)
+    _visita(lj, AGORA + timedelta(days=2))
+    return lj, L, "whatsapp", AGORA
+
+
+def _c_visita_remarcar(lj):                                      # M7 V3: a visita foi ontem
+    _conversa(lj)
+    _visita(lj, AGORA - timedelta(days=1))
+    return lj, L, "whatsapp", AGORA
+
+
 def _c_sem_conversa(lj):
     _msg(lj, L, "leo", 100)
     return lj, L, "whatsapp", AGORA
@@ -237,6 +254,8 @@ CENARIOS = {
     "limite_mensal": ("limite_mensal", _c_limite_mensal),
     "fora_do_horario": ("fora_do_horario", _c_fora_do_horario),
     "atrasado": ("atrasado", _c_atrasado),                      # RG1
+    "visita_marcada": ("visita_marcada", _c_visita_marcada),    # M7 V3
+    "visita_remarcar": ("visita_remarcar", _c_visita_remarcar), # M7 V3
 }
 
 

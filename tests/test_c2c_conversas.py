@@ -277,15 +277,17 @@ def test_assumir_conversa_de_outra_pessoa_e_409(cliente):
                (LEAD1,)) == "Ricardo Alves"
 
 
-def test_responder_sem_assumir_e_recusado(cliente, envios):
+def test_responder_sem_assumir_assume_sozinho(cliente, envios):
+    """M7 V3: com o chamado esperando vendedor, a primeira resposta pelo painel assume a conversa sozinha."""
+    from app.handoff import estado_do_handoff, quem_assumiu
     _no_ar()
     _conversa_basica()
     _handoff(1, LEAD1, "aguardando_humano", _ha(20))
     r = cliente.post(_url(LEAD1, "responder"), json={"texto": "Oi"}, headers=_entrar())
-    assert r.status_code == 422
+    assert r.status_code == 200
     _validar(ROTA + "/responder", "post", r)
-    assert r.json()["mensagem"] == "Assuma a conversa antes de responder."
-    assert envios == []
+    assert len(envios) == 1
+    assert estado_do_handoff(LEAD1, 1) == "humano_assumiu" and quem_assumiu(LEAD1, 1)
 
 
 # ------------------------------------------------------------ devolver

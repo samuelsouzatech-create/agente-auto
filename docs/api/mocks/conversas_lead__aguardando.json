@@ -96,8 +96,8 @@
       "motivo": null
     },
     "responder": {
-      "permitida": false,
-      "motivo": "Assuma a conversa antes de responder."
+      "permitida": true,
+      "motivo": null
     },
     "devolver": {
       "permitida": false,
