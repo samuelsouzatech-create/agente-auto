@@ -262,6 +262,25 @@ def test_chamado_parado_entra_no_ciclo_do_relogio():
     assert resultado["parados"] == 1 and _linha(hid)["estado"] == "encerrado"
 
 
+def test_painel_do_dono_mostra_chamado_fechado_por_falta_de_resposta():
+    """Retomada da V1: o cartão e a lista de clientes dizem que o chamado fechou por falta de resposta."""
+    from app.painel_leitura import ROTULO_CHAMADO_PARADO, cartao_do_lead, etapas_dos_leads
+    b = criar_loja("Loja B Painel Parado")
+    _fala("cliente", R(3, 10), "Faz um desconto?")
+    _fala("cliente", R(3, 10), "Faz um desconto?", loja_id=b)
+    _handoff(1, LEAD, R(3, 10, 1))
+    _handoff(b, LEAD, R(3, 10, 1))
+    alertas.fechar_parados(U(R(5, 10, 2)))
+    _sql("UPDATE handoffs SET estado = 'encerrado', encerrado_motivo = 'resolvido' WHERE loja_id = ?", (b,))
+    agora = U(R(5, 10, 3))
+    assert cartao_do_lead(1, LEAD, agora=agora)["etiqueta"] == ROTULO_CHAMADO_PARADO
+    linha = [l for l in etapas_dos_leads(1, 30, agora=agora) if l["lead_id"] == LEAD][0]
+    assert "falta de resposta da equipe" in linha["proximo_passo"]
+    assert cartao_do_lead(b, LEAD, agora=agora)["etiqueta"] == ""           # loja B: fechado pela equipe
+    _handoff(1, LEAD, R(5, 11))                                           # chamado novo: o rótulo sai
+    assert cartao_do_lead(1, LEAD, agora=U(R(5, 11, 1)))["etiqueta"] == ""
+
+
 # ================================================================== 3. carro vendido sem parecido
 def _carro(marca, modelo, ano, preco, status="disponivel", loja_id=1):
     c = conectar()

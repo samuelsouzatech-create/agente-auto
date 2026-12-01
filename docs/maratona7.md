@@ -129,3 +129,39 @@ Casos novos da V1 (carro vendido sem parecido). Textos reais:
 - Os casos antigos: 4 PASSOU e 2 AVISO só do detector antigo do arquivo ("ofereceu foto"; com o módulo fotos
   ligado, oferecer fotos é permitido desde o RG3c).
 
+
+---
+
+## Interrupção e retomada (01/12/2026)
+
+- **O computador desligou por falta de bateria** no meio da V1 (depois do item 7, antes da suíte final). O script
+  de manter acordado não impede isso: ele só evita a suspensão. O PID 9364 morreu junto.
+- **Retomada às 15:21**: o script antigo não existia mais (ficava na pasta temporária). Escrevi um novo em
+  `C:\Users\Samuel\rascunhos\manter_acordado.ps1` (fora do repositório), aberto pelo WMI (`Win32_Process.Create`),
+  fora da árvore da ferramenta, com sinal de vida a cada 50 s em `rascunhos\acordado.vida`. **PID 2836**, sinal
+  de vida 15:21:27. Bateria em 8%, **ligada na tomada** (status 2 = energia externa).
+- Na retomada, o pedido não tem mais o bloco CH (`chamado-1`): a cadeia termina na `implantacao-1` (tag `im1`).
+  A nota de "contradição V3 x CH" do começo deste diário deixa de valer: a V3 é feita como pedida e não há CH.
+
+### Passo 0 da retomada (V1)
+- `git branch --show-current` = `vendas-1`; `git status` limpo; `git log main..vendas-1` = 1 commit:
+  `097e929 feat(M7-V1): vou pensar só com prazo, chamado parado fecha em 48 h, vendido vai à retomada geral,
+  toques 48/120 h, simulação só com a taxa da loja e guarda da troca` (13:39). A branch não estava no GitHub e
+  não havia tag `v1`.
+- Conferido no código, item por item (todos commitados, com testes em `tests/test_m7_v1_retomada.py`):
+  1. "vou pensar" só com prazo (`tools/registrar_interesse.py`, prompt) e queda do `pediu_tempo` quando o cliente
+     escreve (`app/mensagens.py`): **feito**.
+  2. Chamado parado 48 h (`handoff.fechar_parado_h`, `alertas.fechar_parados`, aviso ao gestor, migração 27):
+     **feito**, MAS **faltava** o "fechado por falta de resposta da equipe" **no painel do dono** (o texto só ia no
+     aviso do Telegram ao gestor). **Completado agora**: `app/painel_leitura.py` lê o último chamado do cliente; se
+     ele foi fechado com o motivo `parado` (e não há chamado novo), o cartão da conversa ganha a etiqueta "Chamado
+     fechado por falta de resposta da equipe" e a lista de clientes mostra o próximo passo "Atendendo (chamado
+     fechado por falta de resposta da equipe)". O painel React já mostra `etiqueta` e `proximo_passo`: sem mudança
+     no `leo-painel-web` nem no contrato. Teste novo (com a loja B fechada pela equipe, sem o rótulo):
+     `test_painel_do_dono_mostra_chamado_fechado_por_falta_de_resposta`.
+  3. Vendido sem parecido -> retomada geral: **feito**.
+  4. Toques 48 h e 120 h: **feito**.
+  5. Simulação sem taxa não simula, sem 1,9%, `entrada_minima_pct` e `prazo_maximo_meses`, simulação na espera:
+     **feito**.
+  6. Guarda da troca aceita "equipe" depois de "avaliação": **feito**.
+- Migração 27 conferida (`migracoes/027_chamado_parado.sql`); próxima livre: 28.
