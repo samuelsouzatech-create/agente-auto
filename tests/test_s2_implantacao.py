@@ -43,6 +43,7 @@ def _preparar(loja, monkeypatch, bot="123456"):
     salvar_config(loja, {"nome_agente": "Léo", "tom": "simples, cordial e direto",
                          "atendimento.horario_humano": "09:00-18:00",
                          "atendimento.dias_humano": [0, 1, 2, 3, 4, 5]}, "Samuel")
+    salvar_config(loja, {"remarketing.limite_mensal": 500}, "Samuel", papel="operador")   # M7 IM: obrigatório
     criar_usuario(loja, "Ana", "vendedor", contato_telegram="123456789")
     adicionar_carro("Hyundai", "HB20", 2020, 40000, "Prata", "Manual", 60000.0, loja_id=loja)
     variavel = f"TOKEN_S2_LOJA{loja}"

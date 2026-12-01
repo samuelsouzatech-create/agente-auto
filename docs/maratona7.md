@@ -428,3 +428,16 @@ Baseada no `docs/raio_x_implantacao.md` (Maratona 6, parte D).
 ### 6. `docs/raio_x_implantacao.md` atualizado
 - 23 passos: **22 TELA e 1 TERMINAL** (a chave geral de envio real, de propósito). Antes: 4 TERMINAL. Uma vez por
   servidor: subir o Docker com o perfil do Telegram e configurar o bot de avisos no `.env`.
+
+### Testes
+- Novos: `tests/test_m7_im_implantacao.py` (16, bots falsos, duas lojas; o token nunca volta; código de uso único;
+  loja nova entra no serviço sem reiniciar; canal desativado sai; token trocado religa; "bot parado" sem sinal).
+- Antigos ajustados: `test_pg1_banco.py` (+ as 2 tabelas da migração 29), `test_se3_tranca.py` (migração 29),
+  `test_s2_implantacao.py` (o "tudo pronto" agora preenche o limite mensal, item obrigatório novo).
+- Não feito: abrir as telas do operador num navegador (o teste à mão das telas ficou para o Samuel/analista; as
+  funções que elas chamam estão testadas) e ligar o serviço de bots de verdade (seria canal real).
+
+### Suíte final da IM (3 partes, uma de cada vez)
+- 1052 + 1224 + 1297 passaram e **3 falhas** (`test_s2_implantacao.py`: o item obrigatório novo). Ajustado, o arquivo
+  rodou de novo: 16 passaram. Total: **3576 passaram, 0 falhas**.
+- `implantacao-1` enviada; tag **`im1`**.
