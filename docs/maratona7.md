@@ -165,3 +165,29 @@ Casos novos da V1 (carro vendido sem parecido). Textos reais:
      **feito**.
   6. Guarda da troca aceita "equipe" depois de "avaliação": **feito**.
 - Migração 27 conferida (`migracoes/027_chamado_parado.sql`); próxima livre: 28.
+
+---
+
+## Parte V3 — Vendedor sumido, chamado respondido e visita (branch `vendas-3`, sai da `vendas-2`)
+
+### Passo 0 (só leitura, antes de mexer) — como é hoje
+1. **Chamado aberto e o vendedor responde pelo painel.** Só dá depois de clicar "Assumir": com o chamado
+   "aguardando", `app/envio_painel.enviar_pelo_painel` recusa ("Assuma a conversa antes de responder...") e a
+   conversa (`app/api_painel/conversa.motivo_para_nao_responder`) deixa o botão desligado. Depois de assumir, a
+   mensagem sai pelo canal da loja e fica gravada como `direcao = 'vendedor'` com o nome (`autor`). O chamado fica
+   `humano_assumiu` com o nome de quem assumiu.
+2. **O cliente escreve de novo depois disso.** Com o chamado ASSUMIDO: o Léo fica em silêncio total
+   (`app/core/turno.py`: "está com um vendedor humano. Léo em silêncio.") e **ninguém é avisado**: os avisos
+   (`app/jobs/alertas.py`, re-aviso em `handoff.reaviso_min` = 5 min e gestor em `handoff.gestor_min` = 10 min, só no
+   expediente) só olham chamado AGUARDANDO. Ou seja: se o vendedor some, o cliente fica sem resposta até o chamado
+   fechar sozinho em 48 h sem mensagem (V1) — e como o cliente escreveu, o prazo de 48 h recomeça. Com o chamado
+   AGUARDANDO: o Léo responde na hora, no modo espera (meio-termo: estoque, ficha, fotos, simulação; desconto e
+   reserva "o pessoal acerta"), e os avisos de 5/10 min contam da abertura do chamado.
+3. **Com chamado aberto, a régua fica parada?** Sim, toda: `app/elegibilidade._com_vendedor` bloqueia os toques
+   (`com_vendedor`) e a cutucada (`app/jobs/cutucada.avaliar_cutucada`) não sai com chamado aguardando/assumido nem
+   se houve fala de vendedor depois da última fala do cliente. Depois que o chamado fecha, a carência de 7 dias
+   conta do `assumido_em`/`encerrado_em` (menos o fechado por `parado`, V1).
+4. **O vendedor responde fora do painel.** WhatsApp pessoal ou o celular dele: o sistema **não vê nada** (não há
+   mensagem na conversa; para o sistema, o cliente ficou sem resposta). Telegram: o bot só vê o que chega ao bot.
+   Instagram: a resposta pelo app da Meta chega como "eco" e o sistema grava como fala do vendedor e assume a
+   conversa (`vendedor_respondeu_pelo_app`, IG3) — é o único canal em que a resposta por fora aparece.

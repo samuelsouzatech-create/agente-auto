@@ -1,0 +1,214 @@
+"""
+Vendedor sumido (Maratona 7, V3): o Léo decide pela CONVERSA, não pelo status do chamado.
+
+Conversa com um vendedor (chamado assumido, inclusive o "em atendimento": a primeira resposta do
+vendedor pelo painel assume sozinha, com o nome dele) e a ÚLTIMA mensagem é do CLIENTE, sem nenhum
+humano ter respondido depois:
+  - no horário da equipe: lembrete ao vendedor em handoff.assumido_reaviso_min (10), aviso ao gestor em
+    handoff.assumido_gestor_min (20) e, em handoff.assumido_leo_volta_min (30), o Léo responde SÓ o
+    básico (estoque, ficha, fotos, agenda, simulação com a taxa cadastrada, base de conhecimento), sem
+    negociar e sem dizer que o vendedor sumiu; diz que passa para quem está cuidando, re-avisa o vendedor
+    e dá um próximo passo. Minutos contados só dentro do horário da equipe (app/relogio.py).
+  - fora do horário da equipe: o Léo responde o básico NA HORA (no próprio turno; e o relógio cobre a
+    fala que chegou no fim do expediente).
+  - o chamado continua com o vendedor; quando ele escreve, o Léo volta ao silêncio (a última mensagem
+    deixa de ser do cliente).
+Quando a ÚLTIMA mensagem é do VENDEDOR e o cliente não respondeu, vale a régua normal (cutucada e toques,
+app/jobs/cutucada.py e app/elegibilidade.py), mesmo com o chamado aberto.
+
+A equipe responde PELO PAINEL: resposta pelo WhatsApp pessoal o sistema não vê (docs/raio_x_implantacao.md).
+"""
+from __future__ import annotations
+
+import re
+from datetime import datetime
+
+from banco import conectar
+from app import avisos, relogio
+from app.chaves import exigir_loja
+from app.lojas import carregar_loja
+from app.usuarios import contatos_para_aviso, listar_usuarios
+
+FRASE_PASSAR = "Vou passar isso para quem está cuidando do seu atendimento."
+_JA_PASSA = re.compile(r"(?i)quem est[aá] cuidando|pessoal da equipe|vendedor|equipe")
+TIPO_REAVISO, TIPO_GESTOR, TIPO_LEO = "sumido_reaviso", "sumido_gestor", "sumido_leo_voltou"
+
+
+def _minutos(loja, chave: str, padrao: int) -> int:
+    valor = loja.get(chave)
+    return padrao if valor is None else int(valor)
+
+
+def leo_responde_na_hora(loja_id: int, agora: datetime | None = None) -> bool:
+    """Fora do horário da equipe, o Léo não espera os 30 min."""
+    loja = carregar_loja(exigir_loja(loja_id))
+    return not relogio.no_horario(loja, agora or relogio.agora_utc())
+
+
+def _ler(sql: str, args) -> list[dict]:
+    conexao = conectar()
+    try:
+        return [dict(l) for l in conexao.execute(sql, args).fetchall()]
+    finally:
+        conexao.close()
+
+
+def chamado_com_vendedor(loja_id: int, lead_id: str) -> dict | None:
+    linhas = _ler("SELECT id, vendedor, assumido_em FROM handoffs WHERE loja_id = ? AND lead_id = ? "
+                  "AND estado = 'humano_assumiu' ORDER BY id DESC LIMIT 1", (loja_id, lead_id))
+    return linhas[0] if linhas else None
+
+
+def pendente(loja_id: int, lead_id: str) -> dict | None:
+    """As falas do cliente sem resposta de ninguém (as últimas da conversa), numa conversa com vendedor.
+    None se não há vendedor na conversa ou se a última mensagem não é do cliente."""
+    loja_id = exigir_loja(loja_id)
+    chamado = chamado_com_vendedor(loja_id, lead_id)
+    if chamado is None:
+        return None
+    ultimas = _ler("SELECT id, direcao, conteudo, canal, criado_em FROM mensagens WHERE loja_id = ? "
+                   "AND lead_id = ? ORDER BY id DESC LIMIT 30", (loja_id, lead_id))
+    falas = []
+    for m in ultimas:
+        if m["direcao"] != "cliente":
+            break
+        falas.append(m)
+    if not falas:
+        return None
+    falas.reverse()
+    return {"chamado": chamado, "falas": falas, "texto": "\n".join(str(f["conteudo"] or "") for f in falas),
+            "canal": falas[-1]["canal"] or "", "desde": relogio.do_banco(falas[0]["criado_em"]),
+            "primeira_id": falas[0]["id"]}
+
+
+def vendedor_escreveu_depois_do_cliente(loja_id: int, lead_id: str) -> bool:
+    """A IA estava pensando e o vendedor escreveu: o Léo volta ao silêncio (a resposta é descartada)."""
+    ultima = _ler("SELECT direcao FROM mensagens WHERE loja_id = ? AND lead_id = ? ORDER BY id DESC LIMIT 1",
+                  (loja_id, lead_id))
+    return bool(ultima) and ultima[0]["direcao"] == "vendedor"
+
+
+def com_a_frase_de_passar(resposta: str) -> str:
+    """A resposta diz que passa para quem está cuidando (antes da pergunta final, se houver)."""
+    texto = (resposta or "").strip()
+    if not texto or _JA_PASSA.search(texto):
+        return texto
+    frases = re.split(r"(?<=[.!?])\s+", texto)
+    if len(frases) > 1 and frases[-1].endswith("?"):
+        return " ".join(frases[:-1] + [FRASE_PASSAR, frases[-1]])
+    return f"{texto} {FRASE_PASSAR}"
+
+
+def _chats_do_vendedor(loja_id: int, nome: str | None) -> list[str]:
+    deste = [u["contato_telegram"] for u in listar_usuarios(loja_id)
+             if nome and u["nome"] == nome and u["contato_telegram"]]
+    if deste:
+        return deste
+    return ([u["contato_telegram"] for u in contatos_para_aviso(loja_id, "vendedor")]
+            or [u["contato_telegram"] for u in contatos_para_aviso(loja_id, "gestor")])
+
+
+def _texto_aviso(loja, nome_cliente: str, minutos: int | None, etapa: str, falas: str) -> str:
+    quanto = f"há {minutos} min" if minutos is not None else "fora do horário da equipe"
+    cabecalho = {
+        TIPO_REAVISO: f"⏰ {loja.nome}: o cliente {nome_cliente} escreveu e está sem resposta {quanto}.",
+        TIPO_GESTOR: f"🚨 {loja.nome}: o cliente {nome_cliente} está sem resposta do vendedor {quanto}.",
+        TIPO_LEO: f"💬 {loja.nome}: o cliente {nome_cliente} escreveu e o assistente respondeu o básico "
+                  f"(sem negociar). A conversa continua com você.",
+    }[etapa]
+    return f"{cabecalho}\n\nÚltima mensagem: {falas[:300]}\n\nPara responder: painel da loja > Atender."
+
+
+def _nome(loja_id: int, lead_id: str) -> str:
+    linha = _ler("SELECT nome FROM leads WHERE loja_id = ? AND lead_id = ?", (loja_id, lead_id))
+    return (linha[0]["nome"] if linha and linha[0]["nome"] else "") or "sem nome"
+
+
+def _avisar(loja, lead_id: str, p: dict, etapa: str, destinos, minutos) -> dict:
+    referencia = f"sumido:{p['chamado']['id']}:{p['primeira_id']}"
+    texto = _texto_aviso(loja, _nome(loja.id, lead_id), minutos, etapa, p["texto"])
+    return avisos.avisar_uma_vez(loja.id, etapa, referencia, destinos, texto)
+
+
+def reavisar_o_vendedor(loja_id: int, lead_id: str) -> None:
+    """O Léo respondeu o básico: o vendedor fica sabendo (uma vez por fala pendente). Nunca derruba o turno."""
+    try:
+        loja = carregar_loja(exigir_loja(loja_id))
+        chamado = chamado_com_vendedor(loja_id, lead_id)
+        if chamado is None:
+            return
+        falas = _ler("SELECT id, conteudo FROM mensagens WHERE loja_id = ? AND lead_id = ? AND direcao = 'cliente' "
+                     "ORDER BY id DESC LIMIT 1", (loja_id, lead_id))
+        if not falas:
+            return
+        p = {"chamado": chamado, "primeira_id": falas[0]["id"], "texto": str(falas[0]["conteudo"] or "")}
+        _avisar(loja, lead_id, p, TIPO_LEO, _chats_do_vendedor(loja_id, chamado["vendedor"]), None)
+    except Exception as erro:
+        print(f"[Vendedor sumido][loja {loja_id}] Não consegui re-avisar o vendedor: {erro!r}")
+
+
+def _conversas_com_vendedor(loja_id: int) -> list[str]:
+    return [l["lead_id"] for l in _ler("SELECT DISTINCT lead_id FROM handoffs WHERE loja_id = ? "
+                                       "AND estado = 'humano_assumiu'", (loja_id,))]
+
+
+def cuidar_da_loja(loja, agora: datetime, *, responder) -> dict:
+    """Um ciclo do relógio para UMA loja. responder(loja_id, canal, lead_id, texto) -> bool faz o Léo
+    responder o básico (o relógio passa a função de verdade; os testes, uma falsa)."""
+    saida = {"lembretes": 0, "gestor": 0, "leo": 0}
+    reaviso = _minutos(loja, "handoff.assumido_reaviso_min", 10)
+    gestor = _minutos(loja, "handoff.assumido_gestor_min", 20)
+    volta = _minutos(loja, "handoff.assumido_leo_volta_min", 30)
+    no_horario = relogio.no_horario(loja, agora)
+    for lead_id in _conversas_com_vendedor(loja.id):
+        p = pendente(loja.id, lead_id)
+        if p is None:
+            continue
+        if no_horario:
+            minutos = relogio.minutos_no_expediente(loja, p["desde"], agora)
+            if minutos >= reaviso:
+                r = _avisar(loja, lead_id, p, TIPO_REAVISO,
+                            _chats_do_vendedor(loja.id, p["chamado"]["vendedor"]), minutos)
+                saida["lembretes"] += r["enviados"]
+            if minutos >= gestor:
+                r = _avisar(loja, lead_id, p, TIPO_GESTOR,
+                            [u["contato_telegram"] for u in contatos_para_aviso(loja.id, "gestor")], minutos)
+                saida["gestor"] += r["enviados"]
+            if minutos < volta:
+                continue
+        if responder(loja.id, p["canal"], lead_id, p["texto"]):
+            saida["leo"] += 1
+    return saida
+
+
+def responder_de_verdade(loja_id: int, canal: str, lead_id: str, texto: str) -> bool:
+    """O Léo responde o básico (turno com a fala já gravada) e manda pelo canal da loja."""
+    import asyncio
+    from app.core.turno import em_linha_do_turno, _turno
+    from app.jobs.remarketing import EnviadorReal
+    resultado = asyncio.run(em_linha_do_turno(_turno, loja_id, canal, lead_id, texto,
+                                              vendedor_sumido=True, ja_gravada=True))
+    if not resultado.texto:
+        return False
+    envio = asyncio.run(EnviadorReal().texto(loja_id, canal, lead_id, resultado.texto))
+    if not envio.ok:
+        print(f"[Vendedor sumido][loja {loja_id}] A resposta não saiu: {envio.detalhe}")
+    return bool(envio.ok)
+
+
+def cuidar_dos_sumidos(agora: datetime | None = None, *, responder=None) -> dict:
+    """Ciclo do relógio (app/jobs/alertas.rodar_ciclo), todas as lojas ativas."""
+    from app.lojas_admin import listar_lojas
+    agora = agora or relogio.agora_utc()
+    total = {"lembretes": 0, "gestor": 0, "leo": 0}
+    for linha in listar_lojas():
+        if not linha["ativo"]:
+            continue
+        try:
+            r = cuidar_da_loja(carregar_loja(linha["id"]), agora, responder=responder or responder_de_verdade)
+        except Exception as erro:          # uma loja com problema não trava as outras
+            print(f"[Vendedor sumido] Erro na loja {linha['id']}: {erro!r}")
+            continue
+        for chave in total:
+            total[chave] += r[chave]
+    return total

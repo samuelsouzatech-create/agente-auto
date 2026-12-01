@@ -80,6 +80,7 @@ class EstadoConversa(TypedDict):
     canal: str
     equipe: dict      # L3/L4: vazio = cliente; preenchido = dono ou gestor (modo equipe)
     sombra: bool      # L9: loja em modo sombra (ferramenta que grava não executa)
+    vendedor_sumido: bool   # M7 V3: o vendedor não respondeu; o Léo responde só o básico
 
 
 def _loja_do_estado(estado):
@@ -158,6 +159,16 @@ def _nome_do_cliente(estado, loja_id):
             "ja_perguntou": any(_PERGUNTOU_O_NOME.search(f) for f in falas)}
 
 
+FORA_DO_BASICO = {"acionar_handoff"}     # M7 V3: o chamado continua com o vendedor
+
+
+def _so_o_basico(estado, ferramentas: list) -> list:
+    """M7 V3: vendedor sumido = sem abrir outro chamado (o resto é o básico do Léo)."""
+    if not estado.get("vendedor_sumido"):
+        return ferramentas
+    return [f for f in ferramentas if f.name not in FORA_DO_BASICO]
+
+
 def no_agente(estado: EstadoConversa):
     loja_id, loja = _loja_do_estado(estado)
     if estado.get("equipe"):
@@ -166,14 +177,15 @@ def no_agente(estado: EstadoConversa):
         resposta = _modelo_com(FERRAMENTAS_EQUIPE).invoke([("system", prompt)] + estado["messages"])
         return {"messages": [resposta]}
     momento = _momento_da_conversa(estado, loja_id)
-    ferramentas_loja = ferramentas_da_loja(loja, em_espera=momento["em_espera"])
+    ferramentas_loja = _so_o_basico(estado, ferramentas_da_loja(loja, em_espera=momento["em_espera"]))
     agora = datetime.now(fuso_da_loja(loja))
     retomada = _retomada_da_conversa(estado, loja_id, agora)
     # Etapa 2, Bloco 5B: já comprou aqui? (falhou: segue como lead normal)
     compras = compras_do_cliente(loja, estado.get("lead_id") or "", estado.get("canal") or "")
     prompt = montar_prompt(loja, ferramentas_loja, agora, retomada=retomada,
                            compras=compras, recados=_recados_da_loja(loja_id, loja, agora),
-                           cliente=_nome_do_cliente(estado, loja_id), **momento)
+                           cliente=_nome_do_cliente(estado, loja_id),
+                           vendedor_sumido=bool(estado.get("vendedor_sumido")), **momento)
     resposta = _modelo_com(ferramentas_loja).invoke([("system", prompt)] + estado["messages"])
     return {"messages": [resposta]}
 
@@ -190,7 +202,8 @@ def no_ferramentas(estado: EstadoConversa):
         permitidas = {f.name: f for f in FERRAMENTAS_EQUIPE}
     else:
         momento = _momento_da_conversa(estado, loja_id)
-        permitidas = {f.name: f for f in ferramentas_da_loja(loja, em_espera=momento["em_espera"])}
+        permitidas = {f.name: f for f in _so_o_basico(estado, ferramentas_da_loja(
+            loja, em_espera=momento["em_espera"]))}
     saidas = []
 
     for chamada in ultima.tool_calls:

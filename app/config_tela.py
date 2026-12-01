@@ -112,6 +112,15 @@ CAMPOS: tuple[Campo, ...] = (
     Campo("handoff.fechar_parado_h", "Horas até fechar um chamado parado", "inteiro", "Handoff",
           "Chamado sem nenhuma mensagem (cliente, vendedor ou assistente) por este tempo fecha sozinho, "
           "o gestor é avisado e o cliente volta às retomadas. Padrão 48.", dono="operador"),
+    Campo("handoff.assumido_reaviso_min", "Minutos até lembrar o vendedor (cliente sem resposta)", "inteiro",
+          "Handoff", "Com um vendedor na conversa, o cliente escreveu e ninguém respondeu: o vendedor recebe "
+          "um lembrete depois destes minutos do horário da equipe. Padrão 10.", dono="operador"),
+    Campo("handoff.assumido_gestor_min", "Minutos até avisar o gestor (cliente sem resposta)", "inteiro",
+          "Handoff", "Mesma situação: o gestor é avisado depois destes minutos. Padrão 20.", dono="operador"),
+    Campo("handoff.assumido_leo_volta_min", "Minutos até o assistente responder o básico", "inteiro",
+          "Handoff", "Mesma situação: depois destes minutos (ou na hora, fora do horário da equipe) o "
+          "assistente responde só o básico e passa para quem está cuidando. A conversa continua com o "
+          "vendedor. Padrão 30.", dono="operador"),
     Campo("financiamento.taxa_mensal", "Taxa da simulação", "percentual", "Financiamento",
           "Usada nas simulações do agente. Entre 0,1% e 6% ao mês. Sem a taxa salva pela loja, o "
           "assistente não simula: passa o pedido para a equipe."),
@@ -234,7 +243,9 @@ CAMPOS_AVULSOS_DO_ASSUNTO = {
                       "remarketing.cutucada_min", "remarketing.primeiro_toque_h",          # RG3b
                       "remarketing.faixa_inicio", "remarketing.faixa_fim", "remarketing.max_toques_30d",
                       "instagram.limite_private_replies_h",
-                      "handoff.fechar_parado_h"),                                         # M7 (V1): só o operador
+                      "handoff.fechar_parado_h",                                          # M7 (V1): só o operador
+                      "handoff.assumido_reaviso_min", "handoff.assumido_gestor_min",       # M7 (V3)
+                      "handoff.assumido_leo_volta_min"),
 }
 GRUPOS_FORA_DA_CONFIGURACAO = {
     "Envios": MENSAGENS_AUTOMATICAS,

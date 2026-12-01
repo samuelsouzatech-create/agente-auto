@@ -99,7 +99,13 @@ ROTULOS = {
     "fora_do_horario": "Fora do horário de envio",
     "atrasado": "Passou mais de 3 dias da hora do contato: não sai mais",      # RG1
     "limite_30d": "Já recebeu o máximo de retomadas em 30 dias",              # RG3c
+    "visita_marcada": "Visita marcada: nada antes do dia seguinte à visita",   # M7 V3
+    "visita_remarcar": "Pode receber o \"Conseguiu vir? Quer remarcar?\"",     # M7 V3
 }
+# M7 V3 (R8): a visita com data de verdade (agendamentos.data_marcada, migração 28) segura a régua até o
+# dia da visita; no dia seguinte, às HORA_REMARCAR, sem venda, sai o "Conseguiu vir? Quer remarcar?" (um
+# toque do ciclo, uma vez por visita). Agendamento antigo (sem a data) segue a carência de antes.
+HORA_REMARCAR = 10
 
 
 @dataclass(frozen=True)
@@ -113,6 +119,7 @@ class Decisao:
     proximo_em: datetime | None = None   # quando pode (UTC), se der para saber
     janela_aberta: bool | None = None    # só calculada quando elegível
     ciclo: str = ""                      # RG3c: a marca do ciclo (última fala do cliente, texto do banco)
+    visita_id: int | None = None         # M7 V3: o toque é o "Conseguiu vir? Quer remarcar?" desta visita
 
     @property
     def rotulo(self) -> str:
@@ -269,6 +276,32 @@ def _com_vendedor(loja_id: int, lead_id: str) -> bool:
     ))
 
 
+# M7 V3: a última fala que conta (as automáticas do Léo não contam) é do VENDEDOR, num cliente com
+# chamado aberto: a régua vale normalmente (o Léo decide pela conversa, não pelo status do chamado).
+_AUTOMATICOS = "('cutucada', 'remarketing', 'pos_venda', 'reativacao')"
+_SQL_VENDEDOR_POR_ULTIMO = (
+    "SELECT m.lead_id, m.canal FROM mensagens m WHERE m.loja_id = ? AND m.direcao = 'vendedor' "
+    "AND m.lead_id IN (SELECT lead_id FROM handoffs WHERE loja_id = ? "
+    "                  AND estado IN ('aguardando_humano', 'humano_assumiu')) "
+    "AND NOT EXISTS (SELECT 1 FROM mensagens d WHERE d.loja_id = m.loja_id AND d.lead_id = m.lead_id "
+    "  AND d.canal = m.canal AND d.id > m.id "
+    f"  AND NOT (d.direcao = 'leo' AND COALESCE(d.autor, '') IN {_AUTOMATICOS}))")
+
+
+_SQL_VISITA = ("SELECT id, lead_id, data_marcada FROM agendamentos WHERE loja_id = ? AND status = 'agendado' "
+               "AND data_marcada IS NOT NULL AND remarcar_em IS NULL")
+
+
+def _visita(loja_id: int, lead_id: str) -> dict | None:
+    linhas = _consulta(_SQL_VISITA + " AND lead_id = ? ORDER BY data_marcada DESC LIMIT 1", (loja_id, lead_id))
+    return {"id": linhas[0]["id"], "data": do_banco(linhas[0]["data_marcada"])} if linhas else None
+
+
+def _vendedor_por_ultimo(loja_id: int, lead_id: str, canal: str) -> bool:
+    return bool(_consulta(_SQL_VENDEDOR_POR_ULTIMO + " AND m.lead_id = ? AND m.canal = ? LIMIT 1",
+                          (loja_id, loja_id, lead_id, canal)))
+
+
 def _dias_de_carencia(loja) -> int:
     dias = loja.get("remarketing.carencia_dias", CARENCIA_PADRAO_DIAS)
     return CARENCIA_PADRAO_DIAS if dias is None else int(dias)
@@ -282,7 +315,8 @@ def _marco_da_carencia(loja_id: int, lead_id: str) -> datetime | None:
         " WHERE loja_id = ? AND lead_id = ? AND assumido_em IS NOT NULL"
         " AND COALESCE(encerrado_motivo, '') != 'parado'"
         " UNION ALL"
-        " SELECT criado_em AS quando FROM agendamentos WHERE loja_id = ? AND lead_id = ?)",
+        " SELECT criado_em AS quando FROM agendamentos WHERE loja_id = ? AND lead_id = ?"
+        " AND data_marcada IS NULL)",
         (loja_id, lead_id, loja_id, lead_id),
     )
     if not linha or not linha[0]["quando"]:
@@ -379,6 +413,12 @@ class _FonteBanco:
     def com_vendedor(self) -> bool:
         return _com_vendedor(self.loja_id, self.lead_id)
 
+    def vendedor_por_ultimo(self) -> bool:
+        return _vendedor_por_ultimo(self.loja_id, self.lead_id, self.canal)
+
+    def visita(self):
+        return _visita(self.loja_id, self.lead_id)
+
     def marco_carencia(self):
         return _marco_da_carencia(self.loja_id, self.lead_id)
 
@@ -418,6 +458,8 @@ class Fotografia:
     enviados_30d: dict = field(default_factory=dict)       # lead -> [datetime] (RG3c)
     bloqueios: dict = field(default_factory=dict)          # lead -> [(tipo, passo)]
     com_vendedor: set = field(default_factory=set)
+    vendedor_por_ultimo: set = field(default_factory=set)  # (lead, canal): M7 V3
+    visitas: dict = field(default_factory=dict)            # lead -> {"id", "data"}: M7 V3
     marco_carencia: dict = field(default_factory=dict)     # lead -> datetime
     ultima_cutucada: dict = field(default_factory=dict)    # (lead, canal) -> datetime (RG3b)
 
@@ -471,12 +513,17 @@ def fotografia(loja_id, agora: datetime) -> Fotografia:
         foto.com_vendedor = {str(l["lead_id"]) for l in ler(
             "SELECT DISTINCT lead_id FROM handoffs WHERE loja_id = ? "
             "AND estado IN ('aguardando_humano', 'humano_assumiu')", (loja_id,))}
+        foto.vendedor_por_ultimo = {(str(l["lead_id"]), l["canal"]) for l in ler(
+            _SQL_VENDEDOR_POR_ULTIMO, (loja_id, loja_id))}
+        for l in ler(_SQL_VISITA + " ORDER BY data_marcada", (loja_id,)):       # a mais nova fica
+            foto.visitas[str(l["lead_id"])] = {"id": l["id"], "data": do_banco(l["data_marcada"])}
         for l in ler("SELECT lead_id, MAX(quando) AS quando FROM ("
                      " SELECT lead_id, COALESCE(encerrado_em, assumido_em) AS quando FROM handoffs"
                      " WHERE loja_id = ? AND assumido_em IS NOT NULL"
                      " AND COALESCE(encerrado_motivo, '') != 'parado'"
                      " UNION ALL"
-                     " SELECT lead_id, criado_em AS quando FROM agendamentos WHERE loja_id = ?)"
+                     " SELECT lead_id, criado_em AS quando FROM agendamentos WHERE loja_id = ?"
+                     " AND data_marcada IS NULL)"
                      " GROUP BY lead_id", (loja_id, loja_id)):
             if l["quando"]:
                 foto.marco_carencia[str(l["lead_id"])] = do_banco(l["quando"])
@@ -528,6 +575,12 @@ class _FonteFoto:
 
     def com_vendedor(self) -> bool:
         return self.lead_id in self.f.com_vendedor
+
+    def vendedor_por_ultimo(self) -> bool:
+        return self.chave in self.f.vendedor_por_ultimo
+
+    def visita(self):
+        return self.f.visitas.get(self.lead_id)
 
     def marco_carencia(self):
         return self.f.marco_carencia.get(self.lead_id)
@@ -596,10 +649,26 @@ def _decidir(loja, loja_id: int, lead_id: str, canal: str, agora: datetime, font
         return nao("limite_30d", abre(recentes[len(recentes) - freio] + JANELA_DO_FREIO), toque)
     if fonte.bloqueado(toque):
         return nao("bloqueado_pela_loja", toque=toque)
-    if fonte.com_vendedor():
+    # M7 V3: com chamado aberto, a régua só vale se o VENDEDOR falou por último (e aí, sem carência:
+    # a carência conta depois que o chamado fecha).
+    vendedor_por_ultimo = fonte.com_vendedor() and fonte.vendedor_por_ultimo()
+    if fonte.com_vendedor() and not vendedor_por_ultimo:
         return nao("com_vendedor", toque=toque)
+    visita = fonte.visita()                    # M7 V3: visita com data e sem o "quer remarcar?" ainda
+    if visita is not None:
+        remarcar = _inicio_do_dia_utc(loja, hora_local(loja, visita["data"]).date() + timedelta(days=1)) \
+            + timedelta(hours=HORA_REMARCAR)
+        if agora < remarcar:
+            return nao("visita_marcada", remarcar, toque)
+        if agora <= remarcar + ATRASO_MAXIMO:
+            if fonte.enviados_no_mes() >= int(limite):
+                return nao("limite_mensal", abre(_inicio_do_proximo_mes(loja, agora)), toque)
+            if not na_faixa_do_primeiro_toque(loja, agora):
+                return nao("fora_do_horario", abre(agora), toque)
+            return Decisao(loja_id, lead_id, canal, True, "visita_remarcar", toque, agora,
+                           fonte.janela_aberta(), ciclo, visita["id"])
     dias = _dias_de_carencia(loja)
-    marco = fonte.marco_carencia() if dias > 0 else None
+    marco = fonte.marco_carencia() if dias > 0 and not vendedor_por_ultimo else None
     fim_carencia = None
     if marco is not None:
         fim_carencia = marco + timedelta(days=dias)

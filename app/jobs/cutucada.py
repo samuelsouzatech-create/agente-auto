@@ -94,7 +94,8 @@ class DecisaoCutucada:
     pode: bool
     motivo: str
     silencio_de: datetime | None = None      # a última fala do cliente (marca o silêncio)
-    ultima_leo: str = ""                     # o texto da última fala do Léo
+    ultima_leo: str = ""                     # o texto da última fala do Léo (ou do vendedor, M7 V3)
+    vendedor: str = ""                       # M7 V3: o vendedor falou por último (nome); "" = foi o Léo
 
     @property
     def rotulo(self) -> str:
@@ -146,16 +147,18 @@ def avaliar_cutucada(loja: Loja, lead_id: str, canal: str, agora: datetime) -> D
         ultima = ultimas[0]
         if ultima["direcao"] == "cliente":
             return nao("cliente_falou_por_ultimo", silencio)
-        if ultima["direcao"] != "leo":
+        # M7 V3: o vendedor falou por último e o cliente não respondeu: a régua vale (chamado aberto ou não).
+        do_vendedor = ultima["direcao"] == "vendedor"
+        if ultima["direcao"] not in ("leo", "vendedor"):
             return nao("vendedor_na_conversa", silencio)
-        if (ultima["autor"] or "") in AUTORES_AUTOMATICOS:
+        if not do_vendedor and (ultima["autor"] or "") in AUTORES_AUTOMATICOS:
             return nao("ja_cutucou" if ultima["autor"] == AUTOR else "nao_e_conversa", silencio)
         if _ler(conexao, "SELECT 1 FROM remarketing_cutucadas WHERE loja_id = ? AND lead_id = ? AND canal = ? "
                          "AND silencio_de = ?", (loja_id, lead_id, canal, para_banco(silencio))):
             return nao("ja_cutucou", silencio)
-        if _ler(conexao, "SELECT 1 FROM handoffs WHERE loja_id = ? AND lead_id = ? "
+        if not do_vendedor and _ler(conexao, "SELECT 1 FROM handoffs WHERE loja_id = ? AND lead_id = ? "
                          "AND estado IN ('aguardando_humano', 'humano_assumiu') LIMIT 1", (loja_id, lead_id)) \
-                or _ler(conexao, "SELECT 1 FROM mensagens WHERE loja_id = ? AND lead_id = ? AND canal = ? "
+                or not do_vendedor and _ler(conexao, "SELECT 1 FROM mensagens WHERE loja_id = ? AND lead_id = ? AND canal = ? "
                                  "AND direcao = 'vendedor' AND criado_em > ? LIMIT 1",
                         (loja_id, lead_id, canal, para_banco(silencio))):
             return nao("vendedor_na_conversa", silencio)
@@ -187,7 +190,8 @@ def avaliar_cutucada(loja: Loja, lead_id: str, canal: str, agora: datetime) -> D
         return nao("ja_comprou", silencio)
     if bloqueio:
         return nao("bloqueado_pela_loja", silencio)
-    return DecisaoCutucada(loja_id, lead_id, canal, True, "elegivel", silencio, str(ultima["conteudo"] or ""))
+    return DecisaoCutucada(loja_id, lead_id, canal, True, "elegivel", silencio, str(ultima["conteudo"] or ""),
+                           (ultima["autor"] or "Vendedor") if do_vendedor else "")
 
 
 def candidatos(loja: Loja, agora: datetime) -> list[tuple[str, str]]:
@@ -203,7 +207,7 @@ def candidatos(loja: Loja, agora: datetime) -> list[tuple[str, str]]:
     try:
         linhas = _ler(conexao,
                       f"SELECT m.lead_id, m.canal FROM mensagens m "
-                      f"WHERE m.loja_id = ? AND m.direcao = 'leo' AND m.canal IN ({marcas}) "
+                      f"WHERE m.loja_id = ? AND m.direcao IN ('leo', 'vendedor') AND m.canal IN ({marcas}) "
                       f"AND m.criado_em >= ? AND m.criado_em <= ? "
                       f"AND NOT EXISTS (SELECT 1 FROM mensagens d WHERE d.loja_id = m.loja_id AND d.lead_id = m.lead_id "
                       f"  AND d.canal = m.canal AND d.criado_em > m.criado_em) "
@@ -229,7 +233,7 @@ def _prompt_cutucada(loja: Loja, dados: dict, historico: list[dict]) -> str:
     return f"""Você é {agente}, da equipe de vendas da {loja.nome}.
 Seu tom: {loja.get('tom') or 'simples, cordial e direto'}.
 
-Você está no meio de uma conversa com este cliente. A sua última mensagem foi há poucos minutos e ele
+Você está no meio de uma conversa com este cliente. {_quem_falou_por_ultimo(dados)} e ele
 ainda não respondeu. Escreva UMA frase curta para continuar a conversa: uma pergunta ou uma ajuda
 concreta sobre o assunto da conversa abaixo (ex.: tirar uma dúvida, mandar fotos que ele pediu, marcar
 uma visita).
@@ -250,6 +254,16 @@ Carro de interesse: {_linha_do_carro(dados)}
 
 Conversa (mais antiga primeiro):
 {conversa}"""
+
+
+def _quem_falou_por_ultimo(dados: dict) -> str:
+    """M7 V3: a última fala pode ser do vendedor; o Léo pode citá-la, sem repetir valor que não está na ficha."""
+    vendedor = dados.get("vendedor_por_ultimo")
+    if not vendedor:
+        return "A sua última mensagem foi há poucos minutos"
+    return (f"A última mensagem foi de {vendedor}, da equipe da loja, há poucos minutos. Você pode citar o "
+            f"que {vendedor} disse (ex.: \"a proposta que {vendedor} te passou\"), mas NUNCA repita valor, "
+            f"desconto ou condição que ele deu; não negocie")
 
 
 def _ofertas(loja) -> str:
@@ -320,13 +334,16 @@ def processar(loja: Loja, d: DecisaoCutucada, agora: datetime, *, real: bool, re
     from app.filtro_remarketing import precos_da_conversa, precos_do_estoque
     from app.jobs.remarketing import CANAIS_COBRADOS, _dados_do_lead, _historico
     dados = _dados_do_lead(loja.id, d.lead_id)
+    dados["vendedor_por_ultimo"] = d.vendedor                 # M7 V3
     historico = _historico(loja.id, d.lead_id, d.canal)
     try:
         bruto, uso = redator(loja, d.lead_id, d.canal, dados, historico)
     except Exception as erro:
         print(f"[Cutucada][loja {loja.id}] IA falhou ({type(erro).__name__}); usando texto reserva.")
         bruto, uso = "", Uso()
-    permitidos = precos_da_conversa(historico) | precos_do_estoque(loja.id, dados)
+    # M7 V3: valor que só o vendedor disse não pode ser repetido pelo Léo (só os da ficha e do cliente).
+    permitidos = (precos_da_conversa([m for m in historico if m.get("direcao") != "vendedor"])
+                  | precos_do_estoque(loja.id, dados))
     texto, origem = limpar_cutucada(bruto, permitidos, d.ultima_leo, loja), "ia"
     if not texto:
         texto, origem = texto_reserva_cutucada(dados), "reserva"

@@ -386,8 +386,11 @@ async def executar_turno(loja_id: int, canal: str, lead_id: str, texto: str, *,
 
 
 def _turno(loja_id: int, canal: str, lead_id: str, texto: str, *,
-           grafo=None, tipo: str = "texto", foto_carro: bool = False) -> ResultadoTurno:
-    """O turno de verdade (síncrono). Chame executar_turno, nunca este direto do laço."""
+           grafo=None, tipo: str = "texto", foto_carro: bool = False,
+           vendedor_sumido: bool = False, ja_gravada: bool = False) -> ResultadoTurno:
+    """O turno de verdade (síncrono). Chame executar_turno, nunca este direto do laço.
+    M7 V3: vendedor_sumido = o Léo responde SÓ o básico numa conversa que está com um vendedor
+    (app/vendedor_sumido.py); ja_gravada = a fala do cliente já está no banco (o relógio chamou)."""
     inicio = time.perf_counter()
     # P7: antes de tudo (antes de gravar e de chamar a IA).
     if porta_fechada(loja_id, canal, lead_id):
@@ -404,17 +407,27 @@ def _turno(loja_id: int, canal: str, lead_id: str, texto: str, *,
 
     configuracao = {"configurable": {"thread_id": thread_id(loja_id, canal, lead_id)}}
     perdidas = _o_que_aconteceu_fora(loja_id, lead_id)
+    if ja_gravada:                  # M7 V3: as falas pendentes do cliente vêm no texto, não no contexto
+        while perdidas and perdidas[-1]["direcao"] == "cliente":
+            perdidas = perdidas[:-1]
     # Bloco 4B: lido ANTES de gravar a mensagem atual (para ela não entrar duas vezes).
     historico = historico_se_esqueceu(grafo, configuracao, loja_id, lead_id, canal)
-    salvar_mensagem(lead_id, "cliente", texto, canal=canal, tipo=tipo, loja_id=loja_id)
+    if not ja_gravada:
+        salvar_mensagem(lead_id, "cliente", texto, canal=canal, tipo=tipo, loja_id=loja_id)
 
-    # Rede de segurança: pedido claro de parada é gravado pelo CÓDIGO,
-    # antes de tudo (vale até com o vendedor no comando).
-    registrar_se_pediu_parada(loja_id, lead_id, texto, canal)
+        # Rede de segurança: pedido claro de parada é gravado pelo CÓDIGO,
+        # antes de tudo (vale até com o vendedor no comando).
+        registrar_se_pediu_parada(loja_id, lead_id, texto, canal)
 
-    if estado_do_handoff(lead_id, loja_id) == "humano_assumiu":
-        print(f"{rotulo} Lead {id_no_console(lead_id, canal)} está com um vendedor humano. Léo em silêncio.")
-        return ResultadoTurno(silenciado=True)
+    if estado_do_handoff(lead_id, loja_id) == "humano_assumiu" and not vendedor_sumido:
+        from app import vendedor_sumido as sumido
+        if sumido.leo_responde_na_hora(loja_id):
+            # M7 V3: fora do horário da equipe, o Léo responde o básico na hora (o chamado fica com o vendedor).
+            print(f"{rotulo} Vendedor na conversa, fora do horário da equipe: Léo responde o básico.")
+            vendedor_sumido = True
+        else:
+            print(f"{rotulo} Lead {id_no_console(lead_id, canal)} está com um vendedor humano. Léo em silêncio.")
+            return ResultadoTurno(silenciado=True)
 
     # L5b: número fora da equipe dizendo ser dono/gestor/da loja: resposta fixa, sem IA.
     # L5c: depois que disparou, toda fala do lead (24 h, ou até o vendedor assumir) também.
@@ -444,6 +457,7 @@ def _turno(loja_id: int, canal: str, lead_id: str, texto: str, *,
                 "canal": canal,
                 "equipe": {},
                 "sombra": False,
+                "vendedor_sumido": vendedor_sumido,                 # M7 V3: só o básico
             },
             {"configurable": {"thread_id": thread_id(loja_id, canal, lead_id)}},
             rotulo,
@@ -464,7 +478,14 @@ def _turno(loja_id: int, canal: str, lead_id: str, texto: str, *,
 
     # Ponto 9: o vendedor pode ter assumido enquanto a IA pensava. A IA já foi
     # paga (o custo é registrado), mas nada é enviado nem gravado como fala do Léo.
-    if estado_do_handoff(lead_id, loja_id) == "humano_assumiu":
+    if vendedor_sumido:             # M7 V3: o vendedor escreveu enquanto a IA pensava: o Léo volta ao silêncio
+        from app import vendedor_sumido as sumido
+        descartar = sumido.vendedor_escreveu_depois_do_cliente(loja_id, lead_id)
+        if not descartar:
+            resposta = sumido.com_a_frase_de_passar(resposta)
+    else:
+        descartar = estado_do_handoff(lead_id, loja_id) == "humano_assumiu"
+    if descartar:
         print(f"{rotulo} Vendedor assumiu durante a resposta. Resposta descartada: {texto_no_console(resposta, canal)}")
         registro = registrar_uso(loja_id, lead_id, canal, uso_das_mensagens(do_turno),
                                  ferramentas=ferramentas, latencia_ms=_ms_desde(inicio))
@@ -497,6 +518,9 @@ def _turno(loja_id: int, canal: str, lead_id: str, texto: str, *,
     )
     if registro:
         print(f"{rotulo} Custo do turno: {_texto_custo(registro)}")
+    if vendedor_sumido:             # M7 V3: re-avisa quem está cuidando (uma vez por fala pendente)
+        from app import vendedor_sumido as sumido
+        sumido.reavisar_o_vendedor(loja_id, lead_id)
     print()
     return ResultadoTurno(texto=resposta, midias=midias, handoff_aberto=handoff,
                           custo=_custo(registro), execucao_id=_id(registro))

@@ -67,6 +67,8 @@ CHAVES_DO_OPERADOR = frozenset({
     "remarketing.max_toques_30d",                 # RG3c: freio de retomadas por cliente em 30 dias
     "remarketing.intervalos_h",                   # M7 (V1): 2º em 48 h e 3º em 120 h, só o operador
     "handoff.fechar_parado_h",                    # M7 (V1): chamado parado fecha sozinho (padrão 48 h)
+    # M7 (V3): vendedor sumido (cliente falou por último e nenhum humano respondeu), só o operador
+    "handoff.assumido_reaviso_min", "handoff.assumido_gestor_min", "handoff.assumido_leo_volta_min",
     "instagram.limite_private_replies_h",
     "modo_sombra",                                   # L9: só o operador liga/desliga
 })
@@ -95,7 +97,9 @@ PADROES: dict = {
         "estoque": True,                          # C2a (D2): nenhuma loja perde a aba
     },
     "handoff": {"reaviso_min": 5, "gestor_min": 10,
-                "fechar_parado_h": 48},           # M7 (V1): sem mensagem de ninguém há 48 h: fecha sozinho
+                "fechar_parado_h": 48,            # M7 (V1): sem mensagem de ninguém há 48 h: fecha sozinho
+                # M7 (V3): cliente sem resposta de humano: re-aviso 10, gestor 20, o Léo volta em 30 min
+                "assumido_reaviso_min": 10, "assumido_gestor_min": 20, "assumido_leo_volta_min": 30},
     "remarketing": {
         "cutucada_min": 5,                        # RG3b: cutucada 5 min depois da última fala do Léo
         "primeiro_toque_h": 2,                    # RG3b: 2 h depois da cutucada (era 20 no RG3, 48 antes)
@@ -316,6 +320,9 @@ EDITAVEIS: dict[str, Callable] = {
     "handoff.reaviso_min": _int(1, 120),
     "handoff.gestor_min": _int(1, 240),
     "handoff.fechar_parado_h": _int(1, 720),                       # M7 (V1)
+    "handoff.assumido_reaviso_min": _int(1, 240),                  # M7 (V3)
+    "handoff.assumido_gestor_min": _int(1, 480),                   # M7 (V3)
+    "handoff.assumido_leo_volta_min": _int(1, 720),                # M7 (V3)
     "remarketing.cutucada_min": _int(1, 60),                       # RG3b
     "remarketing.primeiro_toque_h": _int(1, 72),                   # RG3b: era _int(20, 720)
     "remarketing.faixa_inicio": _int(0, 23),                       # RG3b

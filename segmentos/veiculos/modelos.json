@@ -128,6 +128,18 @@
       "categoria": "marketing",
       "objetivo": "Reativação: cliente que comprou há bastante tempo.",
       "texto": "Oi, {nome}! Aqui é o {agente}, da {loja}. Faz um tempo desde a compra do {carro}. Como ele está? Se pensar em trocar, é só me chamar."
+    },
+    {
+      "nome": "visita_remarcar",
+      "categoria": "utilidade",
+      "objetivo": "Dia seguinte à visita marcada, sem venda: conseguiu vir? quer remarcar? (M7 V3)",
+      "texto": "Oi, {nome}! Aqui é o {agente}, da {loja}. Conseguiu vir na sua visita? Se não deu, quer remarcar?"
+    },
+    {
+      "nome": "visita_remarcar_sem_nome",
+      "categoria": "utilidade",
+      "objetivo": "Dia seguinte à visita marcada, sem venda. Versão sem o nome do cliente (M7 V3).",
+      "texto": "Oi! Aqui é o {agente}, da {loja}. Conseguiu vir na sua visita? Se não deu, quer remarcar?"
     }
   ]
 }

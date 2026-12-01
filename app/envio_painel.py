@@ -17,7 +17,7 @@ import asyncio
 import logging
 
 from app.credenciais import SemCredencial, credencial_whatsapp, token_telegram
-from app.handoff import estado_do_handoff, quem_assumiu
+from app.handoff import assumir_handoff, estado_do_handoff, quem_assumiu
 from app.mensagens import salvar_mensagem
 from app.permissoes import exigir_pode_agir
 
@@ -69,12 +69,21 @@ def enviar_pelo_painel(loja_id: int, canal: str, lead_id: str, texto: str, vende
             simulado = True                  # Q2: na demo, só grava (o simulador mostra)
         else:
             raise EnvioRecusado(SIMULADOR_RECUSADO)
-    if estado_do_handoff(lead_id, loja_id) != "humano_assumiu":
+    estado = estado_do_handoff(lead_id, loja_id)
+    # M7 V3: chamado esperando vendedor: a primeira resposta pelo painel assume a conversa sozinha, com o
+    # nome de quem respondeu ("em atendimento"). Ninguém precisa clicar em "Assumir".
+    em_atendimento = estado == "aguardando_humano"
+    if estado != "humano_assumiu" and not em_atendimento:
         raise EnvioRecusado("Assuma a conversa antes de responder. Assim o assistente fica "
                             "em silêncio e vocês não falam ao mesmo tempo.")
     dono = quem_assumiu(lead_id, loja_id)
     if dono and dono != vendedor:
         raise EnvioRecusado(f"Esta conversa está com {dono}.")
+    if em_atendimento:
+        assumir_handoff(lead_id, vendedor, loja_id)
+        dono = quem_assumiu(lead_id, loja_id)
+        if dono != vendedor:                       # outra pessoa assumiu no mesmo instante
+            raise EnvioRecusado(f"Esta conversa está com {dono or 'outra pessoa'}.")
     if simulado:
         salvar_mensagem(lead_id, "vendedor", texto, canal=canal, loja_id=loja_id, autor=vendedor)
         return

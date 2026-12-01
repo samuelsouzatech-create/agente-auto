@@ -319,5 +319,6 @@ def fechar_parados(agora: datetime | None = None) -> int:
 # ---------------------------------------------------------------- ciclo
 def rodar_ciclo(agora: datetime | None = None) -> dict:
     agora = agora or relogio.agora_utc()
+    from app.vendedor_sumido import cuidar_dos_sumidos           # M7 (V3): vendedor sumido
     return {"handoffs": verificar_handoffs(agora), "gastos": verificar_gastos(agora),
-            "parados": fechar_parados(agora)}
+            "parados": fechar_parados(agora), "sumidos": cuidar_dos_sumidos(agora)}

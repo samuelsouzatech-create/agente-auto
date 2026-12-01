@@ -301,6 +301,15 @@ def _camada_da_retomada(retomada, agora) -> str:
         "sem insistir."
     )
 
+# M7 V3: o cliente escreveu, um vendedor cuida da conversa e ainda não respondeu (30 min no horário da
+# equipe, ou na hora fora dele). O Léo responde só o básico e o chamado continua com o vendedor.
+TEXTO_VENDEDOR_SUMIDO = """CONVERSA COM UM VENDEDOR (ele ainda não respondeu esta mensagem)
+- Um vendedor da equipe está cuidando deste cliente. Responda SÓ o básico: carros do estoque, ficha, fotos, horário, endereço, agenda de visita, simulação de parcelas (sempre como estimativa) e dúvidas da base de conhecimento.
+- NÃO negocie: nada de proposta, desconto, condição, reserva nem valor de troca. Isso é do vendedor.
+- Nunca diga que o vendedor sumiu, demorou ou não respondeu. Diga com naturalidade que você passa o assunto para quem está cuidando do atendimento dele.
+- Termine com um próximo passo que não depende da equipe (visita, fotos, ficha)."""
+
+
 def _camada_do_nome(cliente) -> str:
     """M7 V2 (A8): o Léo sabe o nome? Já perguntou? (pergunta o primeiro nome UMA vez, cedo)."""
     if not cliente:
@@ -383,7 +392,7 @@ def base_do_ramo(base: str, loja) -> str:
 def montar_prompt(loja, ferramentas, agora, *, em_espera: bool = False,
                   primeiro_contato: bool = False, retomada: dict | None = None,
                   compras: list | None = None, recados: list | None = None,
-                  cliente: dict | None = None) -> str:
+                  cliente: dict | None = None, vendedor_sumido: bool = False) -> str:
     base = base_do_ramo(_ler_arquivo(str(PASTA_PROMPTS / "base.md")), loja)
     segmento = _ler_arquivo(str(pasta_do_segmento(segmento_da_loja(loja)) / "prompt.md"))
     data = (f"DATA E HORA ATUAL: {agora.strftime('%d/%m/%Y %H:%M')} "
@@ -394,6 +403,7 @@ def montar_prompt(loja, ferramentas, agora, *, em_espera: bool = False,
         segmento,
         _guia_ferramentas(loja, ferramentas),
         _camada_do_momento(loja, em_espera, primeiro_contato),
+        TEXTO_VENDEDOR_SUMIDO if vendedor_sumido else "",                 # M7 V3
         _camada_do_nome(cliente),
         _camada_do_cliente_da_casa(compras),
         _camada_da_retomada(retomada, agora),
