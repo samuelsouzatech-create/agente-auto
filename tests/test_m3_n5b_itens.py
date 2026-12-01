@@ -212,7 +212,7 @@ def test_entrega_so_com_carro_ou_cidade(fala, abre):
 @pytest.mark.parametrize("resposta", [
     "Temos o Civic 2019!\n\n- Automático\n- 48 mil km",
     "Legal! Me conta o ano e a quilometragem.",
-    "Parabéns pela compra, Carla! Fico à disposição.",
+    "Parabéns pela compra, Carla! Me conta se ficou alguma dúvida.",   # M7 V2: sem "Fico à disposição"
     "Boa pergunta! O Civic 2019 está disponível.",
 ])
 def test_loja_fechada_mantem_lista_e_frases_do_modelo(monkeypatch, resposta):

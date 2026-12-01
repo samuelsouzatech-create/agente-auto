@@ -135,12 +135,14 @@ def test_primeira_resposta_pelo_painel_assume_sozinha_com_o_nome(monkeypatch):
     assert f["estado"] == AGUARDANDO
     janela = {"aberta": True, "explicacao": ""}
     assert motivo_para_nao_responder(f, janela, "Carlos", demo=False) is None   # ninguém precisa clicar
-    envio_painel.enviar_pelo_painel(1, "telegram", LEAD, "Oi, aqui é o Carlos. Vamos ver o desconto.", "Carlos")
+    from app.ator import como
+    with como("Carlos", "cliente", "painel", 1):                         # a equipe da loja (papel "cliente" do ator)
+        envio_painel.enviar_pelo_painel(1, "telegram", LEAD, "Oi, aqui é o Carlos. Vamos ver o desconto.", "Carlos")
     assert estado_do_handoff(LEAD, 1) == "humano_assumiu" and quem_assumiu(LEAD, 1) == "Carlos"
     depois = fatos(1, LEAD)
     assert depois["assumido_por"] == "Carlos"                           # aparece no painel
     assert estado_do_handoff(LEAD, b) == "aguardando_humano"            # a loja B não mudou
-    with pytest.raises(envio_painel.EnvioRecusado):                     # outro vendedor não responde
+    with pytest.raises(envio_painel.EnvioRecusado), como("Ana", "cliente", "painel", 1):   # outro vendedor não
         envio_painel.enviar_pelo_painel(1, "telegram", LEAD, "oi", "Ana")
 
 
@@ -227,7 +229,7 @@ def test_vendedor_assumiu_e_sumiu_o_leo_volta_com_o_basico(relogio_em):
     r = sumido.cuidar_da_loja(loja, U(R(1, 10, 30)), responder=lambda *a: chamadas.append(a) or True)
     assert r["leo"] == 1 and chamadas == [(1, "telegram", LEAD, "tem fotos do Civic?")]
     relogio_em(R(1, 10, 30))
-    grafo = Grafo("Tenho sim, quer que eu mande?")
+    grafo = Grafo("Tenho sim. Quer que eu mande?")
     from app.core.turno import _turno as turno_sincrono
     res = turno_sincrono(1, "telegram", LEAD, "tem fotos do Civic?", grafo=grafo, vendedor_sumido=True, ja_gravada=True)
     assert res.texto and sumido.FRASE_PASSAR in res.texto and res.texto.endswith("?")
@@ -350,11 +352,11 @@ def test_dia_seguinte_a_visita_conseguiu_vir_quer_remarcar_pelo_redator_uma_vez(
 
     def redator(loja, lead_id, canal, toque, dados, historico):
         vistos.append(rmk._prompt_redator(loja, toque, dados, historico))
-        return "Conseguiu vir ontem? Quer remarcar?", Uso(10, 5, 0)
+        return "Bom dia! Conseguiu vir? Quer remarcar?", Uso(10, 5, 0)     # RG3b: 1º toque da manhã
 
     env = Enviador()
     rmk.rodar_remarketing(U(R(6, 10)), envio_real=True, redator=redator, enviador=env, lojas=[1], pausa_s=0)
-    assert env.textos == ["Conseguiu vir ontem? Quer remarcar?"]
+    assert env.textos == ["Bom dia! Conseguiu vir? Quer remarcar?"]
     assert "Conseguiu vir? Quer remarcar?" in vistos[0] and "05/12" in vistos[0]
     assert _ler("SELECT remarcar_em FROM agendamentos WHERE loja_id = 1")[0]["remarcar_em"]
     env2 = Enviador()

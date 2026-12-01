@@ -370,3 +370,12 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
   = pedir o WhatsApp dizendo para que é. Sem "fico à disposição" se o cliente não se despediu. "Já já" sai da frase
   segura; a guarda de agenda abre o chamado; frases fixas com próximo passo; a IA tenta de novo 1 vez antes do erro.
   Sem migração (próxima livre continua 28).
+- 01/12/2026, M7 V3: **DECISÕES do Samuel e do analista.** O Léo decide pela CONVERSA, não pelo status do chamado:
+  a 1ª resposta do vendedor pelo painel assume sozinha (com o nome); cliente sem resposta de humano numa conversa com
+  vendedor -> lembrete ao vendedor em 10 min, gestor em 20 min e o Léo responde só o básico em 30 min (na hora fora do
+  horário da equipe), sem negociar e sem dizer que o vendedor sumiu; o chamado continua com o vendedor
+  (`handoff.assumido_*`, só do operador). Vendedor falou por último e o cliente sumiu -> régua normal (cutucada, toques)
+  mesmo com chamado aberto, citando a fala dele sem repetir valores. A equipe responde pelo painel (WhatsApp pessoal o
+  sistema não vê). Visita com data de verdade (**migração 28**): carência até o dia da visita; no dia seguinte, 10:00,
+  "Conseguiu vir? Quer remarcar?" (modelo `visita_remarcar`). Leitura do Claude a confirmar: chamado AGUARDANDO
+  continua com o Léo respondendo na hora (os 10/20/30 min valem com um vendedor na conversa). Próxima livre: 29.
