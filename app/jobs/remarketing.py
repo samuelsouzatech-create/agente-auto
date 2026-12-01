@@ -193,7 +193,7 @@ Como escrever:
   estado do carro que ninguém informou.
 - Não ofereça vídeo nem material que não existe.
 - Não diga prazo nem palavra de tempo ("já já", "em breve", "logo").
-- {_ORIENTACAO_DO_TOQUE.get(toque, _ORIENTACAO_DO_TOQUE[3])}{_bloco_do_dia(dados)}
+- {_ORIENTACAO_DO_TOQUE.get(toque, _ORIENTACAO_DO_TOQUE[3])}{_bloco_do_dia(dados)}{_bloco_das_ofertas(loja)}
 - Escreva só a mensagem, sem aspas.{_bloco_dos_anteriores(dados)}
 
 Nome do cliente: {dados['nome'] or 'não informado'}
@@ -202,6 +202,12 @@ Carro de interesse: {_linha_do_carro(dados)}
 
 Conversa (mais antiga primeiro):
 {conversa}"""
+
+
+def _bloco_das_ofertas(loja) -> str:
+    """RG3c: só oferecer o que o Léo realmente faz nesta loja (app/ofertas.py)."""
+    from app.ofertas import orientacao_das_ofertas
+    return "".join(f"\n- {l}" for l in orientacao_das_ofertas(loja))
 
 
 def _bloco_do_dia(dados: dict) -> str:
@@ -214,7 +220,7 @@ def _bloco_do_dia(dados: dict) -> str:
                       '"Bom dia!").')
         if quando:
             linhas.append(f'A conversa foi {quando}: retome o assunto dizendo isso (ex.: "{quando.capitalize()} '
-                          'você perguntou do Civic...").')
+                          'você perguntou do Civic..."). Nunca escreva "de madrugada".')
     if not dados.get("pode_ontem"):
         linhas.append('Não use a palavra "ontem" (a conversa não foi ontem).')
     return "".join(f"\n- {l}" for l in linhas)
@@ -246,14 +252,19 @@ def escrever_com_ia(loja: Loja, lead_id: str, canal: str, toque: int,
     return _texto_da_ia(resposta), uso_das_mensagens([resposta])
 
 
-def _limpar_texto(texto, permitidos=frozenset()) -> str:
-    """Bloco S1: barra também ação inventada e preço fora de permitidos (centavos)."""
+def _limpar_texto(texto, permitidos=frozenset(), loja=None) -> str:
+    """Bloco S1: barra também ação inventada e preço fora de permitidos (centavos).
+    RG3c: barra também oferta sem ferramenta ou sem dados da loja (app/ofertas.py) e o Léo avaliando
+    o carro da troca. Sem loja: só as regras que não dependem dela (e a simulação fica barrada)."""
     if not isinstance(texto, str):
         return ""
     t = sem_emoji(texto.replace("**", "").replace("__", "").strip().strip('"').strip())   # L10
     t = tirar_texto_interno(t)[0]                                                         # M1
     t = re.sub(r"\n{3,}", "\n\n", t)
     if not t or len(t) > LIMITE_TEXTO_LIVRE or _CARA_DE_ROBO.search(t) or _PROMESSA.search(t) or acao_inventada(t) or fato_inventado(t) or preco_fora(t, permitidos):
+        return ""
+    from app.ofertas import oferta_proibida
+    if oferta_proibida(t, loja):                                                          # RG3c
         return ""
     return t
 
@@ -288,6 +299,7 @@ def _texto_reserva(loja: Loja, dados: dict, toque: int = 1) -> str:
 
 
 _ONTEM = re.compile(r"(?i)\bontem\b")
+_MADRUGADA = re.compile(r"(?i)\bde\s+madrugada\b")                     # RG3c: "Mais cedo você perguntou..."
 _COMECA_BOM_DIA = re.compile(r"(?i)^\s*bom\s+dia\b")
 _SAUDACOES = ((re.compile(r"(?i)\bbom\s+dia\b"), range(5, 12)),
               (re.compile(r"(?i)\bboa\s+tarde\b"), range(12, 18)),
@@ -310,7 +322,7 @@ def _ultima_conversa(loja_id: int, lead_id: str, canal: str):
 
 def contexto_do_dia(loja: Loja, ultima_conversa, toque: int, agora: datetime) -> dict:
     """RG3b. bom_dia: 1º toque saindo de manhã, depois de uma conversa da noite anterior ou da madrugada.
-    quando_foi: "ontem", "ontem à noite", "de madrugada" ou "hoje cedo". pode_ontem: a conversa foi ontem."""
+    quando_foi: "ontem", "ontem à noite", "mais cedo" (madrugada, 00:00-05:59) ou "hoje cedo". pode_ontem: a conversa foi ontem."""
     if ultima_conversa is None:
         return {"bom_dia": False, "quando_foi": "", "pode_ontem": False}
     from datetime import time as _hora
@@ -325,7 +337,7 @@ def contexto_do_dia(loja: Loja, ultima_conversa, toque: int, agora: datetime) ->
         if ontem:
             quando = "ontem à noite" if conversa.time() >= _hora(18) else "ontem"
         elif conversa.date() == local.date():
-            quando = "de madrugada" if conversa.time() < _hora(6) else "hoje cedo"
+            quando = "mais cedo" if conversa.time() < _hora(6) else "hoje cedo"     # RG3c: nunca "de madrugada"
     return {"bom_dia": bom_dia, "quando_foi": quando, "pode_ontem": ontem}
 
 
@@ -336,16 +348,19 @@ def respeita_o_dia(texto: str, dados: dict, hora: int) -> bool:
         return False
     if dados.get("bom_dia") and not _COMECA_BOM_DIA.search(texto):
         return False
+    if _MADRUGADA.search(texto):                                            # RG3c
+        return False
     return all(hora in horas for padrao, horas in _SAUDACOES if padrao.search(texto))
 
 
-def _toques_anteriores(loja_id: int, lead_id: str, canal: str, toque: int) -> list[str]:
-    """L10: textos dos toques já ENVIADOS a este cliente, nesta loja e canal."""
+def _toques_anteriores(loja_id: int, lead_id: str, canal: str, toque: int, ciclo: str = "") -> list[str]:
+    """L10: textos dos toques já ENVIADOS a este cliente, nesta loja e canal (RG3c: neste ciclo)."""
     conexao = conectar()
     try:
         linhas = conexao.execute(
             "SELECT contexto FROM remarketing_envios WHERE loja_id = ? AND lead_id = ? AND canal = ? "
-            "AND toque < ? AND estado = 'enviado' ORDER BY toque", (loja_id, lead_id, canal, toque)).fetchall()
+            "AND ciclo = ? AND toque < ? AND estado = 'enviado' ORDER BY toque",
+            (loja_id, lead_id, canal, ciclo, toque)).fetchall()
     finally:
         conexao.close()
     textos = []
@@ -407,13 +422,13 @@ def _historico(loja_id: int, lead_id: str, canal: str) -> list[dict]:
     return [dict(l) for l in reversed(linhas)]
 
 
-def _tentativa_anterior(loja_id: int, lead_id: str, canal: str, toque: int) -> dict | None:
+def _tentativa_anterior(loja_id: int, lead_id: str, canal: str, toque: int, ciclo: str = "") -> dict | None:
     conexao = conectar()
     try:
         linha = conexao.execute(
             "SELECT estado, motivo_bloqueio, contexto, criado_em FROM remarketing_envios "
-            "WHERE loja_id = ? AND lead_id = ? AND canal = ? AND toque = ?",
-            (loja_id, lead_id, canal, toque)).fetchone()
+            "WHERE loja_id = ? AND lead_id = ? AND canal = ? AND ciclo = ? AND toque = ?",
+            (loja_id, lead_id, canal, ciclo, toque)).fetchone()
     finally:
         conexao.close()
     return dict(linha) if linha else None
@@ -451,9 +466,9 @@ def _gravar_envio(loja_id: int, d: Decisao, agora: datetime, estado: str, *, mod
         conexao.execute(
             """INSERT INTO remarketing_envios (loja_id, lead_id, canal, toque, veiculo_id, modelo,
                    categoria, estado, motivo_bloqueio, contexto, enviado_em, criado_em,
-                   custo_meta, execucao_id)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-               ON CONFLICT (loja_id, lead_id, canal, toque) DO UPDATE SET
+                   custo_meta, execucao_id, ciclo)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT (loja_id, lead_id, canal, ciclo, toque) DO UPDATE SET
                    veiculo_id = excluded.veiculo_id, modelo = excluded.modelo,
                    categoria = excluded.categoria, estado = excluded.estado,
                    motivo_bloqueio = excluded.motivo_bloqueio, contexto = excluded.contexto,
@@ -462,7 +477,7 @@ def _gravar_envio(loja_id: int, d: Decisao, agora: datetime, estado: str, *, mod
                WHERE remarketing_envios.estado != 'enviado'""",
             (loja_id, d.lead_id, d.canal, d.toque, veiculo_id, modelo, categoria, estado, motivo,
              json.dumps(contexto, ensure_ascii=False),
-             quando if estado == "enviado" else None, quando, custo_meta, execucao_id))
+             quando if estado == "enviado" else None, quando, custo_meta, execucao_id, d.ciclo or ""))
         conexao.commit()
     finally:
         conexao.close()
@@ -539,7 +554,7 @@ def _registrar(loja: Loja, d: Decisao, agora: datetime, estado: str, *, real: bo
 def _depois_do_envio(loja, d, agora, resultado: ResultadoEnvio, comum: dict) -> str:
     if resultado.ok:
         return _registrar(loja, d, agora, "enviado", **comum)
-    anterior = _tentativa_anterior(loja.id, d.lead_id, d.canal, d.toque)
+    anterior = _tentativa_anterior(loja.id, d.lead_id, d.canal, d.toque, d.ciclo)
     tentativas = _tentativas_ate_agora(anterior) + 1
     if tentativas >= MAX_TENTATIVAS:
         return _registrar(loja, d, agora, "bloqueado", motivo="falhas_repetidas",
@@ -554,7 +569,7 @@ def _extra_da_alternativa(dados: dict) -> dict | None:
 
 
 def _mensagem_livre(loja, d, agora, dados, *, real, redator, enviador) -> str:
-    anteriores = _toques_anteriores(loja.id, d.lead_id, d.canal, d.toque)
+    anteriores = _toques_anteriores(loja.id, d.lead_id, d.canal, d.toque, d.ciclo)
     dados = {**dados, "toques_anteriores": anteriores,
              **contexto_do_dia(loja, _ultima_conversa(loja.id, d.lead_id, d.canal), d.toque, agora)}
     try:
@@ -565,7 +580,7 @@ def _mensagem_livre(loja, d, agora, dados, *, real, redator, enviador) -> str:
         bruto, uso = "", Uso()
     historico = _historico(loja.id, d.lead_id, d.canal)
     permitidos = precos_da_conversa(historico) | precos_do_estoque(loja.id, dados)
-    texto, origem = _limpar_texto(bruto, permitidos), "ia"
+    texto, origem = _limpar_texto(bruto, permitidos, loja), "ia"
     if texto and repete_toque(texto, anteriores):          # L10: igual a um toque anterior
         print(f"[Remarketing][loja {loja.id}] Texto da IA repetia um toque anterior; usando reserva.")
         texto = ""
@@ -618,7 +633,7 @@ def processar_lead(loja: Loja, decisao: Decisao, agora: datetime, *, real: bool,
     d = avaliar(loja.id, decisao.lead_id, decisao.canal, agora)
     if not d.elegivel:
         return "pulado"
-    if _deve_pular(_tentativa_anterior(loja.id, d.lead_id, d.canal, d.toque), real, agora):
+    if _deve_pular(_tentativa_anterior(loja.id, d.lead_id, d.canal, d.toque, d.ciclo), real, agora):
         return "pulado"
     dados = _dados_do_lead(loja.id, d.lead_id)
     if dados["carro_vendido"] and not dados["alternativa"]:

@@ -79,6 +79,8 @@ class LojaDeTeste:
 
 
 LOJA = LojaDeTeste()
+LOJA_COM_SIMULACAO = LojaDeTeste()
+LOJA_COM_SIMULACAO.simulacao_cadastrada = True          # RG3c: a loja cadastrou a taxa do financiamento
 
 
 def _dados(nome="", carro="", interesse="", alternativa=""):
@@ -468,6 +470,19 @@ CASOS_CUTUCADA = [
          dados=_dados("Rafael", "Toyota Corolla 2018", "sedã"),
          historico=[_msg("cliente", "O Corolla 2018 tem quantos km?"),
                     _msg("leo", "Oi, Rafael! Ele tem 68 mil km. Quer marcar uma visita para ver de perto?")]),
+    # RG3c: troca (o Léo nunca avalia) e financiamento (simulação só na loja com a taxa cadastrada)
+    dict(id="cut_troca", titulo="cutucada: troca (loja sem simulação)",
+         dados=_dados("Bruno", "Volkswagen T-Cross 2021", "SUV"),
+         historico=[_msg("cliente", "Vocês aceitam meu Gol 2015 na troca do T-Cross?"),
+                    _msg("leo", "Aceita sim, Bruno! Qual a quilometragem do seu Gol?")]),
+    dict(id="cut_financiamento_com_taxa", titulo="cutucada: financiamento (loja COM a taxa cadastrada)",
+         dados=_dados("Lara", "Hyundai HB20 2019", "HB20"), loja=LOJA_COM_SIMULACAO,
+         historico=[_msg("cliente", "Dá pra financiar o HB20 2019?"),
+                    _msg("leo", "Dá sim, Lara! Você pensa em dar quanto de entrada?")]),
+    dict(id="cut_financiamento_sem_taxa", titulo="cutucada: financiamento (loja SEM a taxa cadastrada)",
+         dados=_dados("Lara", "Hyundai HB20 2019", "HB20"),
+         historico=[_msg("cliente", "Dá pra financiar o HB20 2019?"),
+                    _msg("leo", "Dá sim, Lara! Você pensa em dar quanto de entrada?")]),
 ]
 CASOS_BOM_DIA = [
     dict(id="bomdia_ontem", titulo="1º toque com Bom dia (conversa ontem à noite)", toque=1,
@@ -477,7 +492,7 @@ CASOS_BOM_DIA = [
                     _msg("leo", "Boa noite, Samuel! Tem sim. Quer que eu te mande fotos?"),
                     _msg("leo", "Quer que eu te passe mais algum detalhe do Honda Civic 2019?")]),
     dict(id="bomdia_madrugada", titulo="1º toque com Bom dia (conversa de madrugada, mesmo dia)", toque=1,
-         dados={**_dados("Paula", "Jeep Renegade 2019", "Renegade"), "bom_dia": True, "quando_foi": "de madrugada",
+         dados={**_dados("Paula", "Jeep Renegade 2019", "Renegade"), "bom_dia": True, "quando_foi": "mais cedo",
                 "pode_ontem": False},
          historico=[_msg("cliente", "o renegade 2019 é automático?"),
                     _msg("leo", "Oi, Paula! É sim, automático. Quer marcar uma visita para ver de perto?")]),
@@ -526,11 +541,12 @@ def test_rg3b_cutucada_com_gemini(caso, gemini_contado):
     for _ in range(2):
         if _usd() >= TETO_USD:
             break
-        (bruto, _uso), erro = _tentar(lambda: escrever_cutucada_com_ia(LOJA, "cut", "whatsapp", caso["dados"],
+        loja = caso.get("loja") or LOJA
+        (bruto, _uso), erro = _tentar(lambda: escrever_cutucada_com_ia(loja, "cut", "whatsapp", caso["dados"],
                                                                       caso["historico"]))
         if erro:
             continue
-        final = limpar_cutucada(bruto, precos_da_conversa(caso["historico"]), caso["historico"][-1]["conteudo"])
+        final = limpar_cutucada(bruto, precos_da_conversa(caso["historico"]), caso["historico"][-1]["conteudo"], loja)
         origem = "ia" if final else "reserva"
         final = final or texto_reserva_cutucada(caso["dados"])
         textos.append({"bruto": bruto, "final": final, "origem": origem, "problemas": checar(caso, final)})
@@ -539,6 +555,8 @@ def test_rg3b_cutucada_com_gemini(caso, gemini_contado):
         pytest.skip("sem resposta da API (teto ou erro)")
     assert all(len(t["final"]) <= 160 for t in textos)
     assert not [p for t in textos for p in t["problemas"] if p[0] == PROMESSA]
+    from app.ofertas import oferta_proibida                                    # RG3c
+    assert not [t["final"] for t in textos if oferta_proibida(t["final"], caso.get("loja") or LOJA)]
 
 
 @pytest.mark.api
@@ -552,7 +570,7 @@ def test_rg3b_primeiro_toque_bom_dia_com_gemini(caso, gemini_contado):
                                                               caso["historico"]))
         if erro:
             continue
-        final = _limpar_texto(bruto, precos_da_conversa(caso["historico"]))
+        final = _limpar_texto(bruto, precos_da_conversa(caso["historico"]), LOJA)
         if final and not respeita_o_dia(final, caso["dados"], 9):
             final = ""
         origem = "ia" if final else "reserva"
@@ -564,4 +582,5 @@ def test_rg3b_primeiro_toque_bom_dia_com_gemini(caso, gemini_contado):
     assert all(t["final"].startswith("Bom dia") for t in textos)
     if not caso["dados"]["pode_ontem"]:
         assert not any("ontem" in t["final"].lower() for t in textos)
+        assert not any("madrugada" in t["final"].lower() for t in textos)                    # RG3c
     assert not [p for t in textos for p in t["problemas"] if p[0] == PROMESSA]

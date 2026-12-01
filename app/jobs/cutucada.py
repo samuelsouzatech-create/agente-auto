@@ -242,7 +242,7 @@ Como escrever:
 - OFEREÇA, não diga que já fez: nada de "separei", "reservei", "já te mandei".
 - Não invente preço, condição, desconto nem novidade ("chegou", "acabou de chegar"). Só fale de carros
   que aparecem na conversa ou na linha "Carro de interesse".
-- Não diga prazo nem palavra de tempo ("já já", "em breve", "logo").
+- Não diga prazo nem palavra de tempo ("já já", "em breve", "logo").{_ofertas(loja)}
 - Escreva só a frase, sem aspas.
 
 Nome do cliente: {dados['nome'] or 'não informado'}
@@ -250,6 +250,11 @@ Carro de interesse: {_linha_do_carro(dados)}
 
 Conversa (mais antiga primeiro):
 {conversa}"""
+
+
+def _ofertas(loja) -> str:
+    from app.ofertas import orientacao_das_ofertas          # RG3c
+    return "".join(f"\n- {l}" for l in orientacao_das_ofertas(loja))
 
 
 def escrever_cutucada_com_ia(loja: Loja, lead_id: str, canal: str, dados: dict,
@@ -261,11 +266,11 @@ def escrever_cutucada_com_ia(loja: Loja, lead_id: str, canal: str, dados: dict,
     return _texto_da_ia(resposta), uso_das_mensagens([resposta])
 
 
-def limpar_cutucada(texto, permitidos=frozenset(), ultima_leo: str = "") -> str:
+def limpar_cutucada(texto, permitidos=frozenset(), ultima_leo: str = "", loja=None) -> str:
     """As MESMAS guardas do redator (preço, fato inventado, promessa, ação inventada, emoji, texto
     interno, cara de robô) + as da cutucada: curta, uma frase, sem cumprimento, sem cobrar resposta."""
     from app.jobs.remarketing import _limpar_texto
-    t = _limpar_texto(texto, permitidos)
+    t = _limpar_texto(texto, permitidos, loja)
     if not t or len(t) > LIMITE_CUTUCADA or "\n" in t:
         return ""
     if _COBRANCA.search(t) or _CUMPRIMENTO.search(t) or len(_FIM_DE_FRASE.findall(t)) > 0:
@@ -322,7 +327,7 @@ def processar(loja: Loja, d: DecisaoCutucada, agora: datetime, *, real: bool, re
         print(f"[Cutucada][loja {loja.id}] IA falhou ({type(erro).__name__}); usando texto reserva.")
         bruto, uso = "", Uso()
     permitidos = precos_da_conversa(historico) | precos_do_estoque(loja.id, dados)
-    texto, origem = limpar_cutucada(bruto, permitidos, d.ultima_leo), "ia"
+    texto, origem = limpar_cutucada(bruto, permitidos, d.ultima_leo, loja), "ia"
     if not texto:
         texto, origem = texto_reserva_cutucada(dados), "reserva"
     if not real:

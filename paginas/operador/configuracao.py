@@ -25,6 +25,7 @@ from paginas.operador.config_canais import mostrar_canais
 from paginas.operador.config_conhecimento import mostrar_conhecimento
 from paginas.operador.config_equipe import mostrar_equipe
 from paginas.operador.config_estoque import mostrar_estoque
+from paginas.operador.config_regua import mostrar_regua
 
 exigir_operador()
 loja = carregar_loja(loja_atual())
@@ -68,6 +69,8 @@ with conteudo:
         mostrar_assunto(loja, assunto, papel_atual(), usuario_atual())
         if assunto == "Identidade":
             _nome_da_loja(loja)
+        if assunto == "Plano e limites":
+            mostrar_regua(loja)                     # RG3c: ligar e desligar os passos do pós-venda
     elif assunto in ASSUNTOS_PROPRIOS:
         ASSUNTOS_PROPRIOS[assunto](loja)
     elif assunto == OUTROS_AJUSTES:

@@ -50,11 +50,18 @@ def _conversa(loja_id, lead=L, horas=49, canal="whatsapp"):
     _msg(loja_id, lead, "leo", horas, canal)
 
 
-def _toque(loja_id, lead, toque, horas, estado="enviado", canal="whatsapp"):
+def _toque(loja_id, lead, toque, horas, estado="enviado", canal="whatsapp", ciclo=None):
+    # RG3c: o toque entra no ciclo da última fala do cliente antes dele (como a migração 26 faz)
     quando = para_banco(AGORA - timedelta(hours=horas))
+    if ciclo is not None:
+        _sql("INSERT INTO remarketing_envios (loja_id, lead_id, canal, toque, estado, enviado_em, "
+             "criado_em, ciclo) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+             (loja_id, lead, canal, toque, estado, quando if estado == "enviado" else None, quando, ciclo))
+        return
     _sql("INSERT INTO remarketing_envios (loja_id, lead_id, canal, toque, estado, enviado_em, "
-         "criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)",
-         (loja_id, lead, canal, toque, estado, quando if estado == "enviado" else None, quando))
+         "criado_em, ciclo) VALUES (?, ?, ?, ?, ?, ?, ?, " + """(SELECT COALESCE(LEFT(MAX(m.criado_em), 19), '') FROM mensagens m WHERE m.loja_id = ? AND m.lead_id = ? AND m.canal = ? AND m.direcao = 'cliente' AND m.criado_em <= ?)""" + ")",
+         (loja_id, lead, canal, toque, estado, quando if estado == "enviado" else None, quando,
+          loja_id, lead, canal, quando))
 
 
 def _bloqueio(loja_id, lead, tipo, passo):
@@ -178,10 +185,11 @@ def _c_sem_conversa(lj):
     return lj, L, "whatsapp", AGORA
 
 
-def _c_respondeu(lj):
-    _msg(lj, L, "cliente", 100)
-    _toque(lj, L, 1, 60)
-    _msg(lj, L, "cliente", 50)
+def _c_limite_30d(lj):
+    # RG3c: "respondeu" não existe mais (quem responde reabre o ciclo); o freio é de 6 toques em 30 dias
+    _conversa(lj, horas=30)
+    for n in range(6):
+        _toque(lj, L, 1, 100 + n * 24, ciclo=f"antigo{n}")
     return lj, L, "whatsapp", AGORA
 
 
@@ -224,7 +232,7 @@ CENARIOS = {
     "com_vendedor": ("com_vendedor", _c_com_vendedor),
     "carencia": ("carencia", _c_carencia),
     "sem_conversa": ("sem_conversa", _c_sem_conversa),
-    "respondeu": ("respondeu", _c_respondeu),
+    "limite_30d": ("limite_30d", _c_limite_30d),
     "aguardando_intervalo": ("aguardando_intervalo", _c_aguardando_intervalo),
     "limite_mensal": ("limite_mensal", _c_limite_mensal),
     "fora_do_horario": ("fora_do_horario", _c_fora_do_horario),

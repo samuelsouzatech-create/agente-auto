@@ -335,3 +335,17 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
   nunca modelo), uma por silêncio, fora dos 3 toques e dos limites. 1º toque 2 h depois da cutucada (ou da última
   fala do Léo), só começando entre 09:00 e 20:00, todos os dias, sem depender do horário da loja; de manhã depois
   da conversa da noite, começa com "Bom dia". 2º e 3º toques sem mudança. Migração 25 (tabela da cutucada).
+- 01/12/2026, RG3c: **DECISÕES do analista sobre o RG3b.** (1) Cliente que volta a escrever, mesmo depois de toques
+  já enviados, reabre o ciclo inteiro (cutucada, 1º, 2º e 3º toques), contado do novo silêncio; o teto de 3 toques
+  passa a valer por ciclo (substitui o "respondeu = o remarketing para" e o teto de 3 para sempre por cliente).
+  Freio: no máximo 6 toques (sem as cutucadas) por cliente, por loja, em 30 dias corridos
+  (`remarketing.max_toques_30d`, só do operador, motivo `limite_30d`). "Sem interesse", "não me procure", "já
+  comprou", vendedor ou chamado aberto continuam excluindo. Migração 26 (coluna `ciclo`). (2) Cutucada com mais de
+  1 h de atraso não sai: decisão aceita. (3) Cutucada e toques só oferecem o que o Léo faz; simulação de parcelas só
+  na loja que CADASTROU a taxa (o padrão do produto não conta), sempre como estimativa; proibido oferecer valor de
+  avaliação, reserva e vídeo (guarda em `app/ofertas.py`). (4) Troca: o Léo nunca avalia ("para adiantar para a
+  equipe fazer a avaliação"). (5) Conversa de madrugada (00:00-05:59): "Mais cedo você perguntou...", nunca "De
+  madrugada". (6) Botão da régua na Configuração do operador (desligar um passo cancela os agendados dele).
+- 01/12/2026, Maratona 6 (Partes C e D, só leitura): `docs/raio_x_vendas.md` (regras que deixam o cliente esfriar,
+  TOP 10 com decisão x defeito) e `docs/raio_x_implantacao.md` (passos para implantar uma loja nova; 4 só por terminal).
+  Nenhuma decisão nova: as sugestões esperam o Samuel.
