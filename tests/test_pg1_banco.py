@@ -94,7 +94,9 @@ def test_base_tem_as_mesmas_tabelas_e_colunas_do_sqlite_v20():
     novas_21 = {"mensagens": ("id_externo",), "leads": ("origem", "origem_detalhe", "telefone", "telefone_em"),
                 "remarketing_envios": ("ciclo",),           # RG3c: migração 26 (ciclo do remarketing)
                 "handoffs": ("encerrado_motivo",),          # M7 (V1): migração 27 (chamado parado)
-                "agendamentos": ("data_marcada", "remarcar_em")}   # M7 (V3): migração 28 (visita com data)
+                "agendamentos": ("data_marcada", "remarcar_em"),   # M7 (V3): migração 28 (visita com data)
+                "codigos_telegram": ("codigo_hash", "chat_id"),    # M7 (IM): migração 29
+                "bots_ouvindo": ("canal_id", "ouvindo_em")}
     mig22 = {"cofre_credenciais"}      # SE2 (Maratona Segurança): só acrescenta a tabela do cofre
     mig25 = {"remarketing_cutucadas"}  # RG3b (Maratona 5): só acrescenta a tabela da cutucada
     assert set(banco.tabelas()) == set(ESQUEMA_V20) | memoria | mig21 | mig22 | mig25     # PG2: + memória das conversas

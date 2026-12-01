@@ -233,8 +233,7 @@ def _bloco_do_vendedor(historico: list[dict]) -> str:
     if m is None:
         return ""
     quem = (m.get("autor") or "").strip() or "o vendedor"
-    return (f'
-- A última fala foi de {quem}, da equipe da loja: "{str(m.get("conteudo") or "")[:300]}". Você '
+    return (f'\n- A última fala foi de {quem}, da equipe da loja: "{str(m.get("conteudo") or "")[:300]}". Você '
             f'pode citá-la (ex.: "a proposta que {quem} te passou"), mas NUNCA repita valor, desconto ou '
             "condição que ele deu, e não negocie.")
 

@@ -171,10 +171,13 @@ services:
       retries: 3
       start_period: 60s
 
+  # M7 IM: serviço ÚNICO de bots do Telegram: liga TODOS os bots dos canais Telegram ativos (token do cofre),
+  # confere a cada minuto (loja nova entra sozinha) e escuta o bot de avisos ("Descobrir meu número").
+  # Continua no perfil "telegram": sem o perfil, nenhum bot sobe (nada de canal real por engano).
   telegram:
     <<: *leo
     profiles: ["telegram"]
-    command: ["python", "-m", "app.api.telegram_bot"]
+    command: ["python", "-m", "app.servico_bots"]
     healthcheck:
       test: ["CMD", "python", "docker/saude.py", "redis"]
       interval: 30s

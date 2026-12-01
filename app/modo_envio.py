@@ -53,6 +53,25 @@ def real_para(loja: Loja, tipo: str, forcado: bool | None = None) -> bool:
     return chave_geral_ligada(tipo) and loja_em_real(loja, tipo)
 
 
+ROTULOS_TIPO = {"remarketing": "Retomadas", "pos_venda": "Pós-venda", "reativacao": "Reativação"}
+
+
+def chave_geral_na_tela() -> dict:
+    """M7 IM: a chave geral do servidor (fica no .env, de propósito) em palavras, para as telas de Envios e
+    Resumo: {"ligadas": [...], "desligadas": [...], "texto": "..."}. Não diz o nome de variável nenhuma."""
+    ligadas = [ROTULOS_TIPO[t] for t in TIPOS_ENVIO if chave_geral_ligada(t)]
+    desligadas = [ROTULOS_TIPO[t] for t in TIPOS_ENVIO if not chave_geral_ligada(t)]
+    if not desligadas:
+        texto = "Envio real liberado no servidor para retomadas, pós-venda e reativação."
+    elif not ligadas:
+        texto = ("Envio real DESLIGADO no servidor: nenhuma mensagem automática sai de verdade, em nenhuma "
+                 "loja, até quem cuida do servidor ligar.")
+    else:
+        texto = (f"Envio real no servidor: ligado para {', '.join(ligadas).lower()}; desligado para "
+                 f"{', '.join(desligadas).lower()}.")
+    return {"ligadas": ligadas, "desligadas": desligadas, "texto": texto}
+
+
 def situacao(loja: Loja, tipo: str) -> str:
     """'real', 'loja_em_teste' (as duas chaves ligadas, mas a loja ainda está
     em teste: P7), 'teste_loja' (servidor liberado, chave da loja desligada),

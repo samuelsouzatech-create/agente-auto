@@ -41,6 +41,9 @@ st.caption(f"{para_streamlit(loja.nome)} · retomadas, pós-venda e reativação
            "saiu e por quê.")
 definir_ator_da_sessao()          # quem age nesta execução (o nome vem do .env)
 mostrar_aviso()
+from app.modo_envio import chave_geral_na_tela          # M7 IM: a chave geral do servidor, à vista
+_chave = chave_geral_na_tela()
+(st.success if not _chave["desligadas"] else st.warning)(_chave["texto"])
 
 
 def _hora(dt):

@@ -68,19 +68,25 @@ ITENS = (
     Item("horario", "Horário e fuso", AUTOMATICO, OBRIGATORIO,
          "Fuso, horário e dias de atendimento confirmados em Configuração."),
     Item("equipe", "Equipe", AUTOMATICO, OBRIGATORIO,
-         "Ao menos uma pessoa ativa que recebe aviso (com Telegram), em Usuários."),
+         "Ao menos uma pessoa ativa que recebe aviso (com Telegram), em Configuração > Equipe "
+         "(botão \"Descobrir o número do Telegram\")."),                                   # M7 IM
     Item("estoque", "Estoque", AUTOMATICO, OBRIGATORIO,
          "Ao menos um carro disponível, em Estoque."),
     Item("canal", "Canal conectado", AUTOMATICO, OBRIGATORIO,
-         "Canal ativo e chave encontrada no servidor, em Lojas e canais."),
+         "Canal ativo e chave guardada no cofre (\"Colar o token\"), em Configuração > Canais."),
     Item("numeros_teste", "Números de teste", AUTOMATICO, OBRIGATORIO,
-         "Ao menos um número de teste ativo."),
+         "Ao menos um número de teste ativo, em Configuração > Canais."),
+    # M7 IM: limite mensal (sem ele as retomadas não rodam) e a taxa da simulação (sem ela o Léo não simula).
+    Item("limite_mensal", "Limite mensal de mensagens", AUTOMATICO, OBRIGATORIO,
+         "Limite mensal do contrato, em Configuração > Plano e limites. Sem ele as retomadas não saem."),
+    Item("taxa_financiamento", "Taxa do financiamento", AUTOMATICO, RECOMENDADO,
+         "Taxa mensal da loja, em Configuração > Financiamento. Sem ela o assistente não simula parcelas."),
     Item("teste_conversa", "Teste de conversa completo", MANUAL, OBRIGATORIO,
          "Marque depois de conversar do começo ao fim com um número de teste."),
     Item("plano_contrato", "Plano confirmado em contrato", MANUAL, OBRIGATORIO,
          "Marque quando o plano e os limites estiverem confirmados no contrato."),
     Item("conhecimento", "Conhecimento", AUTOMATICO, RECOMENDADO,
-         "Ao menos um documento em Conhecimento."),
+         "Ao menos um documento em Configuração > Conhecimento (e o botão de atualizar a consulta)."),
     Item("base_importada", "Base de clientes importada", MANUAL, OPCIONAL,
          "Marque se a loja importou a base de clientes."),
     Item("modelos_meta", "Modelos da Meta aprovados", MANUAL, OPCIONAL,
@@ -178,7 +184,33 @@ def _automaticos(loja) -> dict[str, tuple[bool, str]]:
         "numeros_teste": (numeros > 0, _plural(numeros, "número de teste ativo",
                                                "números de teste ativos") + "."),
         "conhecimento": (documentos > 0, _plural(documentos, "documento", "documentos") + "."),
+        "limite_mensal": (loja.get("remarketing.limite_mensal") is not None,
+                          f"{loja.get('remarketing.limite_mensal')} por mês."
+                          if loja.get("remarketing.limite_mensal") is not None else "Ainda não definido."),
+        "taxa_financiamento": _taxa(loja),
     }
+
+
+def _taxa(loja) -> tuple[bool, str]:
+    from app.lojas import tem_valor_proprio
+    if not tem_valor_proprio(loja.id, "financiamento.taxa_mensal"):
+        return False, "Sem a taxa da loja: o assistente não simula parcelas."
+    return True, f"{float(loja.get('financiamento.taxa_mensal')) * 100:.2f}% ao mês.".replace(".", ",", 1)
+
+
+# M7 IM: a ordem dos passos (o Resumo mostra). Fazer fora de ordem trava: o canal só fica verde com o
+# token no cofre, e o token só entra depois de ligar o canal; o número do chat vem do bot de avisos.
+ORDEM_DOS_PASSOS = (
+    "Criar a loja (botão Nova loja).",
+    "Configuração > Identidade, Atendimento (horário da equipe) e Financiamento (taxa).",
+    "Configuração > Equipe: cadastrar as pessoas, \"Descobrir o número do Telegram\" e o link de senha.",
+    "Estoque e fotos; Conhecimento (e atualizar a consulta).",
+    "Configuração > Canais: ligar o canal e \"Colar o token\" (o bot liga sozinho em até 1 minuto).",
+    "Configuração > Canais: números de teste (\"Descobrir o número do Telegram\").",
+    "Configuração > Plano e limites: módulos e limite mensal.",
+    "Teste de conversa completo e plano confirmado em contrato (marcar aqui).",
+    "Colocar no ar. O envio real das mensagens automáticas depende também da chave geral do servidor.",
+)
 
 
 def _marcados(loja_id: int) -> dict[str, dict]:
