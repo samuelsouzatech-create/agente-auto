@@ -282,3 +282,64 @@ Casos novos da V1 (carro vendido sem parecido). Textos reais:
    mensagem na conversa; para o sistema, o cliente ficou sem resposta). Telegram: o bot só vê o que chega ao bot.
    Instagram: a resposta pelo app da Meta chega como "eco" e o sistema grava como fala do vendedor e assume a
    conversa (`vendedor_respondeu_pelo_app`, IG3) — é o único canal em que a resposta por fora aparece.
+
+### Leitura do pedido (anotada antes de mexer)
+- "Vale para chamado aguardando, em atendimento OU assumido": li assim — com chamado **aguardando** (ninguém da
+  equipe pegou ainda), o Léo **continua respondendo na hora**, como hoje (modo espera, que já é o "básico"), e os
+  avisos de 5/10 min do chamado aguardando continuam; os 10/20/30 min novos valem para **em atendimento e assumido**
+  (um humano está na conversa e o Léo fica quieto esperando por ele). Fazer o cliente do chamado aguardando esperar
+  30 min pelo Léo esfriaria a venda, o contrário do pedido. **Pergunta para decidir** no fim, se a leitura não for
+  essa.
+- "Em atendimento" e "assumido" se comportam igual em tudo o que o pedido descreve; por isso o "em atendimento" é o
+  mesmo estado `humano_assumiu`, criado sozinho pela primeira resposta pelo painel, com o nome de quem respondeu
+  (o painel já mostra "Com <nome>" / "Você está atendendo"). Sem estado novo no banco e sem mudar o contrato da API.
+
+### 1a. A primeira resposta pelo painel assume sozinha
+- `app/envio_painel.enviar_pelo_painel`: com o chamado **aguardando**, a resposta pelo painel **assume** a conversa
+  (`assumir_handoff`, com o nome) e sai. Sem chamado nenhum, continua pedindo "Assuma a conversa" (como antes).
+  `app/api_painel/conversa.motivo_para_nao_responder`: o botão Responder fica ligado no chamado aguardando.
+
+### 1b. Cliente sem resposta de humano (`app/vendedor_sumido.py`, novo)
+- Conversa com vendedor (`humano_assumiu`) e a ÚLTIMA mensagem é do cliente: no horário da equipe, o relógio
+  (`alertas.rodar_ciclo` -> `cuidar_dos_sumidos`) manda **lembrete ao vendedor que está cuidando em 10 min**, **aviso
+  ao gestor em 20 min** e, **em 30 min, o Léo responde o básico** (minutos contados só dentro do horário da equipe,
+  da primeira fala do cliente sem resposta). Fora do horário da equipe, o Léo responde o básico **na hora** (no
+  próprio turno; e o relógio cobre a fala que chegou no fim do expediente).
+- O "básico": o turno normal com `vendedor_sumido=True` — camada nova no prompt (`TEXTO_VENDEDOR_SUMIDO`: só
+  estoque, ficha, fotos, horário, endereço, agenda, simulação como estimativa, base; NÃO negociar, nada de proposta,
+  desconto, condição, reserva ou valor de troca; nunca dizer que o vendedor sumiu; dizer que passa para quem está
+  cuidando; próximo passo) e **sem `acionar_handoff`** (o chamado continua com o vendedor). O código garante a frase
+  "Vou passar isso para quem está cuidando do seu atendimento." (antes da pergunta final) e re-avisa o vendedor
+  ("o assistente respondeu o básico... A conversa continua com você"), uma vez por fala pendente.
+- O vendedor escreveu enquanto a IA pensava: a resposta é descartada (o Léo volta ao silêncio). Quando o vendedor
+  escreve, a última mensagem deixa de ser do cliente e nada mais acontece.
+- Chaves novas, só do operador (Configuração > Plano e limites): `handoff.assumido_reaviso_min` (10),
+  `handoff.assumido_gestor_min` (20), `handoff.assumido_leo_volta_min` (30).
+- Limite: a resposta do Léo que sai pelo relógio (30 min) vai só como TEXTO (foto pedida nessa hora fica para a
+  próxima fala do cliente); a do turno (fora do horário) manda foto normalmente.
+
+### 1c. Vendedor fala por último e o cliente some
+- Cutucada (`app/jobs/cutucada.py`): vale também quando a última fala é do VENDEDOR, mesmo com chamado aberto
+  (5 min depois da fala dele, as mesmas regras de bom senso). O redator recebe quem falou e pode citar ("a proposta
+  que o João te passou"), mas valor que só o vendedor disse **não** é permitido na frase (os preços permitidos saem da
+  conversa SEM as falas do vendedor; a guarda troca pelo texto reserva).
+- Toques (`app/elegibilidade.py`, as duas fontes): com chamado aberto, a régua vale se a última fala que conta (as
+  automáticas do Léo não contam) é do VENDEDOR; nesse caso **sem carência** (ela conta depois que o chamado fecha).
+  1º toque 2 h depois (faixa 09:00–20:00), 2º e 3º como sempre. O redator dos toques recebe a última fala do vendedor
+  (`_bloco_do_vendedor`) com a mesma proibição de repetir valor.
+- O vendedor escreve de novo: o silêncio recomeça da fala nova (a régua daquele silêncio fica para trás); se o
+  cliente escreve, volta o 1b.
+- Registrado no `docs/raio_x_implantacao.md` como regra de implantação: a equipe responde pelo painel; resposta pelo
+  WhatsApp pessoal o sistema não vê.
+
+### 2. Visita com data (R8, 3c) — migração 28
+- `migracoes/028_visita_com_data.sql`: `agendamentos.data_marcada` (a data e a hora de verdade, UTC) e
+  `agendamentos.remarcar_em` (quando saiu o "quer remarcar?"). Só acrescenta; os agendamentos antigos ficam sem a
+  data e seguem a carência antiga.
+- `tools/agendar_visita.py` grava a data de verdade além do texto (e zera o `remarcar_em` quando remarca).
+- `app/elegibilidade.py`: visita com data **segura a régua até o dia da visita** (motivo `visita_marcada`; a visita
+  com data não entra mais na carência de 7 dias). No **dia seguinte, às 10:00** (`HORA_REMARCAR`, dentro da faixa
+  09–20), sem venda, sai **um** toque próprio (`visita_remarcar`): pelo redator na janela ("Conseguiu vir? Quer
+  remarcar?", sem outro assunto), ou pelo modelo novo **`visita_remarcar`** / **`visita_remarcar_sem_nome`** fora dela
+  (categoria utilidade, a aprovar na Meta). Uma vez por visita (`remarcar_em`). Depois, a régua normal.
+- Visita marcada para daqui a 10 dias: nenhuma retomada antes dela.

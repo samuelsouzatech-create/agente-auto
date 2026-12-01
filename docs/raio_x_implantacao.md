@@ -97,3 +97,16 @@ Observações por passo:
   bot da loja (grande)** e o **token no cofre (médio)**.
 - O resto (identidade, horário, equipe, links de senha, estoque, fotos, conhecimento, canal, módulos, régua,
   checklist e colocar no ar) já é tela.
+
+---
+
+## Atualização da Maratona 7, parte V3 (01/12/2026)
+
+### Regra de implantação (M7, V3): a equipe responde PELO PAINEL
+- O vendedor responde o cliente pelo painel da loja (Atender > conversa). A **primeira resposta pelo painel assume
+  a conversa sozinha**, com o nome de quem respondeu (ninguém precisa clicar em "Assumir").
+- **Resposta pelo WhatsApp pessoal (ou pelo celular da loja fora do sistema) o sistema NÃO VÊ**: para o Léo, o
+  cliente continua sem resposta. Aí valem os avisos do "vendedor sumido" (lembrete ao vendedor em 10 min e ao gestor
+  em 20 min, no horário da equipe) e, em 30 min (ou na hora, fora do horário da equipe), o Léo responde o básico ao
+  cliente. Isso precisa ser dito à equipe no treinamento. (No Instagram, a resposta pelo app da Meta aparece.)
+
