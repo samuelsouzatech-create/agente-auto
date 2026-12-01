@@ -105,7 +105,7 @@ def test_descobrir_o_numero_da_pessoa_da_equipe():
     assert ct.link_do_bot("@AvisosLeoBot", codigo) == f"https://t.me/AvisosLeoBot?start={codigo}"
     assert codigo not in str(_ler("SELECT * FROM codigos_telegram"))     # no banco, só o hash
     assert ct.situacao_do_codigo(1, codigo) == "esperando"
-    with como_sistema("Serviço de bots", "bots"):
+    with como_sistema("Serviço de bots", "webhook"):
         assert ct.usar_codigo(f"/start {codigo}", 5550001) == ct.RESPOSTA_OK_USUARIO
         assert ct.usar_codigo(f"/start {codigo}", 5550002) == ct.RESPOSTA_INVALIDO   # uma vez só
     assert _ler("SELECT contato_telegram FROM usuarios WHERE id = ?", (carlos,))[0]["contato_telegram"] == "5550001"
@@ -118,12 +118,12 @@ def test_descobrir_o_numero_de_teste_e_codigo_vencido():
     from app import codigos_telegram as ct
     from app.estado_loja import listar_numeros_de_teste
     codigo = ct.gerar_codigo(1, "numero_teste", nome="Samuel")
-    with como_sistema("Serviço de bots", "bots"):
+    with como_sistema("Serviço de bots", "webhook"):
         assert ct.usar_codigo(codigo, "7770001") == ct.RESPOSTA_OK_TESTE
     assert [(n["id_externo"], n["nome"]) for n in listar_numeros_de_teste(1)
             if n["tipo_de_canal"] == "telegram"] == [("7770001", "Samuel")]
     velho = ct.gerar_codigo(1, "numero_teste", agora=datetime.now(timezone.utc) - timedelta(hours=25))
-    with como_sistema("Serviço de bots", "bots"):
+    with como_sistema("Serviço de bots", "webhook"):
         assert ct.usar_codigo(velho, "7770002") == ct.RESPOSTA_INVALIDO
         assert ct.usar_codigo("/start", "7770003") == ct.RESPOSTA_INVALIDO
         assert ct.usar_codigo("oi", "7770003") == ct.RESPOSTA_INVALIDO

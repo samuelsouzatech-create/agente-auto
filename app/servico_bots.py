@@ -183,7 +183,7 @@ async def responder_codigo(texto: str, chat_id) -> str:
     from app.codigos_telegram import usar_codigo
 
     def _usar():
-        with como_sistema("Serviço de bots", "bots"):
+        with como_sistema("Serviço de bots", "webhook"):
             return usar_codigo(texto, chat_id)
     return await asyncio.to_thread(_usar)
 
