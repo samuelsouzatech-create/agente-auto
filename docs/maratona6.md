@@ -165,3 +165,21 @@ registra o pedido de tempo. Está no raio-x de vendas (Parte C) como decisão do
 
 ### Fim do RG3c
 - Branch `regua-3c`, tag `rg3c`. Gemini da maratona: **US$ 0,0068** (teto US$ 0,30).
+
+---
+
+## Parte C — Raio-x de vendas (branch `raio-x-vendas`, saiu da `regua-3c`; só leitura)
+
+- Script acordado: conferido no começo da parte, rodando (sinal de vida 11:19).
+- Nenhum código mudou. Relatório: **`docs/raio_x_vendas.md`** (inventário de regras do atendimento, das guardas e
+  das mensagens automáticas; as 10 conferências pedidas com o trecho do código; 15 momentos da bancada em que a
+  venda esfriou; TOP 10 separando decisão do Samuel e defeito).
+- O que mais pesa: o "vou pensar" que bloqueia 30 dias; o vendedor que assume e some sem alerta; respostas de chamado
+  sem próximo passo; o Léo não pede o nome (e sem nome a retomada por modelo não sai).
+
+## Parte D — Raio-x da implantação (mesma branch; só leitura)
+
+- Script acordado: conferido no começo da parte, rodando.
+- Nada foi executado. Relatório: **`docs/raio_x_implantacao.md`** (23 passos da Capibaribe Veículos, do zero ao
+  primeiro cliente; 4 só por terminal: token no cofre, número do chat do Telegram, subir o bot da loja e a chave
+  geral de envio real do servidor; 12 pontos fáceis de errar).
