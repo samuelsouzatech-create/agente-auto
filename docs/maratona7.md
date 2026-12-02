@@ -616,3 +616,5 @@ Baseada no `docs/raio_x_implantacao.md` (Maratona 6, parte D).
   no Instagram vale no WhatsApp (e o "já perguntou"); o próximo passo no WhatsApp usa o nome do Instagram; loja B não vê.
 - Testes `-m api` ligados a esses pontos: **não existem** (nenhum rodado; o Gemini só na bancada da Parte C).
 - Antigos ajustados: nenhum.
+- Suíte completa (3 partes, de noite): 1299 + 1149 + 1139 = **3587 passaram, 0 falhas** (3580 + 7 novos).
+- `ajustes-m7` enviada; tag **`m7b`**.
