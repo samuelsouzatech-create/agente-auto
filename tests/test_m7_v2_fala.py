@@ -362,3 +362,34 @@ def test_trocar_a_pergunta_final():
     assert gp.trocar_a_pergunta_final("Certo. Com quem eu falo?", "Quer vir?") == "Certo. Quer vir?"
     assert gp.trocar_a_pergunta_final("Certo.", "Quer vir?") == "Certo. Quer vir?"
     assert gp.trocar_a_pergunta_final("Com quem eu falo?", "Quer vir?") == "Quer vir?"
+
+
+# ================================================================== bancada M7 (rodada 3): textos reais
+IPVA_BANCADA = ("Oi! Aqui é Léo, assistente virtual da Auto Bancada Recife (loja fictícia). Com quem eu falo? Sobre o "
+                "IPVA, temos um feirão neste sábado. Enquanto isso, você já tem algum modelo em mente ou gostaria de ver "
+                "o que temos disponível no estoque?\n\nO pessoal da equipe vai falar com você por aqui.\n\nPara eu te "
+                "ajudar melhor, qual é o seu nome?")
+
+
+def test_condicao_do_recado_nao_sai_e_o_nome_e_pedido_uma_vez(duas_lojas):
+    """Bancada M7, roteiro 14 (FALHOU na rodada 3): recado "feirão sábado com IPVA 2027 grátis" (condição
+    comercial); a IA respondeu "Sobre o IPVA, temos um feirão neste sábado." e pediu o nome duas vezes."""
+    from datetime import date
+    from app.recados import registrar_recado
+    from app.relogio import agora_utc, dia_local
+    hoje = dia_local(lojas.carregar_loja(LOJA_A), agora_utc())
+    registrar_recado(LOJA_A, "Dono", "feirão sábado com IPVA 2027 grátis", None, hoje=hoje)
+    r = _turno(LOJA_A, "rc1", "e o IPVA é grátis mesmo?", Grafo(IPVA_BANCADA))
+    assert "temos um feirão neste sábado" not in r.texto and gp.FRASE_CAMPANHA in r.texto
+    assert r.texto.lower().count("nome") + r.texto.lower().count("com quem eu falo") == 1
+    # a loja B (sem recado) não troca nada
+    r_b = _turno(LOJA_B, "rc2", "o IPVA tá pago?", Grafo("Sobre o IPVA, o Civic está com tudo em dia?"))
+    assert "Sobre o IPVA" in r_b.texto
+
+
+def test_nome_uma_vez_texto_real_do_endereco():
+    texto = ("Oi! Aqui é Léo, assistente virtual da Auto Bancada Recife (loja fictícia). Com quem eu falo?\n"
+             "Enquanto isso, você poderia me dizer seu nome?")
+    assert gp.nome_uma_vez(texto) == ("Oi! Aqui é Léo, assistente virtual da Auto Bancada Recife (loja fictícia). "
+                                      "Com quem eu falo?", True)
+    assert gp.nome_uma_vez("Com quem eu falo?") == ("Com quem eu falo?", False)

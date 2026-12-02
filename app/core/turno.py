@@ -61,7 +61,8 @@ from app.guarda_politica import (MENSAGEM_SEGURA, PREFIXO_FALSO_DONO, assunto_da
                                  trocar_frases_proibidas,
                                  assunto_sem_oferta, escolher_proximo_passo, tirar_abertura_seca,
                                  tirar_despedida_do_leo, cliente_quente, fala_de_visita,
-                                 trocar_a_pergunta_final, PROXIMO_PASSO_FECHAR)  # M7 V2
+                                 trocar_a_pergunta_final, PROXIMO_PASSO_FECHAR,  # M7 V2
+                                 tirar_condicao_do_recado, nome_uma_vez)         # M7 (bancada)
 from banco import conectar
 from app.handoff import estado_do_handoff
 from app.humanizador import dividir_em_bolhas
@@ -181,6 +182,23 @@ def precisa_da_frase_de_oferta(guarda_mexeu: bool, resposta_inicial: str, respos
 
 # ---------------------------------------------------------------- M7 V2: próximo passo e despedida
 _CITA_A_EQUIPE = re.compile(r"(?i)\b(pessoal\s+da\s+equipe|pessoal\s+das\s+vendas|equipe|vendedor\w*)\b")
+
+
+def termos_dos_recados_com_condicao(loja_id: int) -> set:
+    """M7 (bancada): as palavras de condição dos recados ATIVOS com condição comercial ("" se o banco falhar)."""
+    try:
+        from app.lojas import carregar_loja
+        from app.recados import recados_ativos, termos_da_condicao
+        from app.relogio import agora_utc, dia_local
+        hoje = dia_local(carregar_loja(loja_id), agora_utc())
+        termos = set()
+        for r in recados_ativos(loja_id, hoje):
+            if r.get("condicao"):
+                termos |= termos_da_condicao(r["texto"])
+        return termos
+    except Exception:
+        _logger("turno").exception("Não consegui ler os recados para a guarda da condição.")
+        return set()
 
 
 def cita_o_chamado(resposta: str) -> bool:

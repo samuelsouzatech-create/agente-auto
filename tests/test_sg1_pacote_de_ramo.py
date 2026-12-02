@@ -57,9 +57,9 @@ def test_gancho_inexistente_e_none():
 def test_ordem_n4_nao_mudou():
     assert [p.__name__ for p in PASSOS] == [
         "texto_interno", "abertura_seca", "preco_inventado", "frases_proibidas", "regra_de_entrada",
-        "risco_e_politica", "promessa_de_foto", "elogio_da_foto", "estado_sem_ficha", "agendamento",
+        "risco_e_politica", "condicao_do_recado", "promessa_de_foto", "elogio_da_foto", "estado_sem_ficha", "agendamento",
         "chamado_pelo_codigo", "pos_venda_e_urgencia", "aviso_de_chamado", "falso_dono", "emoji", "palavra_de_tempo",
-        "dia_de_reabertura", "fragmentos", "endereco_da_loja", "repeticoes", "despedida", "frase_de_oferta",
+        "dia_de_reabertura", "fragmentos", "endereco_da_loja", "repeticoes", "nome_uma_vez", "despedida", "frase_de_oferta",
         "proximo_passo"]   # RG1: + endereço; M7 V2: + abertura_seca, despedida, proximo_passo
 
 

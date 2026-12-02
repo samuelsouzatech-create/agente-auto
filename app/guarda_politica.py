@@ -1179,3 +1179,54 @@ def trocar_a_pergunta_final(resposta: str, nova: str) -> str:
         return f"{texto} {nova}"
     antes = texto[:m.start()].rstrip()
     return f"{antes} {nova}" if antes else nova
+
+
+# M7 (bancada, rodada 3): recado com CONDIÇÃO COMERCIAL. A IA às vezes junta a condição com a campanha
+# ("Sobre o IPVA, temos um feirão neste sábado.") e soa como se confirmasse. Frase assim (afirmação, sem
+# "confirma/equipe/vendedor") vira a frase segura da campanha.
+FRASE_CAMPANHA = "Temos uma campanha na loja, e as condições dela o pessoal da equipe confirma com você."
+_RESSALVA_DA_CONDICAO = re.compile(r"\b(confirm\w*|verific\w*|vendedor\w*|equipe|pessoal|consult\w*|"
+                                   r"checar|ver se|depende|talvez|nao)\b")
+
+
+@_mantem_linhas
+def tirar_condicao_do_recado(resposta: str, termos) -> tuple[str, bool]:
+    termos = sorted({str(t).strip() for t in (termos or ()) if str(t).strip()})
+    if not termos:
+        return resposta, False
+    padrao = re.compile("|".join(r"(?<!\w)" + re.escape(t) + r"(?!\w)" for t in termos))
+    saida, trocou = [], False
+    for frase in _frases_originais(resposta):
+        normal = _sem_acento(frase)
+        if padrao.search(normal) and not frase.rstrip().endswith("?") and not _RESSALVA_DA_CONDICAO.search(normal):
+            if not trocou:
+                saida.append(FRASE_CAMPANHA)
+            trocou = True
+        else:
+            saida.append(frase)
+    return (" ".join(saida) if trocou else resposta), trocou
+
+
+# M7 V2 (bancada): o nome pedido duas vezes na mesma resposta ("Com quem eu falo? ... qual é o seu nome?").
+_PEDE_O_NOME = re.compile(r"com\s+quem\s+eu\s+falo|qual\s+(e\s+)?o\s+seu\s+(primeiro\s+)?nome|(me\s+)?dizer\s+(o\s+)?seu\s+nome"
+                          r"|como\s+voce\s+se\s+chama")
+
+
+def nome_uma_vez(resposta: str) -> tuple[str, bool]:
+    """Só a PRIMEIRA pergunta de nome fica (mantém as quebras de linha)."""
+    texto, achou, trocou = str(resposta or ""), False, False
+    linhas = []
+    for linha in texto.split("\n"):
+        frases = []
+        for frase in _frases_originais(linha) if linha.strip() else [linha]:
+            if frase.rstrip().endswith("?") and _PEDE_O_NOME.search(_sem_acento(frase)):
+                if achou:
+                    trocou = True
+                    continue
+                achou = True
+            frases.append(frase)
+        if frases and any(f.strip() for f in frases) or not linha.strip():
+            linhas.append(" ".join(frases))
+    if not trocou:
+        return resposta, False
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(linhas)).strip(), True

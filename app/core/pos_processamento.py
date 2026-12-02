@@ -131,6 +131,25 @@ def risco_e_politica(c: Contexto) -> None:
         c.ferramentas.append("guarda_risco")
 
 
+def condicao_do_recado(c: Contexto) -> None:
+    """M7 (bancada): recado com condição comercial: a frase que cita a condição sem ressalva vira a da campanha."""
+    t = _t()
+    termos = t.termos_dos_recados_com_condicao(c.loja_id)
+    if not termos:
+        return
+    c.resposta, trocou = t.tirar_condicao_do_recado(c.resposta, termos)
+    if trocou:
+        c.avisar("GUARDA: condição do recado tirada da resposta (a equipe confirma).")
+        c.ferramentas.append("guarda_condicao_recado")
+
+
+def nome_uma_vez(c: Contexto) -> None:
+    """M7 V2 (bancada): o nome é pedido UMA vez por resposta."""
+    c.resposta, trocou = _t().nome_uma_vez(c.resposta)
+    if trocou:
+        c.avisar("GUARDA: segunda pergunta de nome tirada.")
+
+
 def promessa_de_foto(c: Contexto) -> None:
     if c.midias:                         # L7: só quando nenhuma foto saiu
         return
@@ -365,6 +384,7 @@ PASSOS = (
     frases_proibidas,
     regra_de_entrada,
     risco_e_politica,
+    condicao_do_recado,          # M7 (bancada): a condição do recado só a equipe confirma
     promessa_de_foto,
     elogio_da_foto,
     estado_sem_ficha,
@@ -379,6 +399,7 @@ PASSOS = (
     fragmentos,
     endereco_da_loja,            # RG1: depois dos cortes, antes da limpeza de repetição
     repeticoes,
+    nome_uma_vez,                # M7 (bancada): o nome é pedido uma vez por resposta
     despedida,                   # M7 V2 (R3): sem "fico à disposição" se o cliente não se despediu
     frase_de_oferta,
     proximo_passo,               # M7 V2 (A5, A6): depois do chamado, um próximo passo sem a equipe
