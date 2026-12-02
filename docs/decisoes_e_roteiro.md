@@ -396,3 +396,5 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
   vendedor escrevendo nesse meio-tempo, o Léo não fala; dentro do horário, nada muda (ajusta a V3). (2) O nome conhecido
   e o "já perguntou o nome" valem nos dois canais quando o cliente do Instagram e o do WhatsApp são o mesmo (ligação do
   IG3/SE0), nunca entre lojas. Prompt não mudou. Sem migração (próxima livre: 30).
+- 02/12/2026, **M7b aprovado pelo analista**; merge na `main` (`dff7254`, tag `agente-m7b`), Docker religado com o código
+  final (banco segue na v29). Nada mudou nas decisões.

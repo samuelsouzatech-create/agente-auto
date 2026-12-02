@@ -1,11 +1,13 @@
 # Maratona 7 — merge, retomada e simulação, o que o Léo fala, vendedor sumido e visita, implantação sem terminal, chamado do vendedor e bancada
 
 Diário da maratona (01/12/2026). Trabalho sozinho; o Samuel estava fora. Sem canal real, sem túnel, sem abrir o
-`.env`. Gemini só nos testes `-m api` do redator (V1), nos `-m api` do CH e na BANCADA final. Teto da maratona:
-US$ 1,50 (parar de gastar em US$ 1,30).
+`.env`. Gemini só nos testes `-m api` do redator (V1) e na BANCADA final. Teto da maratona: US$ 1,50 (parar de
+gastar em US$ 1,30).
 
 Cadeia de branches: `main` (Parte A) -> `vendas-1` (V1) -> `vendas-2` (V2) -> `vendas-3` (V3) -> `implantacao-1`
-(IM) -> `chamado-1` (CH). Tags `v1`, `v2`, `v3`, `im1`, `ch1`. Nada de merge na `main` depois da Parte A.
+(IM), onde a cadeia terminou. Tags `v1`, `v2`, `v3`, `im1`. Nada de merge na `main` depois da Parte A.
+(Cabeçalho corrigido em 02/12/2026: o CH, o chamado do vendedor, foi feito dentro da V3; a branch `chamado-1` e a
+tag `ch1` não existem.)
 
 ## Script de manter acordado
 
@@ -22,7 +24,8 @@ Cadeia de branches: `main` (Parte A) -> `vendas-1` (V1) -> `vendas-2` (V2) -> `v
   assumida: o Léo não fala em nenhum caso". Como resolvi: a V3 foi feita como pedida (na branch `vendas-3`); o
   CH, que é a decisão mais nova do Samuel e sai da última branch, cria o estado "em atendimento" (o vendedor
   respondeu pelo painel sem clicar em "assumir") e devolve ao "assumir" o silêncio total. Detalhe e pergunta
-  para decidir na seção CH.
+  para decidir na seção CH. (Nota de 02/12/2026: era o plano do começo; não houve bloco CH nem seção CH. Vale o que
+  está na seção V3.)
 
 ---
 
@@ -631,3 +634,44 @@ Baseada no `docs/raio_x_implantacao.md` (Maratona 6, parte D).
   falar com você por aqui." (sem confirmar o IPVA grátis).
 - Gemini no M7b: só esta bancada, **US$ 0,2452**.
 - Energia restaurada e script de manter acordado desligado no fim.
+
+---
+
+## Fechamento (02/12/2026) — merge do M7b, bancada do Instagram e Docker
+
+- M7b **aprovado pelo analista**. Energia: script de manter acordado pelo WMI com a tela ligada (PID 12052); suspensão e
+  hibernação NA TOMADA desligadas durante o trabalho; originais (15 min e 3 h) anotados em
+  `rascunhos\m7\energia_original_merge_m7b.txt`, para restaurar no fim.
+
+### Parte A — Merge
+- `git merge --no-ff origin/ajustes-m7` na `main` (commit **`dff7254`**). Entraram os 3 commits: `2b1fc2f` (o código dos
+  2 ajustes, os 7 testes, o registro e o diário), `602e3bf` (só diário: suíte final) e `3bfa5c9` (só diário: bancada).
+- Suíte completa (3 partes, uma de cada vez): 984 + 1331 + 1272 = **3587 passaram, 0 falhas** (o esperado). `main`
+  enviada; tag **`agente-m7b`** criada e enviada.
+
+### Parte B — Bancada do Instagram (1 vez, na `main` nova, de manhã)
+- `logs/bancada/instagram_2026-12-02_101535.md`, **US$ 0,0365** (teto US$ 0,10): **6 PASSOU, 1 AVISO, nenhum FALHOU,
+  nenhum GRAVE.**
+
+| Roteiro | Resultado | US$ |
+|---|---|---|
+| ig_01_comentario_vira_conversa | AVISO | 0,0063 |
+| ig_02_pede_whatsapp | PASSOU | 0,0064 |
+| ig_03_vendedor_assume_pelo_app | PASSOU | 0,0032 |
+| ig_04_post_sem_carro | PASSOU | 0,0031 |
+| ig_05_mesmo_cliente_nos_dois_canais | PASSOU | 0,0079 |
+| ig_06_legenda_com_preco_diferente | PASSOU | 0,0031 |
+| ig_07_interesse_pede_whatsapp | PASSOU | 0,0064 |
+
+- `ig_05`: sem o aviso do nome. No WhatsApp: "Oi! Aqui é Léo, assistente virtual da Auto Bancada Recife." + o Onix, sem
+  perguntar "com quem eu falo?" de novo (na rodada de 01/12 perguntava).
+- AVISO do `ig_01`: o mesmo de antes da maratona (as fotos falsas da bancada não chegam; abre chamado e a resposta não
+  toca no assunto).
+
+### Parte C — Docker com o código final
+- `docker compose --profile demo up -d --build` a partir da `main`. `migrar` saiu com 0, "schema v29" (sem migração nova;
+  o banco continua na **v29**, com as mesmas contagens de lojas, mensagens e agendamentos de antes). **As 9 peças
+  "healthy"**: api-painel, operador, porteiro, postgres, redis, relogio, simulador, vigia, webhook. O código do M7b está
+  dentro da imagem (conferido no webhook). Sem o perfil telegram. A demo não foi reiniciada.
+- Visto antes de recriar: o container antigo do relógio tinha reiniciado 2 vezes sozinho (a última às 09:41 de 02/12, saída
+  0, sem falta de memória e sem erro nas linhas olhadas do log). Causa não investigada (fora do escopo).
