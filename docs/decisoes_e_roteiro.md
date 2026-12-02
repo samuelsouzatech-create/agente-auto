@@ -388,3 +388,11 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
 - 01/12/2026, M7 bancada final: guardas novas em código achadas na bancada (cliente quente troca a pergunta final pela
   visita para fechar; a condição de recado comercial só a equipe confirma; o nome é pedido uma vez por resposta) e
   roteiros antigos ajustados ao RG3c/V1. Nada mudou nas decisões. Gemini na maratona: US$ 1,0216.
+- 02/12/2026, Merge da Maratona 7 (main `80b263f`, tag `agente-maratona7`; painel `f79e15c`, tag `painel-v1.6`);
+  migrações 27, 28 e 29 aplicadas no Docker. Nada mudou nas decisões.
+- 02/12/2026, M7b: **DECISÕES do Samuel e do analista.** (1) Vendedor ativo à noite não é atropelado: fora do horário da
+  equipe, com vendedor na conversa e a última mensagem do cliente, o Léo responde na hora SÓ se o vendedor falou há mais
+  de `handoff.assumido_leo_volta_min` (30) min; senão espera completar 30 min da primeira fala do cliente sem resposta;
+  vendedor escrevendo nesse meio-tempo, o Léo não fala; dentro do horário, nada muda (ajusta a V3). (2) O nome conhecido
+  e o "já perguntou o nome" valem nos dois canais quando o cliente do Instagram e o do WhatsApp são o mesmo (ligação do
+  IG3/SE0), nunca entre lojas. Prompt não mudou. Sem migração (próxima livre: 30).

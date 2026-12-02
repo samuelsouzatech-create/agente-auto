@@ -21,7 +21,7 @@ A equipe responde PELO PAINEL: resposta pelo WhatsApp pessoal o sistema não vê
 from __future__ import annotations
 
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from banco import conectar
 from app import avisos, relogio
@@ -43,6 +43,29 @@ def leo_responde_na_hora(loja_id: int, agora: datetime | None = None) -> bool:
     """Fora do horário da equipe, o Léo não espera os 30 min."""
     loja = carregar_loja(exigir_loja(loja_id))
     return not relogio.no_horario(loja, agora or relogio.agora_utc())
+
+
+def ultima_fala_do_vendedor(loja_id: int, lead_id: str) -> datetime | None:
+    """Quando um humano da equipe escreveu por último nesta conversa (UTC), ou None."""
+    linha = _ler("SELECT MAX(criado_em) AS quando FROM mensagens WHERE loja_id = ? AND lead_id = ? "
+                 "AND direcao = 'vendedor'", (loja_id, lead_id))
+    return relogio.do_banco(linha[0]["quando"]) if linha and linha[0]["quando"] else None
+
+
+def vendedor_ativo(loja, lead_id: str, momento: datetime) -> bool:
+    """M7b: o vendedor falou há MENOS de handoff.assumido_leo_volta_min (30) minutos de 'momento'?
+    Fora do horário da equipe, vendedor ativo não é atropelado: o Léo espera."""
+    ultima = ultima_fala_do_vendedor(loja.id, lead_id)
+    if ultima is None:
+        return False
+    return momento - ultima < timedelta(minutes=_minutos(loja, "handoff.assumido_leo_volta_min", 30))
+
+
+def leo_responde_agora_fora_do_horario(loja_id: int, lead_id: str, agora: datetime | None = None) -> bool:
+    """M7b (turno): fora do horário da equipe, o Léo responde na hora SÓ se o vendedor não falou nos
+    últimos 30 min. Se falou, espera completar 30 min da primeira fala do cliente sem resposta (o relógio)."""
+    loja = carregar_loja(exigir_loja(loja_id))
+    return not vendedor_ativo(loja, lead_id, agora or relogio.agora_utc())
 
 
 def _ler(sql: str, args) -> list[dict]:
@@ -176,6 +199,8 @@ def cuidar_da_loja(loja, agora: datetime, *, responder) -> dict:
                 saida["gestor"] += r["enviados"]
             if minutos < volta:
                 continue
+        elif vendedor_ativo(loja, lead_id, p["desde"]) and agora < p["desde"] + timedelta(minutes=volta):
+            continue                    # M7b: fora do horário, vendedor ativo: espera 30 min da fala do cliente
         if responder(loja.id, p["canal"], lead_id, p["texto"]):
             saida["leo"] += 1
     return saida

@@ -272,3 +272,25 @@ def mensagens_das_outras_conversas(loja_id, lead_id: str, limite: int) -> list[d
     finally:
         conexao.close()
     return [dict(l) for l in linhas]
+
+
+def nome_e_falas_do_cliente(loja_id, lead_id: str, limite: int = 200) -> dict:
+    """M7b: o MESMO cliente nos dois canais (clientes_vinculados, IG3/SE0) desta loja: o nome conhecido (o da
+    conversa atual primeiro, senão o da outra) e as falas do Léo nas duas conversas (mais antiga primeiro).
+    {"nome": str, "falas_do_leo": [str]}. Nunca olha outra loja."""
+    loja_id = exigir_loja(loja_id)
+    leads = conversas_do_cliente(loja_id, lead_id)
+    if lead_id in leads:
+        leads = [lead_id] + [l for l in leads if l != lead_id]
+    marcas = ",".join("?" * len(leads))
+    conexao = conectar(somente_leitura=True)
+    try:
+        nomes = {l["lead_id"]: (l["nome"] or "").strip() for l in conexao.execute(
+            f"SELECT lead_id, nome FROM leads WHERE loja_id = ? AND lead_id IN ({marcas})", (loja_id, *leads))}
+        falas = [l["conteudo"] or "" for l in conexao.execute(
+            f"SELECT conteudo FROM mensagens WHERE loja_id = ? AND lead_id IN ({marcas}) AND direcao = 'leo' "
+            f"ORDER BY criado_em DESC, id DESC LIMIT ?", (loja_id, *leads, limite))][::-1]
+    finally:
+        conexao.close()
+    nome = next((nomes[l] for l in leads if nomes.get(l)), "")
+    return {"nome": nome, "falas_do_leo": falas}

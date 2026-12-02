@@ -141,22 +141,14 @@ def _nome_do_cliente(estado, loja_id):
     lead_id = estado.get("lead_id") or ""
     if not lead_id:
         return None
-    try:
-        from banco import conectar
-        conexao = conectar()
-        try:
-            linha = conexao.execute("SELECT nome FROM leads WHERE loja_id = ? AND lead_id = ?",
-                                    (loja_id, lead_id)).fetchone()
-            falas = [l["conteudo"] or "" for l in conexao.execute(
-                "SELECT conteudo FROM mensagens WHERE loja_id = ? AND lead_id = ? AND direcao = 'leo'",
-                (loja_id, lead_id)).fetchall()]
-        finally:
-            conexao.close()
+    try:                            # M7b: vale nos dois canais quando é o mesmo cliente (Instagram e WhatsApp)
+        from app.instagram_whatsapp import nome_e_falas_do_cliente
+        dados = nome_e_falas_do_cliente(loja_id, lead_id)
     except Exception as erro:
         print(f"[Agente] Aviso: não consegui ler o nome do cliente ({erro!r}).")
         return None
-    return {"nome": ((linha["nome"] if linha else "") or "").strip(),
-            "ja_perguntou": any(_PERGUNTOU_O_NOME.search(f) for f in falas)}
+    return {"nome": dados["nome"],
+            "ja_perguntou": any(_PERGUNTOU_O_NOME.search(f) for f in dados["falas_do_leo"])}
 
 
 FORA_DO_BASICO = {"acionar_handoff"}     # M7 V3: o chamado continua com o vendedor
