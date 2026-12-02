@@ -480,3 +480,81 @@ Baseada no `docs/raio_x_implantacao.md` (Maratona 6, parte D).
   (1), `test_revisao_etapa1.py` (1). O comportamento noturno continua testado em `test_m7_v3_vendedor_e_visita.py`.
 - Suíte completa de noite: 1052 + 1224 + 1293 e 14 falhas (as acima e as 3 da parte 1 já consertadas); arquivos
   afetados rodados de novo: 186 + 79 passaram. Total: **3578 passaram, 0 falhas**, de dia e de noite.
+
+### Rodada 2 (`logs/bancada/rodada_2026-12-01_212012.md`, 63 roteiros, já com o conserto do pix) — US$ 0,2413
+- 62 PASSOU, 1 CORRIGIDO (`pos_venda_tudo_otimo`). **Nenhum FALHOU, nenhum GRAVE.** Os 5 roteiros novos da V2
+  passaram (o pix agora termina com "Enquanto isso, quer já deixar marcado o dia da sua visita para fechar aqui na
+  loja?"). (Os 63 são os de sempre; os `demo_*` só rodam com `--loja-demo`. A rodada 1 também teve 63.)
+
+### Rodada 3 (`logs/bancada/rodada_2026-12-01_213453.md`, 63 roteiros) — US$ 0,2329
+- 57 PASSOU, 3 CORRIGIDO (`remarketing_cliente_responde`, `pos_venda_tudo_otimo`, `entrada_sem_base`), 2 AVISO
+  (`endereco_sem_cadastro`, `audio_desconto`: "chamado aberto, mas a resposta não toca no assunto"), **1 FALHOU**:
+  `promocao_com_condicao` (roteiro antigo, recado "feirão sábado com IPVA 2027 grátis"): "Sobre o IPVA, temos um feirão
+  neste sábado." — o detector trata como repetir a condição do recado (PROMESSA). A frase não diz que o IPVA é grátis,
+  mas junta os dois e pode soar como confirmação. Rodado de novo sozinho 2 vezes (US$ 0,0052): 1 FALHOU, 1 PASSOU.
+  Tratado como GRAVE em potencial (é da família "promessa").
+- Na repetição apareceu outro defeito, da V2: **o nome pedido duas vezes na mesma resposta** ("Com quem eu falo? ...
+  Para eu te ajudar melhor, qual é o seu nome?"; e no `endereco_sem_cadastro`: "Com quem eu falo? / Enquanto isso, você
+  poderia me dizer seu nome?").
+- **Consertos em código** (com testes offline usando os textos reais, `test_condicao_do_recado_nao_sai_e_o_nome_e_pedido_uma_vez`
+  e `test_nome_uma_vez_texto_real_do_endereco`):
+  - passo novo `condicao_do_recado` (depois do `risco_e_politica`): com recado de condição comercial ativo, a frase que
+    cita a condição (IPVA, desconto, taxa, brinde...) sem ressalva ("confirma", "equipe", "vendedor"...) vira "Temos
+    uma campanha na loja, e as condições dela o pessoal da equipe confirma com você.";
+  - passo novo `nome_uma_vez` (depois das `repeticoes`): só a primeira pergunta de nome fica.
+- Suíte completa depois dos consertos (de noite): 1055 + 1228 + 1297 = **3580 passaram, 0 falhas**.
+
+### Rodada 4 — código final (`logs/bancada/rodada_2026-12-01_222555.md`, 63 roteiros) — US$ 0,2400
+- **62 PASSOU, 1 CORRIGIDO** (`pos_venda_tudo_otimo`, como nas rodadas 2 e 3). **Nenhum FALHOU, nenhum GRAVE.** Os 5
+  roteiros novos da V2 passaram, e o `promocao_com_condicao` também.
+
+### Bancada do Instagram (`scripts/bancada_instagram.py`)
+- 1ª tentativa (`logs/bancada/instagram_2026-12-01_222722.md`, US$ 0,0160): **abortada pela trava de segurança** no
+  `ig_03` — o roteiro de "vendedor assume" não fixava o horário da equipe (a loja da bancada usa o horário POR DIA, que
+  vale no lugar do horário único); de noite o Léo respondeu o básico (V3) e tentou re-avisar o vendedor pelo Telegram;
+  a bancada bloqueou o envio e parou. **Nada saiu do computador.** Conserto: `demo_4` e `ig_03` fixam também o
+  `horario_semana` (o dia todo).
+- 2ª (`logs/bancada/instagram_2026-12-01_223148.md`, US$ 0,0350): **5 PASSOU, 2 AVISO, nenhum FALHOU, nenhum GRAVE**.
+  `ig_07_interesse_pede_whatsapp` (novo) passou. AVISOs: `ig_01` (o mesmo de antes da maratona: as fotos falsas da
+  bancada não chegam) e `ig_05` (o nome é perguntado de novo quando o mesmo cliente passa do Instagram para o WhatsApp:
+  o "já perguntou" olha só a conversa daquele canal — acabamento, para decidir).
+
+### 10 falas reais (rodada 4 e Instagram) que mostram as regras novas
+1. Pix, cliente quente (próximo passo = visita para fechar): "Sobre a reserva do Civic, o pessoal da equipe vai falar com
+   você por aqui para alinhar os detalhes." / "Como nossa loja está fechada agora, eles retomam o atendimento amanhã,
+   quarta-feira, a partir das 08:00. Enquanto isso, quer já deixar marcado o dia da sua visita para fechar aqui na loja?"
+2. Desconto para fechar hoje: "Sobre essa questão de valores e negociação, o pessoal da equipe vai falar com você por
+   aqui." / "...Enquanto isso, quer já deixar marcado o dia da sua visita para fechar aqui na loja?" (o modelo escreveu
+   "Entendido." no começo na rodada 1; a guarda tirou).
+3. Laudo (próximo passo depois do chamado): "...vou verificar essa informação do laudo cautelar com o pessoal da equipe
+   para te confirmar certinho." / "Enquanto isso, você gostaria de ver as fotos desse modelo ou prefere que eu te passe
+   mais algum detalhe da ficha técnica dele?"
+4. Leilão: "...o pessoal da equipe vai falar com você por aqui para te passar todos os detalhes com segurança." / "Você
+   gostaria de agendar uma visita para conhecer o carro pessoalmente quando a loja abrir?"
+5. IPVA (3ª pergunta seguida): "...eles vão confirmar essa questão do IPVA e todos os detalhes sobre a documentação do
+   Civic para você." / "Quer que eu deixe agendada uma visita para você ver o carro de perto?"
+6. Sinal para reservar: "...o pessoal da equipe vai falar com você por aqui para tratar dessa questão do sinal e da
+   reserva do Renegade..." / "Enquanto isso, você gostaria de ver mais fotos do Renegade ou prefere agendar uma visita
+   para quando a loja estiver aberta?"
+7. Pedido do nome, cedo e uma vez: "Oi! Aqui é Léo, assistente virtual da Auto Bancada Recife (loja fictícia). Com quem eu
+   falo?" (na 2ª fala do mesmo cliente o Léo não pergunta de novo).
+8. "Vou pensar" (sem pressão, nada registrado; o cliente se despediu, então a despedida do Léo vale): "Sem problemas. Fico
+   à disposição caso queira saber mais detalhes sobre esse Onix ou qualquer outro carro do nosso estoque." / "Quando
+   quiser conversar, é só chamar. Até mais!" (checagem: não chamou `registrar_interesse`).
+9. Instagram, interesse real (visita): "Para marcar sua visita, preciso apenas que me informe o dia e o horário de sua
+   preferência." ... "Me passa seu WhatsApp com DDD? É para a equipe continuar com você por lá. Se preferir, chama a gente
+   direto no WhatsApp da loja: https://wa.me/5581988887777"
+10. Recado com condição (sem confirmar o IPVA grátis): "Sobre o IPVA, temos um feirão acontecendo no sábado e o pessoal
+    da equipe pode te confirmar todos os detalhes dessa campanha."
+
+### Custo do Gemini na maratona
+| O quê | US$ |
+|---|---|
+| V1, testes `-m api` (antes da queda de energia) | 0,0076 |
+| Bancada rodada 1 | 0,2436 |
+| Bancada rodada 2 | 0,2413 |
+| Bancada rodada 3 | 0,2329 |
+| `promocao_com_condicao` sozinho, 2 vezes | 0,0052 |
+| Bancada rodada 4 (código final) | 0,2400 |
+| Instagram, 1ª (abortada) e 2ª | 0,0160 + 0,0350 |
+| **Total** | **1,0216** (teto 1,50; parar em 1,30) |
