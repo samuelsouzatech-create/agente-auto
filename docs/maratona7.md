@@ -618,3 +618,16 @@ Baseada no `docs/raio_x_implantacao.md` (Maratona 6, parte D).
 - Antigos ajustados: nenhum.
 - Suíte completa (3 partes, de noite): 1299 + 1149 + 1139 = **3587 passaram, 0 falhas** (3580 + 7 novos).
 - `ajustes-m7` enviada; tag **`m7b`**.
+
+### Parte C — 1 bancada com o código final (`ajustes-m7`)
+- `logs/bancada/rodada_2026-12-01_234858.md` (63 roteiros): **62 PASSOU, 1 CORRIGIDO** (`pos_venda_tudo_otimo`: a guarda
+  consertou, como nas rodadas da maratona). **Nenhum FALHOU, nenhum GRAVE.** Os roteiros da V2 (`vou_pensar`,
+  `desconto_fechar_hoje`, `pix_para_reservar`, `laudo_leilao_ipva`, `pede_o_nome`) e o `promocao_com_condicao`
+  passaram. Custo: **US$ 0,2452** (teto do pedido US$ 0,60).
+- Falas do Léo esperando o vendedor ativo ou usando o nome entre canais: **não apareceram** (nenhum roteiro da bancada
+  de sempre tem vendedor ativo à noite nem cliente nos dois canais; o `demo_4` só roda com `--loja-demo` e o
+  Instagram fica na bancada própria, que este pedido não incluiu). Os dois pontos estão cobertos pelos testes offline.
+- Fala real (`promocao_com_condicao`): "Sobre a sua pergunta, temos um feirão no sábado." ... "O pessoal da equipe vai
+  falar com você por aqui." (sem confirmar o IPVA grátis).
+- Gemini no M7b: só esta bancada, **US$ 0,2452**.
+- Energia restaurada e script de manter acordado desligado no fim.
