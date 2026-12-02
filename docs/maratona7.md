@@ -558,3 +558,18 @@ Baseada no `docs/raio_x_implantacao.md` (Maratona 6, parte D).
 | Bancada rodada 4 (código final) | 0,2400 |
 | Instagram, 1ª (abortada) e 2ª | 0,0160 + 0,0350 |
 | **Total** | **1,0216** (teto 1,50; parar em 1,30) |
+
+---
+
+## Docker (fim da maratona)
+- **Não religado a partir da `implantacao-1`**: o `docker compose --profile demo up -d --build` foi **bloqueado pela
+  permissão da ferramenta** (ele recriaria os containers que estão no ar e aplicaria as migrações 27, 28 e 29 no banco de
+  uso). Não contornei. Estado conferido (só leitura): **9 peças no ar, todas "healthy"** (api-painel, operador,
+  porteiro, postgres, redis, relogio, simulador, vigia, webhook), ainda com a imagem de antes da maratona. A demo não foi
+  reiniciada.
+- Para o Samuel ligar (a partir da `implantacao-1`): `docker compose --profile demo up -d --build` (o `migrar` aplica as
+  migrações 27–29 sozinho). O serviço novo de bots fica no perfil `telegram` e **não** sobe sem ele (canal real); para
+  ligar: `docker compose --profile demo --profile telegram up -d`. Sem o perfil: as mesmas 9 peças.
+
+## Fim
+- Script de manter acordado parado e os tempos de energia restaurados no fim (ver o relatório).

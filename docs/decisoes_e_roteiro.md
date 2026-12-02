@@ -385,3 +385,6 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
   real continua no `.env` (proteção) mas aparece nas telas; checklist com limite mensal (obrigatório) e taxa
   (recomendado). **Migração 29 usada** (códigos do Telegram e "bot ouvindo"); próxima livre: 30. Implantar uma loja
   nova: 22 passos de tela e 1 de terminal (a chave geral, de propósito).
+- 01/12/2026, M7 bancada final: guardas novas em código achadas na bancada (cliente quente troca a pergunta final pela
+  visita para fechar; a condição de recado comercial só a equipe confirma; o nome é pedido uma vez por resposta) e
+  roteiros antigos ajustados ao RG3c/V1. Nada mudou nas decisões. Gemini na maratona: US$ 1,0216.
