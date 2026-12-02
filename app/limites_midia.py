@@ -10,7 +10,8 @@ LIMITE_AUDIO_SEGUNDOS = 120
 LIMITE_FOTO_BYTES = 10 * 1024 * 1024
 
 MENSAGEM_AUDIO_LONGO = ("Esse áudio ficou longo demais para eu ouvir. Pode mandar um áudio mais curto "
-                        "(até 2 minutos) ou escrever?")
+                        "(até 2 minutos) ou escrever? Se quiser, já me conta o que você procura que eu "
+                        "te mostro as opções.")                                  # M7 V2 (A14): próximo passo
 MENSAGEM_FOTO_GRANDE = "Essa foto veio grande demais para eu abrir. Pode mandar outra, menor?"
 
 

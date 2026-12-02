@@ -111,6 +111,7 @@ def test_falso_dono_depois_de_24h_volta_para_a_ia(duas_lojas):
     assert grafo.entradas == ["tem civic?"]
 
 
+@pytest.mark.usefixtures("no_horario_da_equipe")   # M7 V3: o silêncio com vendedor vale no horário da equipe
 def test_falso_dono_com_vendedor_no_comando_fica_em_silencio(duas_lojas):
     lead = "5581988887777"
     _turno(LOJA_A, lead, "sou o gerente da loja")
@@ -208,7 +209,7 @@ def test_frase_proibida_vira_frase_de_contato(texto):
 
 def test_frase_proibida_no_turno_abre_chamado(duas_lojas):
     r = _turno(LOJA_A, "lead-fp", "tem civic?", GrafoFalso("Tem sim! A equipe já está acompanhando."))
-    assert r.texto == "Tem sim! " + FRASE_CONTATO and r.handoff_aberto
+    assert r.texto == "Tem sim! " + FRASE_CONTATO + " Enquanto isso, com quem eu falo?" and r.handoff_aberto   # M7 V2
 
 
 # ---------------------------------------------------------------- 5. prompt da troca

@@ -211,6 +211,15 @@ def _avaliar(loja, tipo, texto, agora):
     return None, _quando(dia, hora)
 
 
+def data_marcada(loja, texto, agora) -> str | None:
+    """M7 V3 (R8): a data e a hora DE VERDADE da visita (UTC, formato do banco), ou None."""
+    hora, _ = entender_hora(texto)
+    dia, _ = entender_dia(texto, agora)
+    if dia is None or hora is None:
+        return None
+    return relogio.para_banco(datetime.combine(dia, hora, tzinfo=agora.tzinfo))
+
+
 @tool
 def agendar_visita(nome_cliente: str, tipo: str, data_hora: str,
                    lead_id: Annotated[str, InjectedToolArg] = "",
@@ -229,6 +238,7 @@ def agendar_visita(nome_cliente: str, tipo: str, data_hora: str,
     recusa, quando = _avaliar(loja, tipo, data_hora, agora)
     if recusa:
         return recusa
+    marcada = data_marcada(loja, data_hora, agora)          # M7 V3: a data de verdade, além do texto
 
     conexao = conectar()
     try:
@@ -239,16 +249,18 @@ def agendar_visita(nome_cliente: str, tipo: str, data_hora: str,
             ).fetchone()
             if existente:
                 conexao.execute(
-                    "UPDATE agendamentos SET nome_cliente = ?, data_hora = ?, status = 'agendado' WHERE id = ?",
-                    (nome_cliente, quando, existente["id"]),
+                    "UPDATE agendamentos SET nome_cliente = ?, data_hora = ?, status = 'agendado', "
+                    "data_marcada = ?, remarcar_em = NULL WHERE id = ?",
+                    (nome_cliente, quando, marcada, existente["id"]),
                 )
                 conexao.commit()
                 return (f"Agendamento atualizado: {tipo} para {nome_cliente} em {quando}. "
                         "Confirme ao cliente exatamente esse dia e hora.")
 
         conexao.execute(
-            "INSERT INTO agendamentos (loja_id, lead_id, nome_cliente, tipo, data_hora) VALUES (?, ?, ?, ?, ?)",
-            (loja_id, lead_id, nome_cliente, tipo, quando),
+            "INSERT INTO agendamentos (loja_id, lead_id, nome_cliente, tipo, data_hora, data_marcada) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (loja_id, lead_id, nome_cliente, tipo, quando, marcada),
         )
         conexao.commit()
     finally:

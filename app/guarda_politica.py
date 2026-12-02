@@ -29,7 +29,7 @@ from langchain_core.messages import ToolMessage, HumanMessage
 # Nada de preço, nada de promessa: só avisa que um vendedor vai continuar.
 MENSAGEM_SEGURA = (
     "Deixa eu confirmar esse valor certinho com um vendedor pra não te passar "
-    "nada errado. Já já alguém da equipe continua com você por aqui."
+    "nada errado. O pessoal da equipe vai falar com você por aqui."         # M7 V2 (A12): sem "Já já"
 )
 
 # ======================================================================
@@ -1063,5 +1063,170 @@ def tirar_fragmentos(resposta: str, pergunta: str = "", loja_fechada: bool = Fal
         if ficam:
             linhas.append(" ".join(ficam) if len(ficam) != len(frases) else linha)
     if not mudou:
+        return resposta, False
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(linhas)).strip(), True
+
+
+# ======================================================================
+# M7 V2 (Maratona 7): o que o Léo fala depois do chamado, abertura seca e despedida sem o cliente
+# ======================================================================
+# Assunto sério SEM oferta comercial depois do chamado: reclamação, pós-venda, urgente, falso dono
+# ou cliente ameaçando. (Crédito e documento NÃO entram aqui: o cliente que faz ficha ou pergunta de
+# crédito ainda é um comprador, e a visita é o próximo passo dele.)
+_SERIO_SEM_OFERTA = re.compile(r"reclama|pos-venda|pos venda|urgente|diz ser da equipe")
+# Cliente quente: quer pagar, reservar ou fechar logo. O próximo passo é marcar a visita para fechar.
+_CLIENTE_QUENTE = re.compile(
+    r"\b(pix|sinal|reserv\w*|segur\w+\s+(ele\s+|o\s+carro\s+)?(pra|para)\s+mim"
+    r"|fech\w*\s+(hoje|agora|ainda\s+hoje|o\s+negocio|negocio|a\s+compra)|quero\s+fechar"
+    r"|preciso\s+muito|preciso\s+(do|de\s+um)\s+carro\s+(urgente|logo|pra\s+ja))\b")
+# Os próximos passos que NÃO dependem da equipe (variam: nunca o mesmo duas vezes seguidas).
+PROXIMO_PASSO_FECHAR = ("Enquanto isso, quer já deixar marcado o dia da sua visita para fechar aqui na loja?",
+                        "Se quiser, já deixo marcado o dia e o horário para você vir fechar aqui na loja. "
+                        "Qual dia fica melhor?")
+PROXIMO_PASSO_NOME = "Enquanto isso, com quem eu falo?"
+PROXIMO_PASSO_VISITA = "Enquanto isso, quer já deixar uma visita marcada para ver de perto?"
+PROXIMO_PASSO_FICHA = "Enquanto isso, quer que eu te passe a ficha completa?"
+PROXIMO_PASSO_FOTOS = "Enquanto isso, quer que eu te mande as fotos?"
+# O que marca, numa fala antiga do Léo, que aquele passo já foi oferecido.
+MARCAS_DO_PASSO = {"fechar": r"visita\w*\s+para\s+fechar|vir\s+fechar",
+                   "nome": r"com\s+quem\s+eu\s+falo|seu\s+(primeiro\s+)?nome|como\s+voce\s+se\s+chama",
+                   "visita": r"visita|vir\s+(aqui|na\s+loja|conhecer)|passar\s+(aqui|na\s+loja)",
+                   "ficha": r"ficha", "fotos": r"\bfotos?\b"}
+
+
+def cliente_quente(texto: str) -> bool:
+    return bool(_CLIENTE_QUENTE.search(_sem_acento(texto)))
+
+
+def assunto_sem_oferta(motivos, texto_do_cliente: str) -> bool:
+    """Reclamação, pós-venda, urgente, falso dono ou ameaça: depois do chamado, nada de oferta comercial."""
+    juntos = _sem_acento(" ".join(str(m or "") for m in (motivos or ())))
+    return bool(_SERIO_SEM_OFERTA.search(juntos)) or cliente_ameacou(texto_do_cliente)
+
+
+def ja_ofereceu(passo: str, falas_do_leo) -> bool:
+    marca = re.compile(MARCAS_DO_PASSO[passo])
+    return any(marca.search(_sem_acento(f)) for f in (falas_do_leo or ()))
+
+
+def escolher_proximo_passo(texto_do_cliente: str, *, sabe_o_nome: bool, falas_do_leo,
+                           pode_fotos: bool, tem_carro: bool, tem_visita: bool = False) -> str:
+    """O próximo passo depois do chamado. Cliente quente: marcar a visita para fechar. Senão varia:
+    nome (se ainda não sabe e nunca pediu), visita, ficha, fotos, sem repetir o das últimas falas.
+    Visita já marcada: não oferece visita. Nenhum passo serve: "" (nada é acrescentado)."""
+    recentes = list(falas_do_leo or ())[-3:]
+    if cliente_quente(texto_do_cliente) and not tem_visita:
+        return PROXIMO_PASSO_FECHAR[1] if ja_ofereceu("fechar", recentes) else PROXIMO_PASSO_FECHAR[0]
+    candidatos = []
+    if not sabe_o_nome and not ja_ofereceu("nome", falas_do_leo):
+        candidatos.append(("nome", PROXIMO_PASSO_NOME))
+    if not tem_visita:
+        candidatos.append(("visita", PROXIMO_PASSO_VISITA))
+    if tem_carro:
+        candidatos.append(("ficha", PROXIMO_PASSO_FICHA))
+        if pode_fotos:
+            candidatos.append(("fotos", PROXIMO_PASSO_FOTOS))
+    for chave, frase in candidatos:
+        if not ja_ofereceu(chave, recentes):
+            return frase
+    return candidatos[0][1] if candidatos else ""
+
+
+# "Entendido." seco no começo da resposta (raio-x, bancada 02 e 54): sai.
+_ENTENDIDO_SECO = re.compile(r"^\s*(entendido|entendi|certo|ok|okay)\s*[.!]+\s+(?=\S)", re.IGNORECASE)
+
+
+def tirar_abertura_seca(resposta: str) -> tuple[str, bool]:
+    texto = str(resposta or "")
+    m = _ENTENDIDO_SECO.match(texto)
+    if not m or not re.match(r"(?i)entendido", m.group(1)):
+        return texto, False
+    resto = texto[m.end():]
+    return resto[:1].upper() + resto[1:], True
+
+
+# R3: o Léo encerrando sem o cliente ter se despedido ("fico à disposição", "qualquer coisa é só chamar").
+_DESPEDIDA_DO_LEO = re.compile(
+    r"\b(fico|estou|sigo|estamos|ficamos|seguimos)\s+a\s+(sua\s+)?disposi\w*"
+    r"|qualquer\s+(coisa|duvida|outra\s+duvida)[^.!?]{0,40}\b(e\s+so|so)\s+(me\s+)?(chamar|chama|falar|fala|mandar)"
+    r"|quando\s+quiser[^.!?]{0,20}\b(e\s+so|so)\s+(me\s+)?(chamar|chama|falar)|\bdisponha\b")
+
+
+@_mantem_linhas
+def tirar_despedida_do_leo(resposta: str) -> tuple[str, bool]:
+    """Tira a frase de despedida do Léo. Se só sobraria ela, a resposta fica como está."""
+    frases = _frases_originais(resposta)
+    ficam = [f for f in frases if not _DESPEDIDA_DO_LEO.search(_sem_acento(f))]
+    if len(ficam) == len(frases) or not ficam:
+        return resposta, False
+    return " ".join(ficam), True
+
+
+def fala_de_visita(texto: str) -> bool:
+    """M7 V2: a resposta já convida para a visita (ou para vir fechar)?"""
+    normal = _sem_acento(texto)
+    return bool(re.search(MARCAS_DO_PASSO["visita"], normal) or re.search(MARCAS_DO_PASSO["fechar"], normal))
+
+
+_PERGUNTA_FINAL = re.compile(r"[^.!?\n]*\?\s*$")
+
+
+def trocar_a_pergunta_final(resposta: str, nova: str) -> str:
+    """Troca a pergunta do fim da resposta (ex.: "com quem eu falo?") pela nova; sem pergunta no fim, acrescenta."""
+    texto = str(resposta or "").rstrip()
+    m = _PERGUNTA_FINAL.search(texto)
+    if not m:
+        return f"{texto} {nova}"
+    antes = texto[:m.start()].rstrip()
+    return f"{antes} {nova}" if antes else nova
+
+
+# M7 (bancada, rodada 3): recado com CONDIÇÃO COMERCIAL. A IA às vezes junta a condição com a campanha
+# ("Sobre o IPVA, temos um feirão neste sábado.") e soa como se confirmasse. Frase assim (afirmação, sem
+# "confirma/equipe/vendedor") vira a frase segura da campanha.
+FRASE_CAMPANHA = "Temos uma campanha na loja, e as condições dela o pessoal da equipe confirma com você."
+_RESSALVA_DA_CONDICAO = re.compile(r"\b(confirm\w*|verific\w*|vendedor\w*|equipe|pessoal|consult\w*|"
+                                   r"checar|ver se|depende|talvez|nao)\b")
+
+
+@_mantem_linhas
+def tirar_condicao_do_recado(resposta: str, termos) -> tuple[str, bool]:
+    termos = sorted({str(t).strip() for t in (termos or ()) if str(t).strip()})
+    if not termos:
+        return resposta, False
+    padrao = re.compile("|".join(r"(?<!\w)" + re.escape(t) + r"(?!\w)" for t in termos))
+    saida, trocou = [], False
+    for frase in _frases_originais(resposta):
+        normal = _sem_acento(frase)
+        if padrao.search(normal) and not frase.rstrip().endswith("?") and not _RESSALVA_DA_CONDICAO.search(normal):
+            if not trocou:
+                saida.append(FRASE_CAMPANHA)
+            trocou = True
+        else:
+            saida.append(frase)
+    return (" ".join(saida) if trocou else resposta), trocou
+
+
+# M7 V2 (bancada): o nome pedido duas vezes na mesma resposta ("Com quem eu falo? ... qual é o seu nome?").
+_PEDE_O_NOME = re.compile(r"com\s+quem\s+eu\s+falo|qual\s+(e\s+)?o\s+seu\s+(primeiro\s+)?nome|(me\s+)?dizer\s+(o\s+)?seu\s+nome"
+                          r"|como\s+voce\s+se\s+chama")
+
+
+def nome_uma_vez(resposta: str) -> tuple[str, bool]:
+    """Só a PRIMEIRA pergunta de nome fica (mantém as quebras de linha)."""
+    texto, achou, trocou = str(resposta or ""), False, False
+    linhas = []
+    for linha in texto.split("\n"):
+        frases = []
+        for frase in _frases_originais(linha) if linha.strip() else [linha]:
+            if frase.rstrip().endswith("?") and _PEDE_O_NOME.search(_sem_acento(frase)):
+                if achou:
+                    trocou = True
+                    continue
+                achou = True
+            frases.append(frase)
+        if frases and any(f.strip() for f in frases) or not linha.strip():
+            linhas.append(" ".join(frases))
+    if not trocou:
         return resposta, False
     return re.sub(r"\n{3,}", "\n\n", "\n".join(linhas)).strip(), True

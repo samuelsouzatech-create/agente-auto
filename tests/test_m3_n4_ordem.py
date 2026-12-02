@@ -15,10 +15,12 @@ RAIZ = Path(__file__).resolve().parents[1]
 def test_lista_unica_na_ordem_combinada():
     from app.core.pos_processamento import PASSOS
     assert [p.__name__ for p in PASSOS] == [
-        "texto_interno", "preco_inventado", "frases_proibidas", "regra_de_entrada", "risco_e_politica",
+        "texto_interno", "abertura_seca", "preco_inventado", "frases_proibidas", "regra_de_entrada", "risco_e_politica", "condicao_do_recado",
         "promessa_de_foto", "elogio_da_foto", "estado_sem_ficha", "agendamento", "chamado_pelo_codigo",
-        "pos_venda_e_urgencia", "aviso_de_chamado", "falso_dono", "emoji", "palavra_de_tempo", "dia_de_reabertura", "fragmentos", "endereco_da_loja", "repeticoes",
-        "frase_de_oferta"]   # N5: + palavra_de_tempo; N5b: + dia_de_reabertura, fragmentos; RG1: + endereco_da_loja
+        "pos_venda_e_urgencia", "aviso_de_chamado", "falso_dono", "emoji", "palavra_de_tempo", "dia_de_reabertura", "fragmentos", "endereco_da_loja", "repeticoes", "nome_uma_vez",
+        "despedida", "frase_de_oferta", "proximo_passo"]
+    # N5: + palavra_de_tempo; N5b: + dia_de_reabertura, fragmentos; RG1: + endereco_da_loja;
+    # M7 V2: + abertura_seca, despedida e proximo_passo
 
 
 def test_guardas_linha_a_linha_na_definicao_e_sem_reatribuir_no_fim():

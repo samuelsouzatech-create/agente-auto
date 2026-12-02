@@ -444,7 +444,7 @@ def test_faixa_e_prazos_configuraveis():
 
 def test_segundo_e_terceiro_toques_nao_mudam():
     loja = lojas.carregar_loja(1)
-    assert list(loja.get("remarketing.intervalos_h")) == [48, 120, 288]
+    assert list(loja.get("remarketing.intervalos_h")) == [48, 48, 120]   # M7 (V1): 2º em 48 h, 3º em 120 h
     assert loja.get("remarketing.horario_envio") == "09:00-19:00"
 
 

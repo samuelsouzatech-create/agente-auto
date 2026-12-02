@@ -157,12 +157,13 @@ def test_envio_real_sem_modelo_aprovado_nao_envia():
     assert (passo["estado"], passo["motivo"]) == ("bloqueado", "modelo_nao_aprovado")
 
 
-def test_sem_nome_bloqueia():
+def test_sem_nome_usa_o_modelo_sem_nome():
+    """M7 V2 (A8, R10): sem o nome, o pós-venda usa a versão "_sem_nome" do modelo (antes: bloqueava)."""
     _ligar()
     _importar("telefone;carro;data_compra\n81999998888;Honda Civic 2019;29/10/2026\n")
     agendar_base(1, agora=AGORA)
     t = rodar_pos_venda(AGORA, envio_real=False, enviador=EnviadorFalso(), lojas=[1])
-    assert t["bloqueado"] == 1 and t["simulado"] == 0
+    assert t["bloqueado"] == 0 and t["simulado"] == 1
 
 
 def test_job_cancela_se_a_compra_sumiu():

@@ -349,3 +349,42 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
 - 01/12/2026, Maratona 6 (Partes C e D, só leitura): `docs/raio_x_vendas.md` (regras que deixam o cliente esfriar,
   TOP 10 com decisão x defeito) e `docs/raio_x_implantacao.md` (passos para implantar uma loja nova; 4 só por terminal).
   Nenhuma decisão nova: as sugestões esperam o Samuel.
+- 01/12/2026, M7 Parte A (Maratona 7): merge do RG3c e dos raio-x na `main` (3464 testes); tags `agente-rg3c` e
+  `agente-raio-x`. Nada mudou.
+- 01/12/2026, M7 V1: **DECISÕES do Samuel e do analista.** (1) "Vou pensar" sem prazo NÃO registra `pediu_tempo`
+  (vale o ciclo normal: sem cutucada, 1º toque em 2 h); só com o prazo do cliente ("mês que vem", "depois do dia
+  10", "daqui a 15 dias"), até a data dele; o `pediu_tempo` cai sozinho quando o cliente volta a escrever (substitui
+  o "30 dias sem data" do Bloco 7A). (2) Chamado aguardando ou assumido sem nenhuma mensagem há 48 h fecha sozinho
+  (motivo `parado`, migração **27**), avisa o gestor, e o cliente volta ao ciclo (`handoff.fechar_parado_h`, só do
+  operador). (3) Carro vendido sem parecido: retomada geral em vez de bloquear. (4) 2º toque 48 h depois do 1º e 3º
+  120 h depois do 2º (eram 120 e 288; `intervalos_h` passa a ser só do operador); freio de 6 em 30 dias mantido.
+  (5) Simulação só com a taxa CADASTRADA pela loja (sem ela, a ferramenta manda passar à equipe; o 1,9% do produto
+  não é mais usado); campos opcionais `financiamento.entrada_minima_pct` e `financiamento.prazo_maximo_meses`; a
+  simulação continua na espera do vendedor (sempre como estimativa). (6) Guarda da troca aceita "a avaliação com a
+  equipe". Próxima migração livre: 28.
+- 01/12/2026, M7 V2: **DECISÕES do Samuel e do analista.** Toda resposta que abre ou cita o chamado termina com um
+  próximo passo que não depende da equipe (visita, fotos, ficha, nome), variando; cliente quente (pix, sinal,
+  reserva, "fechar hoje", "preciso muito") = marcar a visita para fechar; reclamação/assunto sério sem oferta; frase
+  de oferta permitida com chamado; nunca "Entendido." seco. O Léo pede o primeiro nome cedo, uma vez; modelos
+  "_sem_nome" de retomada e pós-venda em vez de bloquear (precisam de aprovação na Meta). Instagram: interesse real
+  = pedir o WhatsApp dizendo para que é. Sem "fico à disposição" se o cliente não se despediu. "Já já" sai da frase
+  segura; a guarda de agenda abre o chamado; frases fixas com próximo passo; a IA tenta de novo 1 vez antes do erro.
+  Sem migração (próxima livre continua 28).
+- 01/12/2026, M7 V3: **DECISÕES do Samuel e do analista.** O Léo decide pela CONVERSA, não pelo status do chamado:
+  a 1ª resposta do vendedor pelo painel assume sozinha (com o nome); cliente sem resposta de humano numa conversa com
+  vendedor -> lembrete ao vendedor em 10 min, gestor em 20 min e o Léo responde só o básico em 30 min (na hora fora do
+  horário da equipe), sem negociar e sem dizer que o vendedor sumiu; o chamado continua com o vendedor
+  (`handoff.assumido_*`, só do operador). Vendedor falou por último e o cliente sumiu -> régua normal (cutucada, toques)
+  mesmo com chamado aberto, citando a fala dele sem repetir valores. A equipe responde pelo painel (WhatsApp pessoal o
+  sistema não vê). Visita com data de verdade (**migração 28**): carência até o dia da visita; no dia seguinte, 10:00,
+  "Conseguiu vir? Quer remarcar?" (modelo `visita_remarcar`). Leitura do Claude a confirmar: chamado AGUARDANDO
+  continua com o Léo respondendo na hora (os 10/20/30 min valem com um vendedor na conversa). Próxima livre: 29.
+- 01/12/2026, M7 IM: implantação sem terminal. Token no cofre pela tela Canais ("Colar o token", só grava), "Descobrir
+  o número do Telegram" (link do bot de avisos com código), serviço ÚNICO de bots do Telegram no Docker (serviço
+  `telegram`, perfil "telegram": liga todos os bots dos canais ativos e confere a cada minuto), a chave geral de envio
+  real continua no `.env` (proteção) mas aparece nas telas; checklist com limite mensal (obrigatório) e taxa
+  (recomendado). **Migração 29 usada** (códigos do Telegram e "bot ouvindo"); próxima livre: 30. Implantar uma loja
+  nova: 22 passos de tela e 1 de terminal (a chave geral, de propósito).
+- 01/12/2026, M7 bancada final: guardas novas em código achadas na bancada (cliente quente troca a pergunta final pela
+  visita para fechar; a condição de recado comercial só a equipe confirma; o nome é pedido uma vez por resposta) e
+  roteiros antigos ajustados ao RG3c/V1. Nada mudou nas decisões. Gemini na maratona: US$ 1,0216.

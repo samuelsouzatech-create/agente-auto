@@ -42,9 +42,11 @@ NOTA_CANAIS = ("Por onde os clientes falam com o assistente. A chave de cada can
                "guardada só no servidor: aqui aparece apenas se ela foi encontrada.")
 AJUDA_ID_CANAL = ("WhatsApp: a identificação do número na Meta. Telegram: o número do robô "
                   "(a parte antes dos dois-pontos da chave).")
-AJUDA_NOME_CHAVE = ("O nome com que a chave foi guardada no servidor, por exemplo "
-                    "WHATSAPP_TOKEN_LOJA2. Nunca cole a chave aqui. Pode ficar vazio quando o "
-                    "canal usa a chave principal do servidor.")
+AJUDA_NOME_CHAVE = ("Deixe vazio: a chave do canal fica guardada no cofre (depois de ligar o canal, use "
+                    "\"Colar o token\" no cartão dele). Só preencha se a chave já estiver no servidor com "
+                    "um nome, por exemplo WHATSAPP_TOKEN_LOJA2. Nunca cole a chave aqui.")      # M7 IM
+AJUDA_TOKEN = ("Cole a chave (token) que a Meta ou o BotFather deu. Ela é guardada cifrada no cofre e "
+               "nunca aparece de novo nesta tela. No Telegram, conferimos se a chave é deste robô.")   # M7 IM
 NOTA_NUMEROS = ("Enquanto a loja está em teste, só estes números conversam com o assistente. "
                 "No Telegram, use o número do chat da pessoa.")
 
@@ -171,6 +173,38 @@ def testar_conexao(loja_id, canal_id) -> tuple[bool, str]:
     if not canal["ativo"]:
         texto += " Atenção: o canal está desativado."
     return situacao == ENCONTRADA, texto
+
+
+class TokenRecusado(ValueError):
+    pass
+
+
+def guardar_token_do_canal(loja_id, canal_id: int, token: str) -> str:
+    """M7 IM: "Colar o token" na tela Canais. Só GRAVA (cifrado no cofre) e nunca devolve o token.
+    Telegram: o número antes dos dois-pontos tem de ser o id do robô deste canal."""
+    from app import cofre
+    from app.canais import id_bot_telegram
+    from app.registro import registrar
+    loja_id = exigir_loja(loja_id)
+    canal = next((c for c in listar_canais(loja_id) if c["id"] == canal_id), None)
+    if canal is None:
+        raise TokenRecusado("Este canal não é desta loja.")
+    token = str(token or "").strip()
+    if not token:
+        raise TokenRecusado("Cole o token antes de guardar.")
+    if len(token) > 1000 or any(ch.isspace() for ch in token):
+        raise TokenRecusado("O token tem espaço no meio ou está grande demais. Copie de novo, sem espaços.")
+    if canal["tipo"] == "telegram":
+        robo = id_bot_telegram(token)
+        if not robo.isdigit():
+            raise TokenRecusado("Isto não parece um token do Telegram (ele começa com números e dois-pontos).")
+        if robo != str(canal["id_externo"]):
+            raise TokenRecusado("Este token é de outro robô: o número antes dos dois-pontos não é o deste canal.")
+    if not cofre.tem_chave():
+        raise TokenRecusado("O cofre do servidor ainda não está ligado. Fale com quem cuida do servidor.")
+    cofre.guardar_token(loja_id, canal["tipo"], canal["id_externo"], token)
+    registrar("token_guardado_no_cofre", loja_id, None, {"canal": canal["tipo"]}, alvo=f"canal:{canal_id}")
+    return "Token guardado no cofre. Ele não aparece de novo nesta tela."
 
 
 def validar_canal_novo(tipo, id_externo, nome_chave) -> list[str]:

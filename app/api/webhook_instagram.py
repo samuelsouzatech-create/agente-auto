@@ -96,11 +96,12 @@ def _guardar_telefone(loja_id: int, lead_id: str, texto: str) -> None:
 def _com_whatsapp(loja_id: int, lead_id: str, texto_do_cliente: str, resultado) -> str:
     """IG3: quando o cliente pede ou o vendedor é chamado, o Léo oferece o WhatsApp da loja (código)."""
     from app.instagram import anexar_a_ultima_fala
-    from app.instagram_whatsapp import frase_do_whatsapp, telefone_do_lead
+    from app.instagram_whatsapp import frase_do_whatsapp, ja_pediu_o_whatsapp, telefone_do_lead
     from app.lojas import carregar_loja
     try:
         frase = frase_do_whatsapp(carregar_loja(loja_id), texto_do_cliente, bool(resultado.handoff_aberto),
-                                  bool(telefone_do_lead(loja_id, lead_id)))
+                                  bool(telefone_do_lead(loja_id, lead_id)),
+                                  ja_pediu=ja_pediu_o_whatsapp(loja_id, lead_id))     # M7 V2 (A9)
     except Exception:
         _log.exception("[Instagram] Não consegui montar a oferta do WhatsApp.")
         return resultado.texto

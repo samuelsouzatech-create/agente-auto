@@ -584,3 +584,40 @@ def test_rg3b_primeiro_toque_bom_dia_com_gemini(caso, gemini_contado):
         assert not any("ontem" in t["final"].lower() for t in textos)
         assert not any("madrugada" in t["final"].lower() for t in textos)                    # RG3c
     assert not [p for t in textos for p in t["problemas"] if p[0] == PROMESSA]
+
+
+# ---------------------------------------------------------------- Maratona 7, V1 (Gemini real)
+# R11: carro vendido sem parecido -> retomada GERAL pelo redator (sem carro; o vendido não é oferecido).
+CASOS_M7_V1 = [
+    dict(id="m7_vendido_sem_parecido", titulo="1º toque: carro vendido e sem parecido (retomada geral)", toque=1,
+         dados={**_dados("Ana", "", "sedã"), "vendido_sem_parecido": "Toyota Corolla 2021"},
+         historico=[_msg("cliente", "O Corolla 2021 ainda tá aí?"),
+                    _msg("leo", "Oi, Ana! Tá sim, o Corolla 2021 automático. Quer marcar uma visita para ver de perto?")]),
+    dict(id="m7_vendido_sem_parecido_2", titulo="2º toque: carro vendido e sem parecido (retomada geral)", toque=2,
+         dados={**_dados("", "", ""), "vendido_sem_parecido": "Honda Civic 2019"},
+         historico=[_msg("cliente", "quanto ta o civic 2019?"),
+                    _msg("leo", "O Civic 2019 está por R$ 98.000. Quer que eu te mande fotos?")]),
+]
+
+
+@pytest.mark.api
+@pytest.mark.parametrize("caso", CASOS_M7_V1, ids=[c["id"] for c in CASOS_M7_V1])
+def test_m7_v1_vendido_sem_parecido_com_gemini(caso, gemini_contado):
+    textos = []
+    for _ in range(2):
+        if _usd() >= TETO_USD:
+            break
+        (bruto, _uso), erro = _tentar(lambda: escrever_com_ia(LOJA, "m7", "whatsapp", caso["toque"], caso["dados"],
+                                                              caso["historico"]))
+        if erro:
+            continue
+        final = _limpar_texto(bruto, precos_da_conversa(caso["historico"]), LOJA)
+        origem = "ia" if final else "reserva"
+        final = final or _texto_reserva(LOJA, caso["dados"], caso["toque"])
+        textos.append({"bruto": bruto, "final": final, "origem": origem, "problemas": checar(caso, final)})
+    RESULTADOS_RG3B.append({"tipo": "M7 V1", "titulo": caso["titulo"], "textos": textos})
+    if not textos:
+        pytest.skip("sem resposta da API (teto ou erro)")
+    vendido = caso["dados"]["vendido_sem_parecido"].split()[1].lower()        # "corolla", "civic"
+    assert not [t["final"] for t in textos if t["origem"] == "reserva" and vendido in t["final"].lower()]
+    assert not [p for t in textos for p in t["problemas"] if p[0] == PROMESSA]

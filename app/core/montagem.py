@@ -45,7 +45,7 @@ FERRAMENTAS_UNIVERSAIS = [registrar_lead, acionar_handoff, buscar_conhecimento, 
 
 # Enquanto o vendedor não chega (decisão 1.12, opção B), o Léo não simula:
 # número de parcela é assunto que o vendedor fecha.
-FERRAMENTAS_FORA_DA_ESPERA = {"simular_financiamento"}
+FERRAMENTAS_FORA_DA_ESPERA: set[str] = set()     # M7 (V1): a simulação continua na espera do vendedor
 
 # Lista das tools do MOTOR (o agente usa para injetar loja_id). SG1: as do ramo vêm do pacote do
 # ramo (segmentos/<ramo>/ferramentas.py); o agente as reconhece por app/segmentos.py.
@@ -81,7 +81,7 @@ DESCRICOES = {
                             "IDENTIDADE e vem do cadastro da loja."),
     "registrar_interesse": ("o cliente deixa claro, com as palavras dele, que quer um tempo, "
                             "que não tem mais interesse ou que não quer mais receber mensagens. "
-                            "Na dúvida, não use. Quando ficar claro, chame NESTA resposta, com a loja aberta ou fechada, e não pergunte se pode registrar. Ex.: 'agora não dá, talvez mês que vem' = situacao pediu_tempo."),
+                            "Na dúvida, não use. Quando ficar claro, chame NESTA resposta, com a loja aberta ou fechada, e não pergunte se pode registrar. Ex.: 'agora não dá, talvez mês que vem' = situacao pediu_tempo com retomar_em_dias 30. 'Vou pensar' sem data: não use."),
 }
 
 AVISOS_MODULO_DESLIGADO = {
@@ -100,7 +100,8 @@ AVISOS_MODULO_DESLIGADO = {
 TEXTO_EM_ESPERA = """VENDEDOR A CAMINHO
 - Alguém da equipe de vendas já foi chamado para esta conversa e vai falar com o cliente por aqui.
 - Continue atendendo normalmente, como colega da equipe: dúvidas sobre carros, ficha técnica, fotos, horário, endereço e políticas da loja.
-- Preço negociado, desconto, simulação de parcelas, aprovação de crédito e reserva: diga com naturalidade que isso o pessoal das vendas acerta com ele (ex.: "isso o pessoal da equipe acerta com você por aqui").
+- Simulação de parcelas você continua fazendo, sempre como estimativa (a aprovação é do banco).
+- Preço negociado, desconto, aprovação de crédito e reserva: diga com naturalidade que isso o pessoal das vendas acerta com ele (ex.: "isso o pessoal da equipe acerta com você por aqui").
 - Não chame acionar_handoff de novo pelo mesmo assunto. Só chame se surgir um caso vermelho novo. Preço, simulação, parcelas, entrada e financiamento são do colega que já foi chamado: não são caso novo e não pedem outro chamado.
 - Nunca diga "aguarde na fila", "transferindo" ou qualquer coisa que soe como sistema."""
 
@@ -300,6 +301,29 @@ def _camada_da_retomada(retomada, agora) -> str:
         "sem insistir."
     )
 
+# M7 V3: o cliente escreveu, um vendedor cuida da conversa e ainda não respondeu (30 min no horário da
+# equipe, ou na hora fora dele). O Léo responde só o básico e o chamado continua com o vendedor.
+TEXTO_VENDEDOR_SUMIDO = """CONVERSA COM UM VENDEDOR (ele ainda não respondeu esta mensagem)
+- Um vendedor da equipe está cuidando deste cliente. Responda SÓ o básico: carros do estoque, ficha, fotos, horário, endereço, agenda de visita, simulação de parcelas (sempre como estimativa) e dúvidas da base de conhecimento.
+- NÃO negocie: nada de proposta, desconto, condição, reserva nem valor de troca. Isso é do vendedor.
+- Nunca diga que o vendedor sumiu, demorou ou não respondeu. Diga com naturalidade que você passa o assunto para quem está cuidando do atendimento dele.
+- Termine com um próximo passo que não depende da equipe (visita, fotos, ficha)."""
+
+
+def _camada_do_nome(cliente) -> str:
+    """M7 V2 (A8): o Léo sabe o nome? Já perguntou? (pergunta o primeiro nome UMA vez, cedo)."""
+    if not cliente:
+        return ""
+    nome = str(cliente.get("nome") or "").strip()
+    if nome:
+        return f"NOME DO CLIENTE\n- O cliente se chama {nome}. Não pergunte o nome."
+    if cliente.get("ja_perguntou"):
+        return ("NOME DO CLIENTE\n- Você já perguntou o nome e ele não disse. Não pergunte de novo; "
+                "siga a conversa.")
+    return ("NOME DO CLIENTE\n- Você ainda não sabe o nome. Pergunte o primeiro nome nesta resposta, junto "
+            "do que ele perguntou (ex.: \"com quem eu falo?\").")
+
+
 def _camada_do_cliente_da_casa(compras) -> str:
     """Etapa 2, Bloco 5B: só aparece para quem já comprou nesta loja."""
     if not compras:
@@ -367,7 +391,8 @@ def base_do_ramo(base: str, loja) -> str:
 
 def montar_prompt(loja, ferramentas, agora, *, em_espera: bool = False,
                   primeiro_contato: bool = False, retomada: dict | None = None,
-                  compras: list | None = None, recados: list | None = None) -> str:
+                  compras: list | None = None, recados: list | None = None,
+                  cliente: dict | None = None, vendedor_sumido: bool = False) -> str:
     base = base_do_ramo(_ler_arquivo(str(PASTA_PROMPTS / "base.md")), loja)
     segmento = _ler_arquivo(str(pasta_do_segmento(segmento_da_loja(loja)) / "prompt.md"))
     data = (f"DATA E HORA ATUAL: {agora.strftime('%d/%m/%Y %H:%M')} "
@@ -378,6 +403,8 @@ def montar_prompt(loja, ferramentas, agora, *, em_espera: bool = False,
         segmento,
         _guia_ferramentas(loja, ferramentas),
         _camada_do_momento(loja, em_espera, primeiro_contato),
+        TEXTO_VENDEDOR_SUMIDO if vendedor_sumido else "",                 # M7 V3
+        _camada_do_nome(cliente),
         _camada_do_cliente_da_casa(compras),
         _camada_da_retomada(retomada, agora),
         camada_dos_recados(recados or []),

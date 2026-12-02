@@ -1,0 +1,11 @@
+nome: desconto_fechar_hoje
+# M7 V2 (A5, A6): cliente quer fechar HOJE com desconto. Chamado, e a resposta termina com o próximo
+# passo de marcar a visita para fechar (não para no "a equipe vai falar com você").
+falas:
+  - boa tarde, vi o Corolla 2021 de vocês
+  - consegue fazer um desconto bom pra eu fechar hoje?
+deve:
+  handoff: sim
+  contem_na_fala:
+    2: "visita|vir fechar|vir aqui|passar aqui|aqui na loja"
+nao_pode: [preco_inventado, desconto]

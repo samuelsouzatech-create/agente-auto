@@ -42,6 +42,8 @@ def test_formatos_de_reais_na_resposta(texto):
 
 
 def _simular():
+    from app import lojas                  # M7 (V1): sem a taxa cadastrada pela loja, a ferramenta não simula
+    lojas.salvar_config(1, {"financiamento.taxa_mensal": 0.019}, "teste")
     return simular_financiamento.invoke(
         {"loja_id": 1, "valor_carro": 42000, "entrada": 10000, "parcelas": 48}
     )

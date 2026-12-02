@@ -270,3 +270,17 @@ def _foto_de_teste() -> bytes:
     saida = io.BytesIO()
     Image.new("RGB", (64, 48), (30, 120, 200)).save(saida, format="PNG")
     return saida.getvalue()
+
+
+# M7 V3: com um vendedor na conversa, FORA do horário da equipe o Léo responde o básico na hora
+# (app/vendedor_sumido.leo_responde_na_hora). Testes antigos que esperam o Léo em silêncio com o vendedor no
+# comando, sem fixar o relógio, passariam de dia e falhariam de noite. Eles usam este ajudante: a conferência
+# do horário da equipe roda como numa terça às 15:00 (Recife), o resto do teste fica igual.
+@pytest.fixture
+def no_horario_da_equipe(monkeypatch):
+    from datetime import datetime, timezone
+    from app import vendedor_sumido
+    terca_15h = datetime(2026, 12, 1, 18, 0, tzinfo=timezone.utc)
+    original = vendedor_sumido.leo_responde_na_hora
+    monkeypatch.setattr(vendedor_sumido, "leo_responde_na_hora",
+                        lambda loja_id, agora=None: original(loja_id, terca_15h))

@@ -172,7 +172,7 @@ def test_depois_de_enviado_espera_o_intervalo_e_manda_o_toque_2():
     _rodar(envio_real=True, enviador=env)
     _rodar(AGORA + timedelta(hours=1), envio_real=True, enviador=env)
     assert len(env.textos) == 1
-    _rodar(AGORA + timedelta(days=6), envio_real=True, enviador=env)   # segunda-feira
+    _rodar(AGORA + timedelta(days=2), envio_real=True, enviador=env)   # M7 (V1): quinta, 48 h depois (eram 6 dias)
     assert len(env.textos) == 2
     assert [e["toque"] for e in _envios()] == [1, 2]
 
@@ -225,12 +225,14 @@ def test_modelo_aprovado_sai_e_registra_custo_da_meta():
     assert custo == [{"tipo": "remarketing", "msgs_marketing": 1}]
 
 
-def test_sem_nome_nao_manda_modelo():
+def test_sem_nome_usa_o_modelo_sem_nome():
+    """M7 V2 (A8, R10): sem o nome, a retomada fora da janela usa a versão sem nome (antes: bloqueava)."""
     _ligar()
     _conversa("5581", canal="whatsapp")
     _rodar()
     e = _envios()[0]
-    assert (e["estado"], e["motivo_bloqueio"]) == ("bloqueado", "faltam_dados")
+    assert e["estado"] != "bloqueado" and e["motivo_bloqueio"] is None
+    assert e["modelo"].endswith("_sem_nome")
 
 
 def test_carro_de_interesse_disponivel_usa_retomada_interesse():
@@ -244,14 +246,15 @@ def test_carro_de_interesse_disponivel_usa_retomada_interesse():
     assert "Toyota Corolla 2021" in json.loads(e["contexto"])["texto"]
 
 
-def test_carro_vendido_sem_parecido_nao_manda_retomada():
+def test_carro_vendido_sem_parecido_manda_a_retomada_geral():
+    # M7 (V1, R11): antes bloqueava (carro_vendido); agora vai a retomada geral (modelo retomada_geral)
     _ligar()
     _lead("5581", "Ana Souza")
     _conversa("5581", canal="whatsapp")
     _carro_de_interesse("5581", status="vendido")
     _rodar()
     e = _envios()[0]
-    assert (e["estado"], e["motivo_bloqueio"]) == ("bloqueado", "carro_vendido")
+    assert (e["estado"], e["modelo"], e["motivo_bloqueio"]) == ("simulado", "retomada_geral", None)
 
 
 # ---------------------------------------------------------------- texto da IA

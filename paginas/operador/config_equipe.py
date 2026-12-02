@@ -114,6 +114,29 @@ def _pessoa(loja, p: dict, ger: int) -> None:
             st.rerun()
         if p["ativo"] and p["papel"] in PAPEIS_COM_LINK:
             _link_de_senha(loja, p)
+        if p["ativo"]:
+            _descobrir_numero(loja, p)
+
+
+AJUDA_DESCOBRIR = ("Gera um link do bot de avisos. A pessoa abre no celular e toca em Começar: o número "
+                   "do chat dela entra sozinho no Telegram de aviso. O link vale 24 h, uma vez.")
+
+
+def _descobrir_numero(loja, p: dict) -> None:
+    # M7 IM: "Descobrir meu número" do Telegram (antes era o script pegar_chat_id.py no terminal).
+    from app.codigos_telegram import link_para
+    chave = f"_eq_tg_{loja.id}_{p['id']}"
+    if st.button("📲 Descobrir o número do Telegram", key=f"eq_tg_{loja.id}_{p['id']}", help=AJUDA_DESCOBRIR):
+        try:
+            st.session_state[chave] = link_para(loja.id, "usuario", usuario_id=p["id"])[0]
+        except ValueError as erro:
+            st.session_state.pop(chave, None)
+            st.error(str(erro))
+    link = st.session_state.get(chave)
+    if link:
+        st.caption(f"Mande este link só para {para_streamlit(p['nome'])}. Depois que a pessoa tocar em "
+                   "Começar, recarregue a tela: o número do chat aparece no cadastro.")
+        st.code(link, language=None)
 
 
 AJUDA_LINK = ("Para o primeiro acesso ou quando a pessoa esqueceu a senha. Até existir envio "

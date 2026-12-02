@@ -97,3 +97,42 @@ Observações por passo:
   bot da loja (grande)** e o **token no cofre (médio)**.
 - O resto (identidade, horário, equipe, links de senha, estoque, fotos, conhecimento, canal, módulos, régua,
   checklist e colocar no ar) já é tela.
+
+---
+
+## Atualização da Maratona 7, parte V3 (01/12/2026)
+
+### Regra de implantação (M7, V3): a equipe responde PELO PAINEL
+- O vendedor responde o cliente pelo painel da loja (Atender > conversa). A **primeira resposta pelo painel assume
+  a conversa sozinha**, com o nome de quem respondeu (ninguém precisa clicar em "Assumir").
+- **Resposta pelo WhatsApp pessoal (ou pelo celular da loja fora do sistema) o sistema NÃO VÊ**: para o Léo, o
+  cliente continua sem resposta. Aí valem os avisos do "vendedor sumido" (lembrete ao vendedor em 10 min e ao gestor
+  em 20 min, no horário da equipe) e, em 30 min (ou na hora, fora do horário da equipe), o Léo responde o básico ao
+  cliente. Isso precisa ser dito à equipe no treinamento. (No Instagram, a resposta pelo app da Meta aparece.)
+
+
+---
+
+## Atualização da Maratona 7, parte IM (01/12/2026): nova contagem
+
+### Passos que eram TERMINAL e viraram TELA (parte IM)
+| # | Passo | Antes | Agora |
+|---|---|---|---|
+| 2 | Token do bot no cofre | `python scripts/cofre.py cadastrar ...` | **TELA**: Configuração > Canais > cartão do canal > "Colar o token" (só grava, cifrado; confere o id do bot no Telegram). Ordem: ligar o canal, depois colar o token. |
+| 8 | Número do chat do Telegram de cada pessoa | `python scripts/pegar_chat_id.py` | **TELA**: Configuração > Equipe > "Descobrir o número do Telegram" (link do bot de avisos com código; a pessoa toca em Começar e o número entra sozinho). |
+| 15 | Subir o bot da loja | um processo por loja no terminal ou editar o compose | **TELA/automático**: o serviço único de bots (Docker `telegram`, perfil "telegram", `app/servico_bots.py`) liga TODOS os bots dos canais Telegram ativos e confere a cada minuto: loja nova entra sozinha. A tela Canais mostra "Bot ouvindo" ou "Bot parado: <motivo>". |
+| 16 | Número de teste do Telegram | número do chat via script | **TELA**: Configuração > Canais > "Descobrir o número do Telegram de quem vai testar". |
+| 22 | Chave geral de envio real do servidor | `.env` + reiniciar o relógio, e só a tela de Envios dizia | Continua no `.env` **de propósito** (proteção), mas a tela de Envios e o Resumo mostram claramente se ela está ligada ou desligada, por tipo. |
+
+Também na IM: as ajudas do checklist usam os nomes de tela de hoje (Configuração > Equipe / Canais), a ajuda do
+"nome da chave" fala do cofre ("deixe vazio"), o checklist ganhou **Limite mensal de mensagens (obrigatório)** e
+**Taxa do financiamento (recomendado)**, o Resumo mostra a **ordem dos passos** e o campo de horário explica que é o
+horário da EQUIPE (o Léo atende 24 h).
+
+### Nova contagem
+- **23 passos; 22 TELA (ou fora do sistema, como criar o bot no BotFather) e 1 TERMINAL**: a chave geral de envio
+  real do servidor (passo 22), que fica no `.env` por decisão (proteção contra disparo por engano), agora visível nas
+  telas.
+- Uma vez por SERVIDOR (não por loja): subir o Docker com o perfil do Telegram (`docker compose --profile telegram
+  up -d`) e configurar no `.env` o bot de avisos (`TELEGRAM_AVISOS_TOKEN`, e opcionalmente `TELEGRAM_AVISOS_BOT_NOME`).
+  Depois disso, implantar uma loja nova não precisa de terminal.

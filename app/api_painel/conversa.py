@@ -108,9 +108,10 @@ def motivo_para_nao_assumir(f: dict, nome: str):
 
 def motivo_para_nao_responder(f: dict, janela: dict, nome: str, *, demo: bool):
     """demo: a loja é de demonstração (Q2): lá a resposta pelo simulador é gravada no histórico."""
-    if f["estado"] != ASSUMIDO:
+    if f["estado"] == NENHUM:
         return "Assuma a conversa antes de responder."
-    if f["assumido_por"] != nome:
+    # M7 V3: chamado esperando vendedor: a primeira resposta pelo painel assume sozinha ("em atendimento").
+    if f["estado"] == ASSUMIDO and f["assumido_por"] != nome:
         return f"Esta conversa está com {f['assumido_por'] or 'outra pessoa'}."
     canal = f["canal"]
     if canal not in CANAIS_COM_ENVIO:

@@ -267,6 +267,7 @@ def test_mesmo_vendedor_assumir_de_novo_e_inofensivo(banco_temporario):
 # C) SILÊNCIO DO LÉO QUANDO O HUMANO ASSUME
 # ======================================================================
 
+@pytest.mark.usefixtures("no_horario_da_equipe")   # M7 V3: o silêncio com vendedor vale no horário da equipe
 def test_whatsapp_leo_em_silencio_mas_mensagem_do_cliente_e_salva(whatsapp):
     from app.handoff import assumir_handoff
     from app.mensagens import historico_do_lead
@@ -282,6 +283,7 @@ def test_whatsapp_leo_em_silencio_mas_mensagem_do_cliente_e_salva(whatsapp):
     assert [(m["direcao"], m["conteudo"]) for m in hist] == [("cliente", "e aí, consegue baixar o valor?")]
 
 
+@pytest.mark.usefixtures("no_horario_da_equipe")   # M7 V3: o silêncio com vendedor vale no horário da equipe
 def test_whatsapp_leo_volta_a_responder_depois_de_devolvido(whatsapp):
     from app.handoff import assumir_handoff, devolver_ao_agente
     wh, grafo, saidas = whatsapp
@@ -316,6 +318,7 @@ def test_silencio_vale_so_para_o_lead_com_humano(whatsapp):
     assert grafo.entradas == ["oi, tem Civic?"]
 
 
+@pytest.mark.usefixtures("no_horario_da_equipe")   # M7 V3: o silêncio com vendedor vale no horário da equipe
 def test_silencio_libera_o_lock_do_lead(whatsapp):
     """O retorno antecipado (silêncio) cai no `finally`: o lock não pode
     ficar preso, senão o lead trava por 60 s depois que o Léo voltar."""
@@ -332,6 +335,7 @@ def test_silencio_libera_o_lock_do_lead(whatsapp):
     assert grafo.entradas == ["y"]
 
 
+@pytest.mark.usefixtures("no_horario_da_equipe")   # M7 V3: o silêncio com vendedor vale no horário da equipe
 def test_telegram_leo_em_silencio_mas_mensagem_e_salva(monkeypatch, redis_falso, banco_temporario):
     from app.handoff import assumir_handoff
     from app.mensagens import historico_do_lead
@@ -383,9 +387,10 @@ def test_guarda_grava_a_mensagem_segura_e_nao_o_preco_inventado(whatsapp):
     grafo.resposta = "O Civic sai por R$ 77.000"   # preço sem origem em tool
     asyncio.run(wh.processar_mensagem("5581", "quanto é o Civic?"))
 
-    assert saidas.respostas == [("5581", MENSAGEM_SEGURA)]
+    # M7 V2 (A5): o chamado da guarda ganha o próximo passo (o nome, que o Léo ainda não sabe)
+    assert saidas.respostas == [("5581", MENSAGEM_SEGURA + " Enquanto isso, com quem eu falo?")]
     hist = historico_do_lead("5581", 1)
-    assert hist[-1]["direcao"] == "leo" and hist[-1]["conteudo"] == MENSAGEM_SEGURA
+    assert hist[-1]["direcao"] == "leo" and hist[-1]["conteudo"] == MENSAGEM_SEGURA + " Enquanto isso, com quem eu falo?"
     assert all("77.000" not in m["conteudo"] for m in hist)
     assert estado_do_handoff("5581", 1) == "aguardando_humano"
 

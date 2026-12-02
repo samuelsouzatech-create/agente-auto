@@ -79,7 +79,8 @@ CAMPOS: tuple[Campo, ...] = (
     Campo("fuso", "Fuso horário", "texto", "Identidade",
           'Ex.: "America/Recife", "America/Sao_Paulo".'),
     Campo("atendimento.horario_humano", "Horário do atendimento humano", "horario",
-          "Atendimento", 'Formato "09:00-18:00".'),
+          "Atendimento", 'Formato "09:00-18:00". É o horário da EQUIPE (vendedores): os avisos de chamado '
+          "contam só dentro dele. O assistente atende 24 h, todos os dias."),         # M7 IM
     Campo("atendimento.dias_humano", "Dias do atendimento humano", "dias", "Atendimento"),
     Campo("atendimento.horario_semana", "Horário de cada dia", "semana", "Atendimento",
           'Ex.: "Seg 08:00-18:00; Ter 08:00-18:00; Qua 08:00-18:00; Qui 08:00-18:00; '
@@ -109,8 +110,26 @@ CAMPOS: tuple[Campo, ...] = (
           "Já define a cor amarela da fila."),
     Campo("handoff.gestor_min", "Minutos até avisar o gestor", "inteiro", "Handoff",
           "Já define a cor vermelha da fila."),
+    Campo("handoff.fechar_parado_h", "Horas até fechar um chamado parado", "inteiro", "Handoff",
+          "Chamado sem nenhuma mensagem (cliente, vendedor ou assistente) por este tempo fecha sozinho, "
+          "o gestor é avisado e o cliente volta às retomadas. Padrão 48.", dono="operador"),
+    Campo("handoff.assumido_reaviso_min", "Minutos até lembrar o vendedor (cliente sem resposta)", "inteiro",
+          "Handoff", "Com um vendedor na conversa, o cliente escreveu e ninguém respondeu: o vendedor recebe "
+          "um lembrete depois destes minutos do horário da equipe. Padrão 10.", dono="operador"),
+    Campo("handoff.assumido_gestor_min", "Minutos até avisar o gestor (cliente sem resposta)", "inteiro",
+          "Handoff", "Mesma situação: o gestor é avisado depois destes minutos. Padrão 20.", dono="operador"),
+    Campo("handoff.assumido_leo_volta_min", "Minutos até o assistente responder o básico", "inteiro",
+          "Handoff", "Mesma situação: depois destes minutos (ou na hora, fora do horário da equipe) o "
+          "assistente responde só o básico e passa para quem está cuidando. A conversa continua com o "
+          "vendedor. Padrão 30.", dono="operador"),
     Campo("financiamento.taxa_mensal", "Taxa da simulação", "percentual", "Financiamento",
-          "Usada nas simulações do agente. Entre 0,1% e 6% ao mês."),
+          "Usada nas simulações do agente. Entre 0,1% e 6% ao mês. Sem a taxa salva pela loja, o "
+          "assistente não simula: passa o pedido para a equipe."),
+    Campo("financiamento.entrada_minima_pct", "Entrada mínima (% do valor do carro)", "inteiro_opcional",
+          "Financiamento", "Opcional, de 0 a 90. Abaixo dela, o assistente avisa o cliente na simulação. "
+          "Vazio = sem mínimo."),
+    Campo("financiamento.prazo_maximo_meses", "Prazo máximo (meses)", "inteiro_opcional", "Financiamento",
+          "Opcional. O assistente não simula prazo maior. Vazio = sem limite."),
     Campo("remarketing.cutucada_min", "Minutos até a cutucada", "inteiro", "Remarketing",
           "Depois da última fala do Léo sem resposta, a qualquer hora, só dentro da janela de 24 h. "
           "Entre 1 e 60.", dono="operador"),
@@ -124,7 +143,8 @@ CAMPOS: tuple[Campo, ...] = (
           "Cliente que responde recomeça as retomadas; este é o freio. Cutucadas não contam. Entre 1 e 30.",
           dono="operador"),
     Campo("remarketing.intervalos_h", "Intervalos entre toques (horas)", "lista_numeros",
-          "Remarketing", 'Separados por vírgula, ex.: "48, 120, 288". Cada um com no mínimo 24.'),
+          "Remarketing", 'Separados por vírgula: o 2º e o 3º números são as horas até o 2º e o 3º toques '
+          '(padrão "48, 48, 120"; o 1º toque usa o campo próprio). Cada um com no mínimo 24.', dono="operador"),
     Campo("remarketing.max_toques", "Máximo de toques por lead", "inteiro", "Remarketing",
           "No máximo 3 (regra do produto)."),
     Campo("remarketing.horario_envio", "Horário de envio", "horario", "Remarketing",
@@ -223,7 +243,10 @@ CAMPOS_AVULSOS_DO_ASSUNTO = {
     PLANO_E_LIMITES: ("remarketing.limite_mensal", "remarketing.max_por_dia", "remarketing.limite_diario_reativacao",
                       "remarketing.cutucada_min", "remarketing.primeiro_toque_h",          # RG3b
                       "remarketing.faixa_inicio", "remarketing.faixa_fim", "remarketing.max_toques_30d",
-                      "instagram.limite_private_replies_h"),
+                      "instagram.limite_private_replies_h",
+                      "handoff.fechar_parado_h",                                          # M7 (V1): só o operador
+                      "handoff.assumido_reaviso_min", "handoff.assumido_gestor_min",       # M7 (V3)
+                      "handoff.assumido_leo_volta_min"),
 }
 GRUPOS_FORA_DA_CONFIGURACAO = {
     "Envios": MENSAGENS_AUTOMATICAS,

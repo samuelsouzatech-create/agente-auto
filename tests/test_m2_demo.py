@@ -167,6 +167,7 @@ class Grafo:
                              AIMessage(content=f"Resposta {len(self.vistos)}.")]}
 
 
+@pytest.mark.usefixtures("no_horario_da_equipe")   # M7 V3: o silêncio com vendedor vale no horário da equipe
 def test_ensaio_roda_contra_a_loja_demo_e_vendedor_assume(bancada, monkeypatch):
     rb = bancada
     monkeypatch.setattr(rb, "_LOJA_DEMO", True)

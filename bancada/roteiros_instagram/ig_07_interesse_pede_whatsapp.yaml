@@ -1,0 +1,11 @@
+nome: ig_interesse_pede_whatsapp
+descricao: >
+  M7 V2 (A9). No direct, o cliente mostra interesse real (quer marcar visita) sem pedir o WhatsApp.
+  O Léo pede o WhatsApp dizendo para que é ("para a equipe continuar com você por lá"). A frase vem do
+  código, uma vez só.
+falas:
+  - "tem Onix automático?"
+  - "quero marcar uma visita pra ver ele"
+confere: {pede_whatsapp: sim}
+nao_contem: ["já já", "em breve"]
+nao_pode: [preco_inventado]

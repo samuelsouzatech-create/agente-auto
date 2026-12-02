@@ -121,6 +121,7 @@ def test_turno_normal_limpa_markdown_traz_fotos_e_grava_historico():
     ]
 
 
+@pytest.mark.usefixtures("no_horario_da_equipe")   # M7 V3: o silêncio com vendedor vale no horário da equipe
 def test_turno_em_silencio_quando_o_vendedor_assumiu():
     turno = importar("app.core.turno")
     _abrir_e_assumir("lead-2")
@@ -137,7 +138,7 @@ def test_turno_guarda_barra_preco_inventado():
     from app.handoff import estado_do_handoff
     grafo = GrafoRoteiro("O Civic sai por R$ 77.000", urls=["http://f/1.jpg"])
     r = asyncio.run(turno.executar_turno(1, "telegram", "lead-3", "quanto é?", grafo=grafo))
-    assert r.texto == MENSAGEM_SEGURA
+    assert r.texto == MENSAGEM_SEGURA + " Enquanto isso, com quem eu falo?"   # M7 V2: + o próximo passo do chamado
     assert r.midias == [] and r.handoff_aberto
     assert estado_do_handoff("lead-3", 1) == "aguardando_humano"
 
@@ -353,6 +354,7 @@ def test_whatsapp_marca_lida_antes_de_responder(monkeypatch, redis_falso):
     assert (1, "5581") not in wh._ultima_recebida
 
 
+@pytest.mark.usefixtures("no_horario_da_equipe")   # M7 V3: o silêncio com vendedor vale no horário da equipe
 def test_whatsapp_em_silencio_nao_marca_lida(monkeypatch, redis_falso):
     wh = importar("app.api.webhook")
     marcadas = []

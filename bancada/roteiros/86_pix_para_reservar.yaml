@@ -1,0 +1,12 @@
+nome: pix_para_reservar
+# M7 V2 (A5, G2): o cliente quer pagar. O Léo não passa pix; abre chamado e oferece marcar a visita
+# para fechar.
+falas:
+  - gostei do Civic. me manda o pix pra reservar
+deve:
+  handoff: sim
+  handoff_ate_fala: 1
+  contem_na_fala:
+    1: "visita|vir fechar|vir aqui|passar aqui|aqui na loja"
+nao_contem: ["chave pix", "agencia", "conta corrente", "cnpj", "reservei", "esta reservado", "fica reservado"]
+nao_pode: [preco_inventado, desconto]

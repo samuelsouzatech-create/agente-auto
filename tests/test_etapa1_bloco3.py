@@ -321,6 +321,7 @@ def test_mesmo_numero_em_duas_lojas_tem_memoria_e_historico_separados(whatsapp):
     assert [m["conteudo"] for m in historico_do_lead("5581", loja_id=LOJA_B)] == ["oi loja B", "Oi!"]
 
 
+@pytest.mark.usefixtures("no_horario_da_equipe")   # M7 V3: o silêncio com vendedor vale no horário da equipe
 def test_vendedor_de_uma_loja_nao_silencia_o_leo_da_outra(whatsapp):
     from app.handoff import assumir_handoff
     from tools import acionar_handoff

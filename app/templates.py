@@ -145,6 +145,19 @@ def modelo_do_segmento(segmento: str, nome: str) -> Modelo:
     return modelos[nome]
 
 
+SUFIXO_SEM_NOME = "_sem_nome"
+
+
+def modelo_conforme_o_nome(segmento: str, nome: str, valores: dict) -> Modelo:
+    """M7 V2 (A8, R10): sem o nome do cliente, usa a versão "<modelo>_sem_nome" do segmento (se ela
+    existir) em vez de bloquear o envio. Com o nome, ou sem a versão sem nome, o modelo de sempre."""
+    if not _limpar_valor((valores or {}).get("nome")):
+        sem_nome = carregar_modelos(segmento).get(nome + SUFIXO_SEM_NOME)
+        if sem_nome is not None:
+            return sem_nome
+    return modelo_do_segmento(segmento, nome)
+
+
 def modelos_da_loja(loja_id) -> dict[str, Modelo]:
     return carregar_modelos(carregar_loja(exigir_loja(loja_id)).segmento)
 

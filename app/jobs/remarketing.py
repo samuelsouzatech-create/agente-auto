@@ -17,8 +17,9 @@ Bloco 4: falhou 3 vezes -> 'bloqueado' (falhas_repetidas) e não tenta
 mais sozinho. Lead pulado não ocupa vaga da rodada.
 
 Bloco 8: carro de interesse vendido -> oferece um parecido (mesma loja,
-preço até 20% de diferença); sem parecido, bloqueia (carro_vendido) e
-confere de novo em 6 h. Limite do mês acabou -> avisa gestor e operador.
+preço até 20% de diferença). M7 (V1): sem parecido, NÃO bloqueia mais: vai a
+retomada geral (redator sem carro; fora da janela, o modelo retomada_geral).
+Limite do mês acabou -> avisa gestor e operador.
 
 MODO SIMULAÇÃO é o padrão: faz tudo, menos enviar, e grava 'simulado'
 com o texto que sairia. Envio de verdade só com REMARKETING_ENVIO_REAL=1
@@ -60,7 +61,7 @@ from app.relogio import agora_utc, do_banco, hora_local, para_banco
 from app.resultado_envio import ResultadoEnvio
 from app.templates import (
     ModeloInexistente, ModeloInvalido, ValoresFaltando, categoria_para_custo,
-    modelo_aprovado, modelo_do_segmento, preencher,
+    modelo_aprovado, modelo_conforme_o_nome, modelo_do_segmento, preencher,
 )
 
 INTERVALO_S = 300                       # o runner chama a cada 5 minutos
@@ -160,6 +161,9 @@ _QUEM = {"cliente": "Cliente", "leo": "Você", "vendedor": "Vendedor da loja"}
 
 
 def _linha_do_carro(dados: dict) -> str:
+    if dados.get("vendido_sem_parecido"):          # M7 (V1): retomada geral
+        return (f"nenhum. O {dados['vendido_sem_parecido']} que ele viu já foi vendido e não há parecido: "
+                "não ofereça esse carro; ofereça ajuda para achar outra opção no estoque.")
     if dados.get("alternativa"):
         return (f"{dados['carro']} (JÁ FOI VENDIDO: não ofereça esse). "
                 f"Ofereça no lugar o {dados['alternativa']}, que está disponível e é parecido.")
@@ -193,8 +197,8 @@ Como escrever:
   estado do carro que ninguém informou.
 - Não ofereça vídeo nem material que não existe.
 - Não diga prazo nem palavra de tempo ("já já", "em breve", "logo").
-- {_ORIENTACAO_DO_TOQUE.get(toque, _ORIENTACAO_DO_TOQUE[3])}{_bloco_do_dia(dados)}{_bloco_das_ofertas(loja)}
-- Escreva só a mensagem, sem aspas.{_bloco_dos_anteriores(dados)}
+- {_orientacao(toque, dados)}{_bloco_do_dia(dados)}{_bloco_das_ofertas(loja)}
+- Escreva só a mensagem, sem aspas.{_bloco_do_vendedor(historico)}{_bloco_dos_anteriores(dados)}
 
 Nome do cliente: {dados['nome'] or 'não informado'}
 Interesse anotado: {dados['interesse'] or '-'}
@@ -202,6 +206,36 @@ Carro de interesse: {_linha_do_carro(dados)}
 
 Conversa (mais antiga primeiro):
 {conversa}"""
+
+
+def _orientacao(toque: int, dados: dict) -> str:
+    """M7 V3: no dia seguinte à visita marcada, a mensagem é o "Conseguiu vir? Quer remarcar?"."""
+    if dados.get("visita_remarcar"):
+        return (f'Esta mensagem é sobre a visita que ele marcou ({dados["visita_remarcar"]}): pergunte, com leveza, '
+                'se ele conseguiu vir e, se não deu, se quer remarcar (ex.: "Conseguiu vir? Quer remarcar?"). '
+                "Não fale de outro assunto e não cobre.")
+    return _ORIENTACAO_DO_TOQUE.get(toque, _ORIENTACAO_DO_TOQUE[3])
+
+
+def fala_do_vendedor(historico: list[dict]) -> dict | None:
+    """M7 V3: a última fala de vendedor DEPOIS da última fala do cliente (o vendedor falou por último)."""
+    for m in reversed(historico or []):
+        if m.get("direcao") == "cliente":
+            return None
+        if m.get("direcao") == "vendedor":
+            return m
+    return None
+
+
+def _bloco_do_vendedor(historico: list[dict]) -> str:
+    """M7 V3: o redator recebe a última fala do vendedor e pode citá-la, sem repetir valores dela."""
+    m = fala_do_vendedor(historico)
+    if m is None:
+        return ""
+    quem = (m.get("autor") or "").strip() or "o vendedor"
+    return (f'\n- A última fala foi de {quem}, da equipe da loja: "{str(m.get("conteudo") or "")[:300]}". Você '
+            f'pode citá-la (ex.: "a proposta que {quem} te passou"), mas NUNCA repita valor, desconto ou '
+            "condição que ele deu, e não negocie.")
 
 
 def _bloco_das_ofertas(loja) -> str:
@@ -281,6 +315,8 @@ def _texto_reserva(loja: Loja, dados: dict, toque: int = 1) -> str:
     if dados.get("bom_dia") and toque == 1:          # RG3b: 1º toque da manhã depois da conversa da noite
         oi = f"Bom dia, {nome}!" if nome else "Bom dia!"
     quem = f"{loja.get('nome_agente') or 'Léo'} aqui, da {loja.nome}."
+    if dados.get("visita_remarcar"):                 # M7 V3
+        return f"{oi} {quem} Conseguiu vir na visita? Se não deu, quer remarcar?"
     if dados.get("alternativa"):
         opcoes = (f"{oi} {quem} Aquele {dados['carro']} já foi vendido, mas temos um "
                   f"{dados['alternativa']} bem parecido. Quer dar uma olhada?",
@@ -414,7 +450,7 @@ def _historico(loja_id: int, lead_id: str, canal: str) -> list[dict]:
     conexao = conectar()
     try:
         linhas = conexao.execute(
-            "SELECT direcao, conteudo FROM mensagens WHERE loja_id = ? AND lead_id = ? "
+            "SELECT direcao, conteudo, autor FROM mensagens WHERE loja_id = ? AND lead_id = ? "
             "AND canal = ? ORDER BY id DESC LIMIT ?",
             (loja_id, lead_id, canal, MENSAGENS_DE_CONTEXTO)).fetchall()
     finally:
@@ -579,7 +615,9 @@ def _mensagem_livre(loja, d, agora, dados, *, real, redator, enviador) -> str:
         print(f"[Remarketing][loja {loja.id}] IA falhou ({type(erro).__name__}); usando texto reserva.")
         bruto, uso = "", Uso()
     historico = _historico(loja.id, d.lead_id, d.canal)
-    permitidos = precos_da_conversa(historico) | precos_do_estoque(loja.id, dados)
+    # M7 V3: valor que só o vendedor disse não é repetido pelo Léo (só os da ficha e do cliente).
+    permitidos = (precos_da_conversa([m for m in historico if m.get("direcao") != "vendedor"])
+                  | precos_do_estoque(loja.id, dados))
     texto, origem = _limpar_texto(bruto, permitidos, loja), "ia"
     if texto and repete_toque(texto, anteriores):          # L10: igual a um toque anterior
         print(f"[Remarketing][loja {loja.id}] Texto da IA repetia um toque anterior; usando reserva.")
@@ -599,7 +637,9 @@ def _mensagem_livre(loja, d, agora, dados, *, real, redator, enviador) -> str:
 
 
 def _mensagem_modelo(loja, d, agora, dados, *, real, enviador) -> str:
-    if dados["alternativa"]:
+    if dados.get("visita_remarcar"):                 # M7 V3
+        nome_modelo, carro = MODELO_VISITA, dados["carro"]
+    elif dados["alternativa"]:
         nome_modelo, carro = MODELO_ALTERNATIVA, dados["alternativa"]
     elif dados["carro_disponivel"]:
         nome_modelo, carro = MODELO_COM_CARRO, dados["carro"]
@@ -608,12 +648,12 @@ def _mensagem_modelo(loja, d, agora, dados, *, real, enviador) -> str:
     base = dict(real=real, origem="modelo",
                 veiculo_id=dados["alternativa_id"] or dados["veiculo_id"],
                 extra=_extra_da_alternativa(dados))
-    try:
-        modelo = modelo_do_segmento(loja.segmento, nome_modelo)
-    except (ModeloInexistente, ModeloInvalido):
-        return _registrar(loja, d, agora, "bloqueado", motivo="sem_modelo", modelo=nome_modelo, **base)
     valores = {"nome": _primeiro_nome(dados["nome"]), "carro": carro,
                "agente": loja.get("nome_agente") or "Léo", "loja": loja.nome}
+    try:
+        modelo = modelo_conforme_o_nome(loja.segmento, nome_modelo, valores)   # M7 V2: sem nome, versão sem nome
+    except (ModeloInexistente, ModeloInvalido):
+        return _registrar(loja, d, agora, "bloqueado", motivo="sem_modelo", modelo=nome_modelo, **base)
     try:
         texto = preencher(modelo, valores)
     except ValoresFaltando:
@@ -637,17 +677,45 @@ def processar_lead(loja: Loja, decisao: Decisao, agora: datetime, *, real: bool,
         return "pulado"
     dados = _dados_do_lead(loja.id, d.lead_id)
     if dados["carro_vendido"] and not dados["alternativa"]:
-        # Carro vendido e nada parecido: não manda "ainda tem interesse?".
-        # Confere de novo em 6 h (pode entrar um parecido no estoque).
-        return _registrar(loja, d, agora, "bloqueado", real=real, origem="regra",
-                          motivo="carro_vendido", veiculo_id=dados["veiculo_id"])
+        # M7 (V1, R11): carro vendido e nada parecido: retomada GERAL (sem carro), nunca "ainda tem
+        # interesse no ...?". O nome do vendido vai só para o redator saber o que NÃO oferecer.
+        dados = {**dados, "carro": "", "carro_disponivel": False, "vendido_sem_parecido": dados["carro"]}
+    if d.visita_id:                           # M7 V3: "Conseguiu vir? Quer remarcar?"
+        dados = {**dados, "visita_remarcar": _texto_da_visita(loja.id, d.visita_id)}
     if d.janela_aberta:
-        return _mensagem_livre(loja, d, agora, dados, real=real, redator=redator, enviador=enviador)
-    from app.elegibilidade import CANAIS_SEM_MODELO
-    if d.canal in CANAIS_SEM_MODELO:          # IG1: Instagram fora da janela de 24 h: não envia
-        return _registrar(loja, d, agora, "bloqueado", real=real, origem="regra",
-                          motivo="janela_fechada", veiculo_id=dados["veiculo_id"])
-    return _mensagem_modelo(loja, d, agora, dados, real=real, enviador=enviador)
+        estado = _mensagem_livre(loja, d, agora, dados, real=real, redator=redator, enviador=enviador)
+    else:
+        from app.elegibilidade import CANAIS_SEM_MODELO
+        if d.canal in CANAIS_SEM_MODELO:      # IG1: Instagram fora da janela de 24 h: não envia
+            return _registrar(loja, d, agora, "bloqueado", real=real, origem="regra",
+                              motivo="janela_fechada", veiculo_id=dados["veiculo_id"])
+        estado = _mensagem_modelo(loja, d, agora, dados, real=real, enviador=enviador)
+    if d.visita_id and estado == "enviado":
+        _marcar_visita_remarcada(loja.id, d.visita_id, agora)
+    return estado
+
+
+MODELO_VISITA = "visita_remarcar"
+
+
+def _texto_da_visita(loja_id: int, visita_id: int) -> str:
+    conexao = conectar()
+    try:
+        linha = conexao.execute("SELECT data_hora FROM agendamentos WHERE loja_id = ? AND id = ?",
+                                (loja_id, visita_id)).fetchone()
+    finally:
+        conexao.close()
+    return (linha["data_hora"] if linha else "") or "a visita marcada"
+
+
+def _marcar_visita_remarcada(loja_id: int, visita_id: int, agora: datetime) -> None:
+    conexao = conectar()
+    try:
+        conexao.execute("UPDATE agendamentos SET remarcar_em = ? WHERE loja_id = ? AND id = ? AND remarcar_em IS NULL",
+                        (para_banco(agora), loja_id, visita_id))
+        conexao.commit()
+    finally:
+        conexao.close()
 
 
 # ------------------------------------------------------------ rodada

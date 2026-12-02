@@ -65,6 +65,10 @@ CHAVES_DO_OPERADOR = frozenset({
     "remarketing.cutucada_min", "remarketing.primeiro_toque_h",
     "remarketing.faixa_inicio", "remarketing.faixa_fim",
     "remarketing.max_toques_30d",                 # RG3c: freio de retomadas por cliente em 30 dias
+    "remarketing.intervalos_h",                   # M7 (V1): 2º em 48 h e 3º em 120 h, só o operador
+    "handoff.fechar_parado_h",                    # M7 (V1): chamado parado fecha sozinho (padrão 48 h)
+    # M7 (V3): vendedor sumido (cliente falou por último e nenhum humano respondeu), só o operador
+    "handoff.assumido_reaviso_min", "handoff.assumido_gestor_min", "handoff.assumido_leo_volta_min",
     "instagram.limite_private_replies_h",
     "modo_sombra",                                   # L9: só o operador liga/desliga
 })
@@ -92,13 +96,16 @@ PADROES: dict = {
         "fotos": True, "remarketing": False, "pos_venda": False,
         "estoque": True,                          # C2a (D2): nenhuma loja perde a aba
     },
-    "handoff": {"reaviso_min": 5, "gestor_min": 10},
+    "handoff": {"reaviso_min": 5, "gestor_min": 10,
+                "fechar_parado_h": 48,            # M7 (V1): sem mensagem de ninguém há 48 h: fecha sozinho
+                # M7 (V3): cliente sem resposta de humano: re-aviso 10, gestor 20, o Léo volta em 30 min
+                "assumido_reaviso_min": 10, "assumido_gestor_min": 20, "assumido_leo_volta_min": 30},
     "remarketing": {
         "cutucada_min": 5,                        # RG3b: cutucada 5 min depois da última fala do Léo
         "primeiro_toque_h": 2,                    # RG3b: 2 h depois da cutucada (era 20 no RG3, 48 antes)
         "faixa_inicio": 9, "faixa_fim": 20,       # RG3b: o 1º toque só começa entre 9 h e 20 h, todo dia
         "max_toques_30d": 6,                      # RG3c: no máximo 6 retomadas por cliente em 30 dias
-        "intervalos_h": [48, 120, 288],
+        "intervalos_h": [48, 48, 120],            # M7 (V1): 2º 48 h depois do 1º; 3º 120 h depois do 2º
         "max_toques": 3,
         "horario_envio": "09:00-19:00",
         "dias_envio": [0, 1, 2, 3, 4, 5],
@@ -110,7 +117,9 @@ PADROES: dict = {
         "revisao_meses": 6, "revisao_km": 10000,
         "troca_avista_meses": 12, "troca_financiado_meses_restantes": 12,
     },
-    "financiamento": {"taxa_mensal": 0.019},
+    # M7 (V1): a taxa só vale se a LOJA cadastrou (o 0.019 é só o valor que a tela sugere, nunca usado
+    # na simulação: app/ofertas.tem_simulacao). Entrada mínima e prazo máximo: opcionais.
+    "financiamento": {"taxa_mensal": 0.019, "entrada_minima_pct": None, "prazo_maximo_meses": None},
     "instagram": {
         "responder_comentarios": False,
         # SE0: lista maior (sem acento e sem maiúscula na comparação; máximo de 30 palavras).
@@ -310,6 +319,10 @@ EDITAVEIS: dict[str, Callable] = {
     "atendimento.aguardando_vendedor": _opcao("conversar", "esperar", "meio_termo"),
     "handoff.reaviso_min": _int(1, 120),
     "handoff.gestor_min": _int(1, 240),
+    "handoff.fechar_parado_h": _int(1, 720),                       # M7 (V1)
+    "handoff.assumido_reaviso_min": _int(1, 240),                  # M7 (V3)
+    "handoff.assumido_gestor_min": _int(1, 480),                   # M7 (V3)
+    "handoff.assumido_leo_volta_min": _int(1, 720),                # M7 (V3)
     "remarketing.cutucada_min": _int(1, 60),                       # RG3b
     "remarketing.primeiro_toque_h": _int(1, 72),                   # RG3b: era _int(20, 720)
     "remarketing.faixa_inicio": _int(0, 23),                       # RG3b
@@ -328,6 +341,8 @@ EDITAVEIS: dict[str, Callable] = {
     "pos_venda.troca_avista_meses": _int(3, 60),
     "pos_venda.troca_financiado_meses_restantes": _int(1, 60),
     "financiamento.taxa_mensal": _float(0.001, 0.06),
+    "financiamento.entrada_minima_pct": _opcional(_int(0, 90)),             # M7 (V1): % do valor do carro
+    "financiamento.prazo_maximo_meses": _opcional(_int(6, 120)),            # M7 (V1)
     "instagram.responder_comentarios": _bool,
     "instagram.palavras_comentario": _lista_texto(),
     "instagram.posts_comentario": _todos_ou_lista,

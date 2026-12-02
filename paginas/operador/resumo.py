@@ -90,6 +90,12 @@ def _item_manual(item) -> None:
                 avisar(f"{item['rotulo']}: marcado.")
                 st.rerun()
 
+def _ordem_dos_passos() -> None:
+    from app.implantacao import ORDEM_DOS_PASSOS                 # M7 IM
+    with st.expander("Ordem dos passos para implantar", expanded=False):
+        st.markdown("\n".join(f"{i}. {p}" for i, p in enumerate(ORDEM_DOS_PASSOS, 1)))
+
+
 def _checklist() -> None:
     st.subheader("Implantação")
     st.caption("A loja está em teste: só os números de teste conversam com o assistente "
@@ -156,9 +162,14 @@ def _no_ar() -> None:
                       for m in mudancas], hide_index=True)
 
 
+from app.modo_envio import chave_geral_na_tela          # M7 IM: a chave geral do servidor, à vista
+_chave = chave_geral_na_tela()
+(st.success if not _chave["desligadas"] else st.warning)(_chave["texto"])
+
 if situacao["estado"] == NO_AR:
     _no_ar()
 else:
+    _ordem_dos_passos()
     _checklist()
     _botao_no_ar()
 

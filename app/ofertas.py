@@ -54,11 +54,23 @@ def tem_simulacao(loja) -> bool:
         return False
 
 
+# M7 (V1): "eu adianto a avaliação com a equipe" passa (a equipe vem logo DEPOIS do substantivo).
+_EQUIPE_DEPOIS = re.compile(
+    r"(?i)^\s*(?:\w+\s+){0,2}?(?:com|para|pra|pela|pelo|da|do)\s+(?:a\s+|o\s+|nossa\s+|nosso\s+)*"
+    r"(?:equipe|vendedor|vendedora|avaliador|gerente|time)\b")
+_SUBSTANTIVO = re.compile(r"(?i)^avalia[çc][ãa]o$")
+
+
 def _leo_avalia(texto: str) -> bool:
-    """"para eu fazer uma avaliação" barra; "para a equipe fazer a avaliação" passa."""
+    """"para eu fazer uma avaliação" barra; "para a equipe fazer a avaliação" passa.
+    M7 (V1): "eu adianto a avaliação com a equipe" também passa (só o substantivo "avaliação" seguido
+    de "com/para/pela a equipe"); o verbo ("eu avalio", "vou avaliar") continua barrado."""
     for m in _AVALIACAO.finditer(texto):
-        if not _QUEM_AVALIA.search(texto[max(0, m.start() - 45):m.start()]):
-            return True
+        if _QUEM_AVALIA.search(texto[max(0, m.start() - 45):m.start()]):
+            continue
+        if _SUBSTANTIVO.match(m.group(0)) and _EQUIPE_DEPOIS.search(texto[m.end():m.end() + 40]):
+            continue
+        return True
     return False
 
 

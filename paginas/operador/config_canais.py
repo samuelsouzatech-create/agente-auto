@@ -13,6 +13,7 @@ from app.canais import (
     reativar_canal_da_loja,
 )
 from app.equipe_canais import (
+    AJUDA_TOKEN, TokenRecusado, guardar_token_do_canal,                       # M7 IM
     AJUDA_ID_CANAL, AJUDA_NOME_CHAVE, NOTA_CANAIS, NOTA_NUMEROS, canais_da_loja, numeros_de_teste_da_loja,
     testar_conexao, ultima_alteracao, validar_canal_novo,
 )
@@ -32,6 +33,11 @@ def _canais(loja) -> None:
             st.markdown(f"{icone} **{para_streamlit(c['nome'])}** · {c['situacao']}")
             st.caption(f"Chave: {c['chave_texto']} · Última mensagem de cliente: "
                        f"{c['ultima_mensagem']}")
+            if c["tipo"] == "telegram" and c["ativo"]:                   # M7 IM: o serviço de bots
+                from app.servico_bots import bot_ouvindo
+                ouvindo, texto = bot_ouvindo(loja.id, c["id"])
+                st.caption(("🟢 " if ouvindo else "🔴 ") + texto)
+            _colar_token(loja, c)
             col1, col2 = st.columns(2)
             if col1.button("🔌 Testar conexão", key=f"cn_testar_{loja.id}_{c['id']}"):
                 ok, texto = testar_conexao(loja.id, c["id"])
@@ -49,6 +55,21 @@ def _canais(loja) -> None:
                 else:
                     avisar(f"{c['nome']}: reativado." if mudou else "Nada mudou.")
                     st.rerun()
+
+
+def _colar_token(loja, c) -> None:
+    """M7 IM: o token vai para o cofre pela tela (só grava; nunca mostra de volta)."""
+    with st.expander("🔐 Colar o token"):
+        with st.form(f"cn_token_{loja.id}_{c['id']}", clear_on_submit=True):
+            token = st.text_input("Token do canal", type="password", help=AJUDA_TOKEN)
+            enviar = st.form_submit_button("💾 Guardar no cofre")
+    if enviar:
+        try:
+            avisar(guardar_token_do_canal(loja.id, c["id"], token))
+        except TokenRecusado as erro:
+            st.error(str(erro))
+        else:
+            st.rerun()
 
 
 def _novo_canal(loja) -> None:
@@ -91,6 +112,7 @@ def _numeros(loja) -> None:
             else:
                 avisar("Número de teste desativado.")
                 st.rerun()
+    _descobrir_numero_de_teste(loja)
     with st.expander("➕ Cadastrar número de teste"):
         with st.form(f"nt_novo_{loja.id}", clear_on_submit=True):
             canal = st.selectbox("Canal", TIPOS_DE_CANAL, format_func=nome_do_canal)
@@ -105,6 +127,24 @@ def _numeros(loja) -> None:
         else:
             avisar("Número de teste cadastrado.")
             st.rerun()
+
+
+def _descobrir_numero_de_teste(loja) -> None:
+    """M7 IM: link do bot de avisos; quem abrir e tocar em Começar vira número de teste do Telegram."""
+    from app.codigos_telegram import link_para
+    chave = f"_nt_tg_{loja.id}"
+    with st.expander("📲 Descobrir o número do Telegram de quem vai testar"):
+        nome = st.text_input("De quem é (opcional)", max_chars=80, key=f"nt_tg_nome_{loja.id}")
+        if st.button("Gerar link", key=f"nt_tg_{loja.id}"):
+            try:
+                st.session_state[chave] = link_para(loja.id, "numero_teste", nome=nome)[0]
+            except ValueError as erro:
+                st.session_state.pop(chave, None)
+                st.error(str(erro))
+        link = st.session_state.get(chave)
+        if link:
+            st.caption("A pessoa abre o link no celular e toca em Começar. O link vale 24 h, uma vez.")
+            st.code(link, language=None)
 
 
 def mostrar_canais(loja) -> None:

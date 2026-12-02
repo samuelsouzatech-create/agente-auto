@@ -38,6 +38,7 @@ CONFIG_DEMO = {
     "modulos": {"fotos": True, "agendamento": True, "remarketing": True, "pos_venda": True},
     "envio_real": {"remarketing": False, "pos_venda": False, "reativacao": False},
     "remarketing": {"limite_mensal": 200},
+    "financiamento": {"taxa_mensal": 0.019},     # M7 (V1): sem taxa cadastrada, o Léo não simula
 }
 
 # (marca, modelo, ano, km, cor, câmbio, preço) — preços plausíveis para Recife.

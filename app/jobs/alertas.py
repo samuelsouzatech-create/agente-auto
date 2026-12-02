@@ -241,7 +241,84 @@ def verificar_gastos(agora: datetime | None = None) -> int:
     return total
 
 
+# ---------------------------------------------------------------- chamado esquecido (M7, V1)
+# Decisão do Samuel e do analista (01/12/2026): chamado aguardando ou assumido sem NENHUMA mensagem
+# (cliente, vendedor ou Léo) há handoff.fechar_parado_h (padrão 48) horas fecha sozinho com motivo
+# próprio ('parado'), o gestor é avisado e o cliente volta ao ciclo das retomadas. Conta o tempo
+# corrido (não o expediente): o chamado parado no fim de semana também é esquecido.
+MOTIVO_PARADO = "parado"
+PARADO_PADRAO_H = 48
+
+
+def _horas_parado(loja: Loja) -> int:
+    valor = loja.get("handoff.fechar_parado_h")
+    return PARADO_PADRAO_H if valor is None else int(valor)
+
+
+def _abertos_com_atividade(loja_id: int) -> list[dict]:
+    conexao = conectar()
+    try:
+        linhas = conexao.execute(
+            "SELECT h.id, h.lead_id, h.estado, h.motivo, h.vendedor, h.criado_em, h.assumido_em, "
+            "(SELECT MAX(m.criado_em) FROM mensagens m WHERE m.loja_id = h.loja_id AND m.lead_id = h.lead_id) "
+            "AS ultima_mensagem FROM handoffs h "
+            "WHERE h.loja_id = ? AND h.estado IN ('aguardando_humano', 'humano_assumiu') ORDER BY h.id",
+            (loja_id,)).fetchall()
+    finally:
+        conexao.close()
+    return [dict(l) for l in linhas]
+
+
+def _texto_parado(loja: Loja, h: dict, dados: dict, horas: int) -> str:
+    cliente = dados["nome"] or h["lead_id"]
+    if dados["canal"]:
+        cliente += f" (via {dados['canal']})"
+    quem = f"com {h['vendedor']}" if h["estado"] == "humano_assumiu" and h["vendedor"] else "esperando um vendedor"
+    return (f"📭 {loja.nome}: chamado fechado por falta de resposta da equipe.\n\n"
+            f"Cliente: {cliente}\nMotivo: {h['motivo'] or '-'}\n"
+            f"O chamado estava {quem} e ficou {horas} h sem nenhuma mensagem. "
+            "O assistente volta a cuidar das retomadas deste cliente.")
+
+
+def _fechar_parados_da_loja(loja: Loja, agora: datetime) -> int:
+    horas = _horas_parado(loja)
+    fechados = 0
+    for h in _abertos_com_atividade(loja.id):
+        marcas = [relogio.do_banco(v) for v in (h["criado_em"], h["assumido_em"], h["ultima_mensagem"]) if v]
+        if not marcas or (agora - max(marcas)).total_seconds() < horas * 3600:
+            continue
+        conexao = conectar()
+        try:
+            cursor = conexao.execute(
+                "UPDATE handoffs SET estado = 'encerrado', encerrado_em = ?, encerrado_motivo = ? "
+                "WHERE id = ? AND estado = ?",
+                (relogio.para_banco(agora), MOTIVO_PARADO, h["id"], h["estado"]))
+            conexao.commit()
+        finally:
+            conexao.close()
+        if not cursor.rowcount:              # alguém mexeu no meio: não fecha
+            continue
+        fechados += 1
+        dados = _dados_do_lead(loja.id, h["lead_id"])
+        avisos.avisar_uma_vez(loja.id, "handoff_parado", f"handoff:{h['id']}", _chats(loja.id, "gestor"),
+                              _texto_parado(loja, h, dados, horas))
+    return fechados
+
+
+def fechar_parados(agora: datetime | None = None) -> int:
+    agora = agora or relogio.agora_utc()
+    total = 0
+    for loja_id in _ids_lojas_ativas():
+        try:
+            total += _fechar_parados_da_loja(carregar_loja(loja_id), agora)
+        except Exception as erro:               # uma loja com problema não trava as outras
+            print(f"[Avisos] Erro nos chamados parados da loja {loja_id}: {erro!r}")
+    return total
+
+
 # ---------------------------------------------------------------- ciclo
 def rodar_ciclo(agora: datetime | None = None) -> dict:
     agora = agora or relogio.agora_utc()
-    return {"handoffs": verificar_handoffs(agora), "gastos": verificar_gastos(agora)}
+    from app.vendedor_sumido import cuidar_dos_sumidos           # M7 (V3): vendedor sumido
+    return {"handoffs": verificar_handoffs(agora), "gastos": verificar_gastos(agora),
+            "parados": fechar_parados(agora), "sumidos": cuidar_dos_sumidos(agora)}

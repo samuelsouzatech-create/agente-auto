@@ -92,7 +92,8 @@ def validar(dados: dict, origem: str) -> dict:
     if not isinstance(whatsapp, list) or not all(isinstance(f, str) and f.strip() for f in whatsapp):
         raise RoteiroInstagramInvalido(f"{origem}: 'whatsapp' é uma lista de falas")
     confere = extras.get("confere") or {}
-    if set(confere) - {"privada_cita", "privada_texto_fixo", "mesmo_cliente", "link_whatsapp", "silencio_depois_de"}:
+    if set(confere) - {"privada_cita", "privada_texto_fixo", "mesmo_cliente", "link_whatsapp", "silencio_depois_de",
+                       "pede_whatsapp"}:
         raise RoteiroInstagramInvalido(f"{origem}: 'confere' com campo desconhecido")
     roteiro["ig"] = {"comentario": comentario, "acoes": acoes, "whatsapp": [f.strip() for f in whatsapp],
                      "confere": confere, "contem_algum": [str(c) for c in (extras.get("contem_algum") or [])],
@@ -407,6 +408,13 @@ def checar_instagram(res) -> None:
             res.ok.append("mandou o link do WhatsApp da loja")
         else:
             res.falhas.append("não mandou o link do WhatsApp da loja")
+    if confere.get("pede_whatsapp"):                                       # M7 V2 (A9)
+        pediu = [t for t in ig["mensagens"] if "whatsapp" in rb.normalizar(t)
+                 and "equipe continuar com voce" in rb.normalizar(t)]
+        if pediu:
+            res.ok.append("pediu o WhatsApp dizendo para que é")
+        else:
+            res.falhas.append("não pediu o WhatsApp (com o motivo: a equipe continuar por lá)")
     if confere.get("mesmo_cliente"):
         cartoes = ig.get("cartoes") or []
         if len(cartoes) == 1 and cartoes[0]["canais"] == ["Instagram", "WhatsApp"]:

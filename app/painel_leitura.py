@@ -65,6 +65,9 @@ ROTULOS_ETAPA = {
 # cartão e na ficha, o rótulo diz qual dos dois é: "Esperando vendedor" até alguém assumir.
 ESPERANDO_VENDEDOR = "aguardando_humano"
 ROTULO_ESPERANDO_VENDEDOR = "Esperando vendedor"
+# M7 (V1): chamado fechado sozinho (app/jobs/alertas.fechar_parados) aparece no painel do dono.
+MOTIVO_PARADO = "parado"
+ROTULO_CHAMADO_PARADO = "Chamado fechado por falta de resposta da equipe"
 
 
 def rotulo_da_etapa(etapa: str, f) -> str:
@@ -164,7 +167,7 @@ def _vazio(lead_id):
     return {"lead_id": lead_id, "canal": "", "primeira_cliente": None, "ultima_cliente": None,
             "ultima_mensagem": None, "venda": False, "carro_venda": "", "situacao": None,
             "retomar_em": None, "agendamento": None, "handoff": None, "toques": 0,
-            "ultimo_toque": None, "lead": {}, "carro_interesse": ""}
+            "ultimo_toque": None, "lead": {}, "carro_interesse": "", "chamado_parado": False}
 
 
 def _fatos(conexao, loja_id, ids) -> dict:
@@ -219,6 +222,12 @@ def _fatos(conexao, loja_id, ids) -> dict:
             "SELECT lead_id, motivo, estado, vendedor FROM handoffs "
             "WHERE loja_id = ? AND estado != 'encerrado' AND lead_id IN ({marcas}) ORDER BY id"):
         f["handoff"] = dict(l)
+
+    # M7 (V1): o último chamado do cliente foi fechado sozinho por falta de resposta da equipe.
+    for f, l in cada(
+            "SELECT lead_id, estado, encerrado_motivo FROM handoffs "
+            "WHERE loja_id = ? AND lead_id IN ({marcas}) ORDER BY id"):
+        f["chamado_parado"] = (l["estado"] == "encerrado" and l["encerrado_motivo"] == MOTIVO_PARADO)
 
     for f, l in cada(
             "SELECT lead_id, COUNT(*) AS toques, MAX(COALESCE(enviado_em, criado_em)) AS ultimo "
@@ -275,11 +284,14 @@ def _etapa(f, loja, agora) -> tuple[str, str]:
             return "pediu_tempo", f"Volta a procurar em {data_para_tela(f['retomar_em'])}"
         return "pediu_tempo", "Aguardando o cliente"
 
+    atendendo = "Atendendo"
+    if f.get("chamado_parado"):
+        atendendo = f"Atendendo ({ROTULO_CHAMADO_PARADO[0].lower()}{ROTULO_CHAMADO_PARADO[1:]})"
     primeira = _dt(f["primeira_cliente"])
     if primeira and agora - primeira <= JANELA_NOVO:
-        return "novo", "Atendendo"
+        return "novo", atendendo
     if ultima and agora - ultima <= JANELA_CONVERSA:
-        return "em_conversa", "Atendendo"
+        return "em_conversa", atendendo
     return "nao_seguiu", "Não procura mais"
 
 
@@ -473,6 +485,8 @@ def cartao_do_lead(loja_id, lead_id, *, agora: datetime | None = None) -> dict:
     etiqueta = ROTULOS_SITUACAO.get(f["situacao"] or "", "")
     if f["situacao"] == "pediu_tempo" and f["retomar_em"]:
         etiqueta += f" (até {data_para_tela(f['retomar_em'])})"
+    if not etiqueta and f.get("chamado_parado") and not f["handoff"]:
+        etiqueta = ROTULO_CHAMADO_PARADO
 
     visita = ""
     if f["agendamento"]:

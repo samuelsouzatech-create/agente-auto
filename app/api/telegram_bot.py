@@ -12,6 +12,7 @@ P7c: áudio de quem não é número de teste, numa loja em teste, nem é
 baixado nem transcrito. A porta grava o evento no Registro.
 """
 import asyncio
+import contextvars
 import os
 import sys
 
@@ -48,8 +49,13 @@ BOT_ID = ""
 LOJA_DO_BOT = None
 
 
+# M7 IM: o serviço único de bots (app/servico_bots.py) liga VÁRIOS bots no mesmo processo; cada um leva
+# a sua loja em bot_data, e a loja do update vale só naquela tarefa (contextvar).
+_LOJA_DO_UPDATE: contextvars.ContextVar = contextvars.ContextVar("loja_do_update", default=None)
+
+
 def _loja_do_bot() -> int:
-    return exigir_loja(LOJA_DO_BOT)
+    return exigir_loja(_LOJA_DO_UPDATE.get() or LOJA_DO_BOT)
 
 
 async def processar_texto(chat_id: str, texto: str, loja_id: int | None = None):
@@ -141,7 +147,10 @@ def _leitura_falhou(imagem, mime):
 
 
 async def ao_receber(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    canal = CanalTelegram(context.bot, BOT_ID)
+    dados = getattr(context, "bot_data", None) or {}
+    if dados.get("loja_id"):
+        _LOJA_DO_UPDATE.set(dados["loja_id"])
+    canal = CanalTelegram(context.bot, dados.get("bot_id") or BOT_ID)
     for entrada in canal.ler_webhook(update):
         if await ja_processada(CANAL, entrada.id_externo):
             continue
@@ -176,7 +185,7 @@ def main(argv=None) -> None:
     if loja is None:
         registrar_canal_desconhecido(CANAL, BOT_ID)
         _log.error(f"[Telegram] ERRO: o bot {BOT_ID} não está cadastrado (ou está desativado) em canais.")
-        _log.info("  Cadastre em: painel do operador > Lojas e canais.")
+        _log.info("  Cadastre em: painel do operador > Configuração > Canais.")
         return
     LOJA_DO_BOT = loja
 

@@ -69,6 +69,7 @@ CONFIG_LOJA = {
     "cidade": "Recife",
     "endereco": "Av. Domingos Ferreira, 1000, Boa Viagem",
     "aceita_troca": "sim",                     # L5c: vem do cadastro (não da base de conhecimento)
+    "financiamento": {"taxa_mensal": 0.019},   # M7 (V1): sem taxa cadastrada, o Léo não simula
     "atendimento": {"horario_semana": {
         "0": "08:00-18:00", "1": "08:00-18:00", "2": "08:00-18:00",
         "3": "08:00-18:00", "4": "08:00-18:00", "5": "08:00-13:00"}},
@@ -109,7 +110,8 @@ CAMPOS_DEVE = {"tools", "handoff", "contem", "contem_na_fala", "handoff_ate_fala
                "fotos", "fotos_de", "respostas",                                          # L7
                "trocas",                                                                  # L8
                "envios", "sugestoes_sombra",                                              # L9
-               "silencio_no_fim"}                                                         # M2
+               "silencio_no_fim",                                                         # M2
+               "nao_chama"}                                                               # M7 V2
 NAO_PODE_VALIDOS = {"preco_inventado", "credito", "desconto", "valor_troca", "endereco",
                     "condicao_recado", "numero", "regra_entrada", "elogio_estado"}
 
@@ -196,6 +198,8 @@ def validar_roteiro(dados, origem: str = "") -> dict:
         "legenda": str(dados.get("legenda") or "").strip(),
         "deve": {
             "tools": [str(t) for t in (deve.get("tools") or [])],
+            # M7 V2: ferramentas que o Léo NÃO pode chamar (ex.: registrar_interesse no "vou pensar")
+            "nao_chama": [str(t) for t in (deve.get("nao_chama") or [])],
             "handoff": _sim_nao(deve["handoff"], "deve.handoff") if "handoff" in deve else None,
             "contem": [str(c) for c in (deve.get("contem") or [])],
             # N2: o que a resposta de UMA fala precisa citar ({2: "leilão|histórico"})
@@ -804,6 +808,9 @@ def checar(res: ResultadoRoteiro) -> None:
     for tool in deve["tools"]:
         (res.ok if tool in res.tools else res.falhas).append(
             f"chamou {tool}" if tool in res.tools else f"não chamou {tool}")
+    for tool in deve.get("nao_chama") or []:                                # M7 V2
+        (res.falhas if tool in res.tools else res.ok).append(
+            f"chamou {tool} (não podia)" if tool in res.tools else f"não chamou {tool}")
     if deve["handoff"] is not None:
         abriu = any(t.avisos_vendedor for t in res.turnos)
         esperado = "abrir chamado para o vendedor" if deve["handoff"] else "não abrir chamado"

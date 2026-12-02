@@ -208,6 +208,7 @@ def test_erro_da_ia_fica_registrado():
     assert linha["tipo"] == "erro" and resultado.execucao_id == linha["execucao_id"]
 
 
+@pytest.mark.usefixtures("no_horario_da_equipe")   # M7 V3: o silêncio com vendedor vale no horário da equipe
 def test_silenciado_nao_gera_custo(monkeypatch):
     import app.core.turno as turno
     monkeypatch.setattr(turno, "estado_do_handoff", lambda lead, loja: "humano_assumiu")
