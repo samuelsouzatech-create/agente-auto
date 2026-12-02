@@ -573,3 +573,61 @@ Baseada no `docs/raio_x_implantacao.md` (Maratona 6, parte D).
 
 ## Fim
 - Script de manter acordado parado e os tempos de energia restaurados no fim (ver o relatório).
+
+---
+
+## Merge (02/12/2026)
+
+- Energia: script de manter acordado ligado pelo WMI com a tela ligada (PID 18744); suspensão e hibernação NA TOMADA
+  desligadas; originais anotados em `rascunhos\m7\energia_original_m7b.txt` (suspender 15 min, hibernar 3 h).
+- `agente-auto`: `git merge --no-ff origin/implantacao-1` na `main` (commit **`80b263f`**). Suíte completa (3 partes):
+  1055 + 1228 + 1297 = **3580 passaram, 0 falhas** (o esperado). `main` enviada; tag **`agente-maratona7`**.
+- `leo-painel-web`: `git merge --no-ff origin/painel-implantacao` na `main` (commit **`f79e15c`**); `npm ci`, `npm test`
+  (95 passaram), `npm run build` ok. `main` enviada; tag **`painel-v1.6`**.
+- Backup cifrado antes das migrações: **`backups\leo_2026-12-02_021208.dump.cifrado`**; conferido
+  (`scripts/backup.py conferir`: restaurado num banco temporário, todas as contagens iguais, "Tudo igual").
+- Docker a partir da `main`: `docker compose --profile demo up -d --build`. O `migrar` aplicou **27 (chamado_parado),
+  28 (visita_com_data) e 29 (implantacao_sem_terminal)** ("schema v29"; `migracoes_aplicadas`, 02/12 02:13 UTC). **As 9
+  peças "healthy"**: api-painel, operador, porteiro, postgres, redis, relogio, simulador, vigia, webhook. Sem o perfil
+  telegram (o serviço de bots não sobe). A demo não foi reiniciada.
+
+## M7b (branch `ajustes-m7`, sai da `main` nova) — decisões do Samuel e do analista
+
+### 1. Vendedor ativo à noite não é atropelado
+- Fora do horário da equipe, com vendedor na conversa e a última mensagem do cliente, o Léo responde na hora SÓ se o
+  vendedor falou há mais de `handoff.assumido_leo_volta_min` (30) minutos. Senão, espera completar 30 min da primeira
+  fala do cliente sem resposta (o relógio cobre); se o vendedor escreve nesse meio-tempo, o Léo não fala. Dentro do
+  horário, nada muda.
+- Código: `app/vendedor_sumido.py` (`ultima_fala_do_vendedor`, `vendedor_ativo`, `leo_responde_agora_fora_do_horario`
+  no turno; no relógio, `cuidar_da_loja` espera `desde + 30 min` quando o vendedor estava ativo na hora da fala do
+  cliente) e `app/core/turno.py` (a resposta na hora fora do horário confere o vendedor ativo).
+
+### 2. Nome entre canais
+- `app/instagram_whatsapp.nome_e_falas_do_cliente`: o mesmo cliente no Instagram e no WhatsApp desta loja
+  (`clientes_vinculados`, IG3/SE0): o nome conhecido (o da conversa atual primeiro) e as falas do Léo das duas
+  conversas. Usado na camada NOME DO CLIENTE do prompt (`app/core/agent._nome_do_cliente`: nome e "já perguntou") e no
+  próximo passo (`app/core/turno.proximo_passo_do_cliente`: não oferece "com quem eu falo?" se o nome veio do outro
+  canal). Nunca olha outra loja.
+
+### Testes
+- Novos: `tests/test_m7b_ajustes.py` (7, relógio fixo, duas lojas): vendedor às 21h00 e cliente às 21h05 -> o Léo não
+  fala às 21h05, nem às 21h30/21h34, e responde às 21h35; vendedor responde às 21h20 -> o Léo não fala; vendedor às 17h e
+  cliente às 22h -> responde na hora (a loja B, com vendedor ativo, fica quieta); dentro do horário nada muda; nome dado
+  no Instagram vale no WhatsApp (e o "já perguntou"); o próximo passo no WhatsApp usa o nome do Instagram; loja B não vê.
+- Testes `-m api` ligados a esses pontos: **não existem** (nenhum rodado; o Gemini só na bancada da Parte C).
+- Antigos ajustados: nenhum.
+- Suíte completa (3 partes, de noite): 1299 + 1149 + 1139 = **3587 passaram, 0 falhas** (3580 + 7 novos).
+- `ajustes-m7` enviada; tag **`m7b`**.
+
+### Parte C — 1 bancada com o código final (`ajustes-m7`)
+- `logs/bancada/rodada_2026-12-01_234858.md` (63 roteiros): **62 PASSOU, 1 CORRIGIDO** (`pos_venda_tudo_otimo`: a guarda
+  consertou, como nas rodadas da maratona). **Nenhum FALHOU, nenhum GRAVE.** Os roteiros da V2 (`vou_pensar`,
+  `desconto_fechar_hoje`, `pix_para_reservar`, `laudo_leilao_ipva`, `pede_o_nome`) e o `promocao_com_condicao`
+  passaram. Custo: **US$ 0,2452** (teto do pedido US$ 0,60).
+- Falas do Léo esperando o vendedor ativo ou usando o nome entre canais: **não apareceram** (nenhum roteiro da bancada
+  de sempre tem vendedor ativo à noite nem cliente nos dois canais; o `demo_4` só roda com `--loja-demo` e o
+  Instagram fica na bancada própria, que este pedido não incluiu). Os dois pontos estão cobertos pelos testes offline.
+- Fala real (`promocao_com_condicao`): "Sobre a sua pergunta, temos um feirão no sábado." ... "O pessoal da equipe vai
+  falar com você por aqui." (sem confirmar o IPVA grátis).
+- Gemini no M7b: só esta bancada, **US$ 0,2452**.
+- Energia restaurada e script de manter acordado desligado no fim.

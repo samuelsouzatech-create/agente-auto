@@ -235,11 +235,9 @@ def proximo_passo_do_cliente(loja_id: int, lead_id: str, texto_do_cliente: str) 
     try:
         conexao = conectar()
         try:
-            lead = conexao.execute("SELECT nome FROM leads WHERE loja_id = ? AND lead_id = ?",
-                                   (loja_id, lead_id)).fetchone()
-            falas = [l["conteudo"] or "" for l in conexao.execute(
-                "SELECT conteudo FROM mensagens WHERE loja_id = ? AND lead_id = ? AND direcao = 'leo' "
-                "ORDER BY id DESC LIMIT 12", (loja_id, lead_id)).fetchall()][::-1]
+            from app.instagram_whatsapp import nome_e_falas_do_cliente      # M7b: os dois canais
+            dados = nome_e_falas_do_cliente(loja_id, lead_id, limite=12)
+            falas = dados["falas_do_leo"]
             tem_carro = conexao.execute(
                 "SELECT 1 FROM interesse_veiculo WHERE loja_id = ? AND lead_id = ? LIMIT 1",
                 (loja_id, lead_id)).fetchone() is not None
@@ -248,7 +246,7 @@ def proximo_passo_do_cliente(loja_id: int, lead_id: str, texto_do_cliente: str) 
                 (loja_id, lead_id)).fetchone() is not None
         finally:
             conexao.close()
-        sabe_o_nome = bool(lead and (lead["nome"] or "").strip())
+        sabe_o_nome = bool(dados["nome"])
         pode_fotos = modulo_ativo(carregar_loja(loja_id), "fotos")
     except Exception:
         _logger("turno").exception("Não consegui ler os dados do próximo passo.")
@@ -440,11 +438,11 @@ def _turno(loja_id: int, canal: str, lead_id: str, texto: str, *,
 
     if estado_do_handoff(lead_id, loja_id) == "humano_assumiu" and not vendedor_sumido:
         from app import vendedor_sumido as sumido
-        if sumido.leo_responde_na_hora(loja_id):
+        if sumido.leo_responde_na_hora(loja_id) and sumido.leo_responde_agora_fora_do_horario(loja_id, lead_id):
             # M7 V3: fora do horário da equipe, o Léo responde o básico na hora (o chamado fica com o vendedor).
             print(f"{rotulo} Vendedor na conversa, fora do horário da equipe: Léo responde o básico.")
             vendedor_sumido = True
-        else:
+        else:                       # no horário da equipe, ou o vendedor falou há pouco (M7b): o relógio cobre
             print(f"{rotulo} Lead {id_no_console(lead_id, canal)} está com um vendedor humano. Léo em silêncio.")
             return ResultadoTurno(silenciado=True)
 
