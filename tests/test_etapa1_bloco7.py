@@ -250,6 +250,7 @@ def test_assumir_quando_o_leo_ja_chamou():
     assert len(_ler("SELECT id FROM handoffs WHERE lead_id = ?", (lead,))) == 1
 
 
+@pytest.mark.usefixtures("no_horario_da_equipe")   # M7 V3: o silêncio com vendedor vale no horário da equipe
 def test_leo_fica_em_silencio_depois_de_assumido():
     lead = _lead()
     assumir_conversa(lead, "Carlos", loja_id=1)

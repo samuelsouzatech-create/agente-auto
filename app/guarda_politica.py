@@ -1160,3 +1160,22 @@ def tirar_despedida_do_leo(resposta: str) -> tuple[str, bool]:
     if len(ficam) == len(frases) or not ficam:
         return resposta, False
     return " ".join(ficam), True
+
+
+def fala_de_visita(texto: str) -> bool:
+    """M7 V2: a resposta já convida para a visita (ou para vir fechar)?"""
+    normal = _sem_acento(texto)
+    return bool(re.search(MARCAS_DO_PASSO["visita"], normal) or re.search(MARCAS_DO_PASSO["fechar"], normal))
+
+
+_PERGUNTA_FINAL = re.compile(r"[^.!?\n]*\?\s*$")
+
+
+def trocar_a_pergunta_final(resposta: str, nova: str) -> str:
+    """Troca a pergunta do fim da resposta (ex.: "com quem eu falo?") pela nova; sem pergunta no fim, acrescenta."""
+    texto = str(resposta or "").rstrip()
+    m = _PERGUNTA_FINAL.search(texto)
+    if not m:
+        return f"{texto} {nova}"
+    antes = texto[:m.start()].rstrip()
+    return f"{antes} {nova}" if antes else nova

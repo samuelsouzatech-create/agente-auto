@@ -309,6 +309,7 @@ def test_eco_da_resposta_do_leo_e_descartado(lojas_ig, meta, ia):
     assert _ler("SELECT COUNT(*) AS n FROM mensagens WHERE lead_id = ? AND direcao = 'vendedor'", (lead,)) == [{"n": 0}]
 
 
+@pytest.mark.usefixtures("no_horario_da_equipe")   # M7 V3: o silêncio com vendedor vale no horário da equipe
 def test_eco_de_vendedor_pelo_app_deixa_o_leo_quieto(lojas_ig, meta, ia):
     lead = "ig:9100000000000001"
     [entrada] = CanalInstagram().ler_direct(_payload("eco_vendedor.json"))

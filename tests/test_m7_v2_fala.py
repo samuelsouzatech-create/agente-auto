@@ -333,3 +333,32 @@ def test_nao_chama_reprova_quando_a_ferramenta_e_chamada():
     import scripts.rodar_bancada as rb
     roteiro = rb.ler_roteiro(RAIZ / "bancada" / "roteiros" / "84_vou_pensar.yaml")
     assert roteiro["deve"]["nao_chama"] == ["registrar_interesse"]
+
+
+# ================================================================== bancada M7 (rodada 1): texto real
+PIX_BANCADA = ("Oi! Aqui é Léo, assistente virtual da Auto Bancada Recife.\n\nSobre a reserva do Civic, o pessoal da "
+               "equipe vai falar com você por aqui para alinhar os detalhes. Como nossa loja está fechada agora, eles "
+               "retomam o atendimento amanhã, quarta-feira, a partir das 08:00.\n\nPara eu deixar tudo pronto para "
+               "eles, com quem eu falo?")
+
+
+def test_cliente_quente_troca_a_pergunta_final_pela_visita_para_fechar(duas_lojas):
+    """Bancada M7, roteiro 86 (FALHOU na rodada 1): a IA terminou com "com quem eu falo?" e o pix ficou sem a
+    visita para fechar. Agora a pergunta final vira o convite da visita."""
+    r = _turno(LOJA_A, "bq1", "gostei do Civic. me manda o pix pra reservar", Grafo(PIX_BANCADA))
+    assert r.handoff_aberto
+    assert r.texto.endswith(gp.PROXIMO_PASSO_FECHAR[0]) and "com quem eu falo" not in r.texto.lower()
+    assert "Sobre a reserva do Civic" in r.texto
+    # pergunta que já fala da visita fica como está
+    texto = "O pessoal da equipe vai falar com você por aqui. Quer marcar uma visita para fechar?"
+    r2 = _turno(LOJA_A, "bq2", "quero fechar hoje", Grafo(texto))
+    assert r2.texto.count("?") == 1 and r2.texto.endswith("Quer marcar uma visita para fechar?")
+    # cliente frio com pergunta: nada muda
+    r3 = _turno(LOJA_A, "bq3", "faz desconto?", Grafo("O pessoal da equipe vai falar com você por aqui. Com quem eu falo?"))
+    assert r3.texto.endswith("Com quem eu falo?")
+
+
+def test_trocar_a_pergunta_final():
+    assert gp.trocar_a_pergunta_final("Certo. Com quem eu falo?", "Quer vir?") == "Certo. Quer vir?"
+    assert gp.trocar_a_pergunta_final("Certo.", "Quer vir?") == "Certo. Quer vir?"
+    assert gp.trocar_a_pergunta_final("Com quem eu falo?", "Quer vir?") == "Quer vir?"

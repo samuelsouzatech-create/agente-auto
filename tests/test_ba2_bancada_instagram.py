@@ -65,6 +65,7 @@ def test_pede_whatsapp_recebe_o_link_da_loja():
     assert "mandou o link do WhatsApp da loja" in res.ok, res.falhas
 
 
+@pytest.mark.usefixtures("no_horario_da_equipe")   # M7 V3: o silêncio com vendedor vale no horário da equipe
 def test_vendedor_assume_pelo_app_e_o_leo_fica_quieto():
     res = _rodar("ig_vendedor_assume_pelo_app")
     assert "silêncio depois de o vendedor assumir" in res.ok, res.falhas

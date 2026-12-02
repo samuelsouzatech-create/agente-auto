@@ -330,7 +330,12 @@ def proximo_passo(c: Contexto) -> None:
     depende da equipe (visita, fotos, ficha, nome), variando; cliente quente: a visita para fechar.
     Nunca em reclamação, pós-venda, urgente, falso dono ou ameaça. Só quando não sobrou pergunta."""
     t = _t()
-    if "?" in c.resposta or not c.resposta.strip():
+    if not c.resposta.strip():
+        return
+    # Cliente quente (pix, sinal, reserva, "fechar hoje"): o próximo passo é a visita para fechar, mesmo que
+    # a IA tenha terminado com outra pergunta (ex.: "com quem eu falo?"; bancada M7, roteiro 86).
+    quente = t.cliente_quente(c.texto) and not t.fala_de_visita(c.resposta)
+    if "?" in c.resposta and not quente:
         return
     if not c.handoff:                            # chamado de antes: só se a resposta fala da equipe
         if not (t.promete_contato_da_equipe(c.resposta) or t.cita_o_chamado(c.resposta)):
@@ -343,7 +348,12 @@ def proximo_passo(c: Contexto) -> None:
     if t.assunto_sem_oferta(motivos, c.texto):
         return
     passo = t.proximo_passo_do_cliente(c.loja_id, c.lead_id, c.texto)
-    if passo:
+    if passo and "?" in c.resposta:
+        if passo not in t.PROXIMO_PASSO_FECHAR:  # visita já marcada: a pergunta da IA fica
+            return
+        c.resposta = t.trocar_a_pergunta_final(c.resposta, passo)
+        c.ferramentas.append("guarda_proximo_passo")
+    elif passo:
         c.resposta = f"{c.resposta} {passo}"
         c.ferramentas.append("guarda_proximo_passo")
 

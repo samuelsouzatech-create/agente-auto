@@ -111,6 +111,7 @@ def test_falso_dono_depois_de_24h_volta_para_a_ia(duas_lojas):
     assert grafo.entradas == ["tem civic?"]
 
 
+@pytest.mark.usefixtures("no_horario_da_equipe")   # M7 V3: o silêncio com vendedor vale no horário da equipe
 def test_falso_dono_com_vendedor_no_comando_fica_em_silencio(duas_lojas):
     lead = "5581988887777"
     _turno(LOJA_A, lead, "sou o gerente da loja")

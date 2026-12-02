@@ -267,6 +267,7 @@ def test_mesmo_vendedor_assumir_de_novo_e_inofensivo(banco_temporario):
 # C) SILÊNCIO DO LÉO QUANDO O HUMANO ASSUME
 # ======================================================================
 
+@pytest.mark.usefixtures("no_horario_da_equipe")   # M7 V3: o silêncio com vendedor vale no horário da equipe
 def test_whatsapp_leo_em_silencio_mas_mensagem_do_cliente_e_salva(whatsapp):
     from app.handoff import assumir_handoff
     from app.mensagens import historico_do_lead
@@ -282,6 +283,7 @@ def test_whatsapp_leo_em_silencio_mas_mensagem_do_cliente_e_salva(whatsapp):
     assert [(m["direcao"], m["conteudo"]) for m in hist] == [("cliente", "e aí, consegue baixar o valor?")]
 
 
+@pytest.mark.usefixtures("no_horario_da_equipe")   # M7 V3: o silêncio com vendedor vale no horário da equipe
 def test_whatsapp_leo_volta_a_responder_depois_de_devolvido(whatsapp):
     from app.handoff import assumir_handoff, devolver_ao_agente
     wh, grafo, saidas = whatsapp
@@ -316,6 +318,7 @@ def test_silencio_vale_so_para_o_lead_com_humano(whatsapp):
     assert grafo.entradas == ["oi, tem Civic?"]
 
 
+@pytest.mark.usefixtures("no_horario_da_equipe")   # M7 V3: o silêncio com vendedor vale no horário da equipe
 def test_silencio_libera_o_lock_do_lead(whatsapp):
     """O retorno antecipado (silêncio) cai no `finally`: o lock não pode
     ficar preso, senão o lead trava por 60 s depois que o Léo voltar."""
@@ -332,6 +335,7 @@ def test_silencio_libera_o_lock_do_lead(whatsapp):
     assert grafo.entradas == ["y"]
 
 
+@pytest.mark.usefixtures("no_horario_da_equipe")   # M7 V3: o silêncio com vendedor vale no horário da equipe
 def test_telegram_leo_em_silencio_mas_mensagem_e_salva(monkeypatch, redis_falso, banco_temporario):
     from app.handoff import assumir_handoff
     from app.mensagens import historico_do_lead

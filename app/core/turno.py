@@ -60,7 +60,8 @@ from app.guarda_politica import (MENSAGEM_SEGURA, PREFIXO_FALSO_DONO, assunto_da
                                  FRASE_OFERTA, tirar_texto_interno,
                                  trocar_frases_proibidas,
                                  assunto_sem_oferta, escolher_proximo_passo, tirar_abertura_seca,
-                                 tirar_despedida_do_leo)                       # M7 V2
+                                 tirar_despedida_do_leo, cliente_quente, fala_de_visita,
+                                 trocar_a_pergunta_final, PROXIMO_PASSO_FECHAR)  # M7 V2
 from banco import conectar
 from app.handoff import estado_do_handoff
 from app.humanizador import dividir_em_bolhas

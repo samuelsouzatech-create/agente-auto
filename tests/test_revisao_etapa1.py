@@ -174,6 +174,7 @@ def test_pedido_no_turno_grava_sem_depender_da_ia():
     assert not pode_contatar(1, "lead-p")
 
 
+@pytest.mark.usefixtures("no_horario_da_equipe")   # M7 V3: o silêncio com vendedor vale no horário da equipe
 def test_pedido_vale_mesmo_com_vendedor_no_comando():
     from app.core.turno import executar_turno
     from app.handoff import assumir_handoff

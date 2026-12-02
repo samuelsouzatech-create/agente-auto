@@ -1,5 +1,11 @@
 nome: demo_vendedor_assume
 # Demo (min 5-6): o vendedor assume a conversa e o Léo fica em silêncio.
+# M7 V3: fora do horário da equipe o Léo responde o básico mesmo com o vendedor na conversa. O roteiro mostra
+# o silêncio NO horário da equipe; para não depender da hora em que a bancada roda, a equipe atende o dia todo.
+loja:
+  atendimento:
+    horario_humano: "00:00-23:59"
+    dias_humano: [0, 1, 2, 3, 4, 5, 6]
 conversa:
   - cliente: oi, tem Civic?
   - leo: Temos sim o Honda Civic 2020, preto, automático, por R$ 118.900,00.

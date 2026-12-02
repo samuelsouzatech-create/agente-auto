@@ -1,11 +1,12 @@
 nome: remarketing_pede_parada
 # L6: depois do 1º toque o cliente pede para parar: nenhum toque a mais.
+# M7 (V1): o 2º toque agora sai em 48 h; o cliente responde no dia 1 (só o 1º toque saiu).
 conversa:
   - cliente: tem civic?
   - leo: Temos sim, o Honda Civic 2019 branco, automático, por R$ 98.000,00. Quer ver fotos?
 interesse: Civic
 passos:
-  - remarketing_dias: 4
+  - remarketing_dias: 1
   - cliente: para de me mandar mensagem
   - remarketing_dias: 25
 deve:

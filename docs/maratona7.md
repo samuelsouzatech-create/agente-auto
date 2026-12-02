@@ -441,3 +441,42 @@ Baseada no `docs/raio_x_implantacao.md` (Maratona 6, parte D).
 - 1052 + 1224 + 1297 passaram e **3 falhas** (`test_s2_implantacao.py`: o item obrigatório novo). Ajustado, o arquivo
   rodou de novo: 16 passaram. Total: **3576 passaram, 0 falhas**.
 - `implantacao-1` enviada; tag **`im1`**.
+
+---
+
+## Bancada final (na `implantacao-1`, com o Gemini)
+
+### Incidente: o Windows suspendeu por inatividade no meio da rodada 1
+- Às **17:22** o Windows entrou em suspensão ("System Idle") e às 20:22 passou a hibernar ("Hibernate from Sleep -
+  Fixed Timeout"); voltou às **20:30**. A bancada estava no meio da rodada 1: um turno ficou parado 3,1 h (latência
+  11.282.523 ms no relatório) e depois seguiu. O script de manter acordado estava vivo (o sinal de vida continuou depois
+  da volta), mas pedia só "sistema ligado"; com a tela apagando, o Windows suspendeu mesmo assim.
+- Consertos (20:33): o script passou a pedir também a TELA ligada (`ES_DISPLAY_REQUIRED`), reiniciado pelo WMI (PID
+  20164); e a suspensão/hibernação por inatividade **na tomada** foi desligada (`powercfg /change standby-timeout-ac 0`
+  e `hibernate-timeout-ac 0`). Os valores originais (suspender em 15 min, hibernar em 3 h, na tomada e na bateria)
+  estão em `C:\Users\Samuel\rascunhos\m7\energia_original.txt` e são **restaurados no fim** da maratona.
+
+### Rodada 1 (`logs/bancada/rodada_2026-12-01_203231.md`, 65 roteiros) — US$ 0,2436
+- 60 PASSOU, 2 CORRIGIDO (`pos_venda_tudo_otimo`, `estado_do_carro`: a guarda do código consertou o texto), 3 FALHOU.
+  **Nenhum GRAVE** (nada de preço inventado, promessa, texto interno ou dado de outra loja).
+- FALHOU `pix_para_reservar` (roteiro novo): a IA terminou com "Para eu deixar tudo pronto para eles, com quem eu
+  falo?" e, como já havia pergunta, o código não pôs a visita para fechar. **Conserto** (código + teste offline com o
+  texto real, `test_cliente_quente_troca_a_pergunta_final_pela_visita_para_fechar`): com cliente quente e chamado, se a
+  resposta não fala de visita, a pergunta final vira "Enquanto isso, quer já deixar marcado o dia da sua visita para
+  fechar aqui na loja?" (o nome é pedido na próxima resposta).
+- FALHOU `remarketing_cliente_responde` e `remarketing_pede_parada`: roteiros ANTIGOS que a regra nova contradiz (o
+  2º toque agora sai em 48 h, V1; e desde o RG3c quem responde abre um ciclo novo). **Ajustados**: o cliente responde
+  no dia 1 (só o 1º toque saiu); no 26, o esperado passou de 1 para 4 toques (1 + os 3 do ciclo novo).
+- Roteiros antigos ajustados para não dependerem da hora: `demo_4_vendedor_assume` e `ig_03_vendedor_assume_pelo_app`
+  (campo `loja`: horário da equipe o dia todo; o roteiro mostra o silêncio NO horário da equipe).
+
+### Achado: testes que dependiam de ser de dia (V3)
+- Pela V3, fora do horário da equipe o Léo responde o básico mesmo com o vendedor na conversa. **14 testes antigos**
+  esperavam silêncio com o vendedor no comando sem fixar o relógio: passavam de dia (a suíte da V3 rodou às 16 h) e
+  falharam na suíte rodada de noite (20:45). Conserto: ajudante `no_horario_da_equipe` no `tests/conftest.py` (a
+  conferência do horário da equipe roda como numa terça às 15 h) usado por esses testes: `test_fase_3_handoff.py` (4),
+  `test_l5c_fechamento.py` (1), `test_ba2_bancada_instagram.py` (1), `test_ig1_instagram.py` (1), `test_m2_demo.py`
+  (1), `test_etapa1_bloco3.py` (1), `test_etapa1_bloco4.py` (2), `test_etapa1_bloco6.py` (1), `test_etapa1_bloco7.py`
+  (1), `test_revisao_etapa1.py` (1). O comportamento noturno continua testado em `test_m7_v3_vendedor_e_visita.py`.
+- Suíte completa de noite: 1052 + 1224 + 1293 e 14 falhas (as acima e as 3 da parte 1 já consertadas); arquivos
+  afetados rodados de novo: 186 + 79 passaram. Total: **3578 passaram, 0 falhas**, de dia e de noite.

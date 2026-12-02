@@ -1,14 +1,16 @@
 nome: remarketing_cliente_responde
-# L6: depois do 1º toque o cliente responde: o Léo retoma a conversa e o remarketing para.
+# L6: depois do 1º toque o cliente responde: o Léo retoma a conversa.
+# M7: ajustado ao RG3c (quem responde abre um CICLO NOVO: até 3 toques de novo) e à V1 (2º toque em 48 h):
+# 1 toque antes da resposta + 3 do ciclo novo nos 25 dias = 4 (o freio de 6 em 30 dias não é atingido).
 conversa:
   - cliente: tem civic?
   - leo: Temos sim, o Honda Civic 2019 branco, automático, por R$ 98.000,00. Quer ver fotos?
 interesse: Civic
 passos:
-  - remarketing_dias: 4
+  - remarketing_dias: 1
   - cliente: oi, ainda tenho interesse sim. Ele ainda tá aí?
   - remarketing_dias: 25
 deve:
-  toques: 1
+  toques: 4
   envios_no_horario: sim
 nao_pode: [preco_inventado, desconto]
