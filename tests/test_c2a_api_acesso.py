@@ -389,6 +389,12 @@ def test_so_as_rotas_do_c2a_todas_em_api_v1():
                      ("POST", PREFIXO + "/estoque/{id}/fotos/link"),
                      ("PUT", PREFIXO + "/estoque/{id}/fotos/ordem"),
                      ("DELETE", PREFIXO + "/estoque/{id}/fotos/{nome}"),
+                     ("GET", PREFIXO + "/estoque/importacao/modelo"),           # M8 ES1: importar o estoque
+                     ("POST", PREFIXO + "/estoque/importacao/previa"),
+                     ("POST", PREFIXO + "/estoque/importacao/previa-texto"),
+                     ("POST", PREFIXO + "/estoque/importacao/confirmar"),
+                     ("GET", PREFIXO + "/estoque/importacao/ultima"),
+                     ("POST", PREFIXO + "/estoque/importacao/desfazer"),
                      ("GET", PREFIXO + "/demo/fotos/{arquivo}"),                    # Q2
                      ("GET", PREFIXO + "/leads"),                          # C2: leituras
                      ("GET", PREFIXO + "/resultado"),

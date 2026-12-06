@@ -9,7 +9,7 @@ from app import estoque
 from app import importar_estoque as imp
 from app.apresentacao import horario_para_tela
 from app.ator import exigir_ator
-from paginas.comum import avisar, para_streamlit
+from paginas.comum import avisar, exigir_operador, para_streamlit
 
 SITUACOES = {imp.NOVO: "Novo", imp.ALTERADO: "Alterado", imp.IGUAL: "Igual (nada muda)",
              imp.INCOMPLETO: "Incompleto", imp.ERRO: "Com erro"}
@@ -100,4 +100,5 @@ def _importar(loja) -> None:
 
 
 def mostrar_extras(loja) -> None:
+    exigir_operador()
     _importar(loja)
