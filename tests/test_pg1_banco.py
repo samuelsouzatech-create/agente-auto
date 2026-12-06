@@ -94,11 +94,13 @@ def test_base_tem_as_mesmas_tabelas_e_colunas_do_sqlite_v20():
     novas_21 = {"mensagens": ("id_externo",), "leads": ("origem", "origem_detalhe", "telefone", "telefone_em"),
                 "remarketing_envios": ("ciclo",),           # RG3c: migração 26 (ciclo do remarketing)
                 "handoffs": ("encerrado_motivo",),          # M7 (V1): migração 27 (chamado parado)
-                "agendamentos": ("data_marcada", "remarcar_em")}   # M7 (V3): migração 28 (visita com data)
+                "agendamentos": ("data_marcada", "remarcar_em"),   # M7 (V3): migração 28 (visita com data)
+                "estoque": ("codigo_loja", "final_placa")}         # M8 (ES1): migração 30 (importar estoque)
     mig22 = {"cofre_credenciais"}      # SE2 (Maratona Segurança): só acrescenta a tabela do cofre
     mig25 = {"remarketing_cutucadas"}  # RG3b (Maratona 5): só acrescenta a tabela da cutucada
     mig29 = {"codigos_telegram", "bots_ouvindo"}   # M7 (IM): só acrescenta as duas tabelas
-    assert set(banco.tabelas()) == set(ESQUEMA_V20) | memoria | mig21 | mig22 | mig25 | mig29   # PG2: + memória
+    mig30 = {"importacoes_estoque"}                # M8 (ES1): as importações do estoque (desfazer)
+    assert set(banco.tabelas()) == set(ESQUEMA_V20) | memoria | mig21 | mig22 | mig25 | mig29 | mig30
     for tabela, colunas in ESQUEMA_V20.items():
         assert tuple(banco.colunas(tabela)) == colunas + novas_21.get(tabela, ()), tabela
 

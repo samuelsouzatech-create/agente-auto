@@ -1,0 +1,163 @@
+{
+  "linhas": [
+    {
+      "linha": 2,
+      "situacao": "novo",
+      "nome": "Chevrolet Onix LT 1.0 2021",
+      "valores": {
+        "codigo_loja": "A101",
+        "marca": "Chevrolet",
+        "modelo": "Onix LT 1.0",
+        "ano": 2021,
+        "km": 45000,
+        "cor": "Prata",
+        "cambio": "Manual",
+        "preco": 69900,
+        "final_placa": "3"
+      },
+      "marcados": [],
+      "erros": {},
+      "motivo": null,
+      "mudancas": {},
+      "carro_id": null
+    },
+    {
+      "linha": 3,
+      "situacao": "alterado",
+      "nome": "Toyota Corolla XEi 2020",
+      "valores": {
+        "codigo_loja": "A102",
+        "marca": "Toyota",
+        "modelo": "Corolla XEi",
+        "ano": 2020,
+        "km": 62000,
+        "cor": "Branco",
+        "cambio": "Automático",
+        "preco": 109900,
+        "final_placa": "8"
+      },
+      "marcados": [],
+      "erros": {},
+      "motivo": null,
+      "mudancas": {
+        "preco": {
+          "antes": 112000,
+          "depois": 109900
+        }
+      },
+      "carro_id": 12
+    },
+    {
+      "linha": 4,
+      "situacao": "incompleto",
+      "nome": "Fiat Argo Drive 2022",
+      "valores": {
+        "codigo_loja": null,
+        "marca": "Fiat",
+        "modelo": "Argo Drive",
+        "ano": 2022,
+        "km": null,
+        "cor": "Vermelho",
+        "cambio": "Manual",
+        "preco": 74900,
+        "final_placa": null
+      },
+      "marcados": [
+        "km"
+      ],
+      "erros": {},
+      "motivo": "Falta preencher: Km.",
+      "mudancas": {},
+      "carro_id": null
+    },
+    {
+      "linha": 5,
+      "situacao": "erro",
+      "nome": "Honda Civic",
+      "valores": {
+        "codigo_loja": null,
+        "marca": "Honda",
+        "modelo": "Civic",
+        "ano": null,
+        "km": 80000,
+        "cor": "Preto",
+        "cambio": "Automático",
+        "preco": 95000,
+        "final_placa": null
+      },
+      "marcados": [],
+      "erros": {
+        "ano": "Ano inválido: 1890."
+      },
+      "motivo": "Ano inválido: 1890.",
+      "mudancas": {},
+      "carro_id": null
+    }
+  ],
+  "resumo": {
+    "novo": 1,
+    "alterado": 1,
+    "igual": 0,
+    "incompleto": 1,
+    "erro": 1
+  },
+  "colunas": [
+    {
+      "coluna": "codigo",
+      "campo": "codigo_loja",
+      "rotulo": "Código da loja",
+      "obrigatorio": false
+    },
+    {
+      "coluna": "marca",
+      "campo": "marca",
+      "rotulo": "Marca",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "modelo",
+      "campo": "modelo",
+      "rotulo": "Modelo",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "ano",
+      "campo": "ano",
+      "rotulo": "Ano",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "km",
+      "campo": "km",
+      "rotulo": "Km",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "cor",
+      "campo": "cor",
+      "rotulo": "Cor",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "cambio",
+      "campo": "cambio",
+      "rotulo": "Câmbio",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "preco",
+      "campo": "preco",
+      "rotulo": "Preço",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "final_placa",
+      "campo": "final_placa",
+      "rotulo": "Final da placa",
+      "obrigatorio": false
+    }
+  ],
+  "colunas_ignoradas": [
+    "Observação"
+  ]
+}

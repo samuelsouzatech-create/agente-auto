@@ -508,5 +508,65 @@
     "metodo": "put",
     "status": "",
     "tipo": "pedido"
+  },
+  "estoque_importacao_previa__planilha.json": {
+    "rota": "/estoque/importacao/previa",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_importacao_previa__arquivo_invalido.json": {
+    "rota": "/estoque/importacao/previa",
+    "metodo": "post",
+    "status": "422",
+    "tipo": "resposta"
+  },
+  "estoque_importacao_previa_texto__ok.json": {
+    "rota": "/estoque/importacao/previa-texto",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "pedido_estoque_importacao_previa_texto.json": {
+    "rota": "/estoque/importacao/previa-texto",
+    "metodo": "post",
+    "status": "",
+    "tipo": "pedido"
+  },
+  "pedido_estoque_importacao_confirmar.json": {
+    "rota": "/estoque/importacao/confirmar",
+    "metodo": "post",
+    "status": "",
+    "tipo": "pedido"
+  },
+  "estoque_importacao_confirmar__ok.json": {
+    "rota": "/estoque/importacao/confirmar",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_importacao_ultima__com_dados.json": {
+    "rota": "/estoque/importacao/ultima",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_importacao_ultima__vazia.json": {
+    "rota": "/estoque/importacao/ultima",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_importacao_desfazer__ok.json": {
+    "rota": "/estoque/importacao/desfazer",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_importacao_desfazer__nada.json": {
+    "rota": "/estoque/importacao/desfazer",
+    "metodo": "post",
+    "status": "422",
+    "tipo": "resposta"
   }
 }

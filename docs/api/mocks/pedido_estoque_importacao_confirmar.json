@@ -1,0 +1,33 @@
+{
+  "origem": "texto",
+  "linhas": [
+    {
+      "linha": 1,
+      "valores": {
+        "codigo_loja": null,
+        "marca": "Hyundai",
+        "modelo": "HB20 Comfort",
+        "ano": 2020,
+        "km": 48000,
+        "cor": "Prata",
+        "cambio": "Manual",
+        "preco": 62900,
+        "final_placa": null
+      }
+    },
+    {
+      "linha": 2,
+      "valores": {
+        "codigo_loja": null,
+        "marca": "Toyota",
+        "modelo": "Corolla GLi",
+        "ano": 2019,
+        "km": 71000,
+        "cor": "Branco",
+        "cambio": "Automático",
+        "preco": 98000,
+        "final_placa": null
+      }
+    }
+  ]
+}

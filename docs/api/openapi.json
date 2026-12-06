@@ -45,6 +45,20 @@
         "title": "Body_enviar_fotos_api_v1_estoque__id__fotos_post",
         "type": "object"
       },
+      "Body_previa_da_planilha_api_v1_estoque_importacao_previa_post": {
+        "properties": {
+          "arquivo": {
+            "contentMediaType": "application/octet-stream",
+            "title": "Arquivo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "arquivo"
+        ],
+        "title": "Body_previa_da_planilha_api_v1_estoque_importacao_previa_post",
+        "type": "object"
+      },
       "CarroEdicao": {
         "properties": {
           "dados": {
@@ -172,6 +186,53 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "ImportacaoConfirmarEntrada": {
+        "properties": {
+          "linhas": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LinhaParaConfirmar"
+            },
+            "title": "Linhas",
+            "type": "array"
+          },
+          "origem": {
+            "default": "planilha",
+            "title": "Origem",
+            "type": "string"
+          }
+        },
+        "title": "ImportacaoConfirmarEntrada",
+        "type": "object"
+      },
+      "ImportacaoTextoEntrada": {
+        "properties": {
+          "texto": {
+            "default": "",
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "title": "ImportacaoTextoEntrada",
+        "type": "object"
+      },
+      "LinhaParaConfirmar": {
+        "properties": {
+          "linha": {
+            "default": 0,
+            "title": "Linha",
+            "type": "integer"
+          },
+          "valores": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Valores",
+            "type": "object"
+          }
+        },
+        "title": "LinhaParaConfirmar",
         "type": "object"
       },
       "LoginEntrada": {
@@ -1107,6 +1168,203 @@
           }
         },
         "summary": "Cadastrar",
+        "tags": [
+          "Estoque"
+        ]
+      }
+    },
+    "/api/v1/estoque/importacao/confirmar": {
+      "post": {
+        "operationId": "confirmar_importacao_api_v1_estoque_importacao_confirmar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportacaoConfirmarEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirmar Importacao",
+        "tags": [
+          "Estoque"
+        ]
+      }
+    },
+    "/api/v1/estoque/importacao/desfazer": {
+      "post": {
+        "operationId": "desfazer_importacao_api_v1_estoque_importacao_desfazer_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Desfazer Importacao",
+        "tags": [
+          "Estoque"
+        ]
+      }
+    },
+    "/api/v1/estoque/importacao/modelo": {
+      "get": {
+        "operationId": "baixar_modelo_api_v1_estoque_importacao_modelo_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "formato",
+            "required": false,
+            "schema": {
+              "default": "csv",
+              "pattern": "^(csv|xlsx)$",
+              "title": "Formato",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Baixar Modelo",
+        "tags": [
+          "Estoque"
+        ]
+      }
+    },
+    "/api/v1/estoque/importacao/previa": {
+      "post": {
+        "operationId": "previa_da_planilha_api_v1_estoque_importacao_previa_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_previa_da_planilha_api_v1_estoque_importacao_previa_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Previa Da Planilha",
+        "tags": [
+          "Estoque"
+        ]
+      }
+    },
+    "/api/v1/estoque/importacao/previa-texto": {
+      "post": {
+        "operationId": "previa_do_texto_api_v1_estoque_importacao_previa_texto_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportacaoTextoEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Previa Do Texto",
+        "tags": [
+          "Estoque"
+        ]
+      }
+    },
+    "/api/v1/estoque/importacao/ultima": {
+      "get": {
+        "operationId": "ultima_importacao_api_v1_estoque_importacao_ultima_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ultima Importacao",
         "tags": [
           "Estoque"
         ]

@@ -16,6 +16,7 @@ from app.estoque_conhecimento import (
     o_que_desfazer, rotulo_status, ultima_alteracao,
 )
 from paginas.comum import avisar, exigir_operador, para_streamlit
+from paginas.operador.config_estoque_extras import mostrar_extras
 from app import fotos as fotos_do_estoque
 
 CONFLITO = ("Outra pessoa mudou este carro enquanto você editava. Nada foi gravado. "
@@ -152,6 +153,7 @@ def mostrar_estoque(loja) -> None:
                                    key=f"est_vendidos_{loja.id}")
     ger = _geracao(loja.id)
     _novo_carro(loja, ger)
+    mostrar_extras(loja)                                           # ES1/ES2: importar e fotos em massa
     carros = estoque_da_loja(loja.id, incluir_vendidos=mostrar_vendidos)
     if not carros:
         st.info("Nenhum carro aqui ainda.")

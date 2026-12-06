@@ -1,0 +1,7 @@
+{
+  "codigo": "invalido",
+  "mensagem": "Envie a planilha em CSV ou XLSX (baixe o modelo).",
+  "campos": {
+    "arquivo": "Envie a planilha em CSV ou XLSX (baixe o modelo)."
+  }
+}

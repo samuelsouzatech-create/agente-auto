@@ -172,7 +172,10 @@ def test_mocks_do_contrato_conferem():
     r = subprocess.run([sys.executable, str(raiz / "docs" / "api" / "conferir_mocks.py")], capture_output=True,
                        text=True, cwd=str(raiz), encoding="utf-8", errors="replace")
     assert r.returncode == 0, r.stdout[-2000:] + r.stderr[-2000:]
-    assert "version: 1.3.0" in (raiz / "docs" / "api" / "openapi.yaml").read_text(encoding="utf-8")
+    # o contrato só cresce: a 1.3.0 (IG3) ou uma mais nova (M8: 1.4.0 importar estoque, 1.5.0 ficha e fotos em massa)
+    import re
+    versao = re.search(r"^  version: (\d+)\.(\d+)\.(\d+)$", (raiz / "docs" / "api" / "openapi.yaml").read_text(encoding="utf-8"), re.M)
+    assert versao and tuple(map(int, versao.groups())) >= (1, 3, 0)
 
 
 # ------------------------------------------------------------------ exclusão de dados (I6)

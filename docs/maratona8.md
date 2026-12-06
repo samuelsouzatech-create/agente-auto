@@ -126,3 +126,34 @@ Restaurar no fim.
 - Ajustados: `tests/test_ig3_ponta_a_ponta.py` (a espera agora passa pela fila), `tests/test_catraca_ramo.py`
   (LEGADO de `app/config_tela.py` saiu: só diminui).
 
+---
+
+## ES1 — Importar estoque (branch `estoque-1`, tag `es1`; painel: `painel-estoque`, tag `painel-es`)
+
+### O que mudou
+1. **Planilha modelo** (CSV e XLSX, `importar_estoque.modelo_csv` / `modelo_xlsx`): código, marca, modelo, ano, km, cor,
+   câmbio, preço, final da placa, com dois exemplos. A leitura aceita `;` ou `,`, UTF-8 ou Windows, e os nomes de
+   coluna que a loja costuma usar ("Quilometragem", "Valor", "Transmissão"...). Coluna desconhecida é ignorada e avisada.
+2. **Prévia** (`importar_estoque.previa`): cada linha como novo, alterado (com o antes e o depois), igual, incompleto
+   (campo obrigatório vazio, marcado) ou com erro (número da linha e motivo: ano inválido, código repetido, carro já
+   vendido...). O mesmo carro é achado pelo código da loja ou, sem código, pelo final da placa + marca + modelo (só se
+   for um). **Nada é gravado na prévia.**
+3. **Confirmar** grava só novos e alterados (a prévia é refeita na confirmação: nada que a tela mande escapa da
+   validação), pelos caminhos de sempre do estoque (Registro, ator), e anota quem importou (`importacoes_estoque`).
+4. **Desfazer a última importação**: os criados saem (ou ficam indisponíveis, se alguém já os usa); os alterados
+   voltam ao que eram; carro vendido no meio do caminho fica como está.
+5. **Texto colado** (`importar_estoque.ler_texto`): a IA (modelo leve, custo na loja) monta a MESMA prévia e NUNCA grava;
+   campo que não está no texto fica vazio e marcado; número que a IA "inventou" (não aparece no texto) é tirado pela
+   guarda do ramo (`importacao.conferir_da_ia`).
+6. **Telas**: operador (Configuração > Estoque > "Importar estoque") e painel (botão "Importar" no Estoque), as duas
+   pelo mesmo caminho. Contrato **1.4.0**: 6 rotas `/estoque/importacao/*`, dados falsos `estoque_importacao_*`.
+7. **Migração 30**: `estoque.codigo_loja`, `estoque.final_placa`, `importacoes_estoque` (com tranca por loja e chave
+   da loja). **Aplicar no banco de uso só depois do merge e com backup.**
+
+### Testes
+- Novos: `tests/test_es1_importar_estoque.py` (modelo volta igual, nomes de coluna e acentos, cada situação com linha e
+  motivo, arquivo ruim com mensagem, confirmar/desfazer, texto com IA falsa: Corolla sem km vem com km vazio e marcado,
+  a IA nunca grava, duas lojas, migração 30 sobe da 29).
+- Ajustados: `tests/test_c2e_contrato.py` (cenário das rotas novas), `tests/test_pg1_banco.py` e `tests/test_se3_tranca.py`
+  (migração 30), `tests/test_ig3_instagram_whatsapp.py` (o contrato só cresce: versão 1.3.0 ou mais nova).
+

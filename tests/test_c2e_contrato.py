@@ -147,7 +147,7 @@ def test_codigos_de_erro_da_api_existem_no_contrato():
 
 # ------------------------------------------------------------ cada resposta real no formato
 
-def test_cada_rota_real_responde_no_formato_do_contrato(envios):
+def test_cada_rota_real_responde_no_formato_do_contrato(envios, monkeypatch):
     _modulos_ligados()
     _no_ar()
     autenticacao.criar_usuario_com_login(1, "Dona Teste", "dono", "dona@c2e.com", SENHA)
@@ -226,6 +226,26 @@ def test_cada_rota_real_responde_no_formato_do_contrato(envios):
         fotos_atuais = next(x for x in carro_atual if x["id"] == cid)["fotos"]
         chamar("PUT", "/estoque/{id}", (200,), url=f"/estoque/{novo.json()['id']}", headers=h,
                json={"dados": {**CARRO, "fotos": fotos_atuais, "preco": 61900}})
+
+        # ES1 (Maratona 8): importar o estoque (planilha e texto colado, com a IA falsa)
+        modelo = chamar("GET", "/estoque/importacao/modelo", (200,))
+        chamar("GET", "/estoque/importacao/modelo", (200,), url="/estoque/importacao/modelo?formato=xlsx")
+        chamar("GET", "/estoque/importacao/ultima", (200,))
+        chamar("POST", "/estoque/importacao/desfazer", (422,), headers=h)
+        chamar("POST", "/estoque/importacao/previa", (422,), headers=h,
+               files=[("arquivo", ("estoque.pdf", b"%PDF-1.4", "application/pdf"))])
+        previa = chamar("POST", "/estoque/importacao/previa", (200,), headers=h,
+                        files=[("arquivo", ("estoque.csv", modelo.content, "text/csv"))])
+        monkeypatch.setattr("app.importar_estoque._chamar_ia", lambda loja_id, prompt: json.dumps(
+            {"carros": [{"marca": "Fiat", "modelo": "Argo", "ano": "2022", "km": "", "cor": "Branco",
+                         "cambio": "Manual", "preco": "R$ 74.900"}]}))
+        chamar("POST", "/estoque/importacao/previa-texto", (200,), headers=h,
+               json={"texto": "Argo 2022 branco manual R$ 74.900"})
+        linhas = [{"linha": l["linha"], "valores": l["valores"]} for l in previa.json()["linhas"]]
+        chamar("POST", "/estoque/importacao/confirmar", (200,), headers=h, json={"origem": "planilha", "linhas": linhas})
+        chamar("GET", "/estoque/importacao/ultima", (200,))
+        chamar("POST", "/estoque/importacao/desfazer", (200,), headers=h)
+
 
         chamar("POST", "/auth/trocar-senha", (200, 204), headers=h,
                json={"senha_atual": SENHA, "senha_nova": NOVA})

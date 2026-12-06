@@ -336,11 +336,15 @@ ABRIR ─► AVISAR ─► (assumir) ─► CONVERSA COM VENDEDOR ─► FECHAR
 Tabelas por tela: Atender e conversa leem `mensagens`, `handoffs`, `leads`, `trocas`, `agendamentos`, `vendas` e
 gravam `handoffs`, `mensagens`, `vendas`, `resultados`, `estoque` (vendido), `regua_execucoes`; Leads e Resultado só
 leem (`app/painel_leitura.py`); Acompanhamento lê os envios e grava `pausas_envio` e `bloqueios_envio`; Estoque lê e
-grava `estoque` e o depósito de fotos.
+grava `estoque` e o depósito de fotos. **Importar o estoque (ES1, `app/importar_estoque.py`, operador e painel):**
+planilha modelo CSV/XLSX ou texto colado (a IA monta a MESMA prévia e nunca grava; o que não veio fica vazio e
+marcado; número que não está no texto sai); prévia com novo/alterado/igual/incompleto/erro, linha e motivo; grava
+só ao confirmar (a prévia é refeita); desfazer a última; quem importou fica registrado. Regras de carro (colunas,
+obrigatórios, como achar o mesmo carro) em `segmentos/veiculos/importacao.py`. O Léo só lê a tabela `estoque`.
 
 ---
 
-## 6. O banco (PostgreSQL 17, versão 29)
+## 6. O banco (PostgreSQL 17, versão 30)
 
 ### 6.1 As tabelas por assunto
 
@@ -381,7 +385,10 @@ grava `estoque` e o depósito de fotos.
 
 **Estoque e fotos**
 - `estoque` — carros (marca, modelo, ano, km, cor, câmbio, preço, situação, fotos = referências do depósito). As
-  fotos em si ficam no depósito (volume `leo_fotos` ou nuvem S3/R2), não no banco.
+  fotos em si ficam no depósito (volume `leo_fotos` ou nuvem S3/R2), não no banco. ES1: `codigo_loja` (o código
+  da planilha da loja) e `final_placa`.
+- `importacoes_estoque` (ES1) — cada importação confirmada: quem, origem (planilha ou texto), resumo e o que
+  desfazer (criados e o "antes" dos alterados).
 
 **Régua e envios**
 - `remarketing_envios` — cada toque (ciclo, toque, estado, texto, modelo).
@@ -430,7 +437,7 @@ Controle: `migracoes_aplicadas` (versão e nome de cada migração).
 - **Fora do banco:** o Chroma (conhecimento) e o depósito de fotos separam por loja no código (metadado `loja_id`;
   pasta/chave por loja), sem tranca própria.
 
-### 6.3 As migrações (1 a 29)
+### 6.3 As migrações (1 a 30)
 
 1 a 19 foram escritas no SQLite (lista recuperada do `banco.py` anterior ao PostgreSQL, commit `994c680^`); no
 PostgreSQL elas viraram **uma só**, a 20 (`migracoes/020_base_postgres.sql`).
@@ -466,8 +473,9 @@ PostgreSQL elas viraram **uma só**, a 20 (`migracoes/020_base_postgres.sql`).
 | 27 | Motivo de encerramento do chamado (`parado`) |
 | 28 | Visita com data (`data_marcada`, `remarcar_em`) |
 | 29 | `codigos_telegram` e `bots_ouvindo` |
+| 30 | Importar estoque (M8 ES1): `estoque.codigo_loja`, `estoque.final_placa`, tabela `importacoes_estoque` (desfazer) |
 
-Próxima livre: **30**.
+Próxima livre: **31**.
 
 ---
 

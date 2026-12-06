@@ -75,6 +75,7 @@ Operador e suporte **não** usam esta API (o painel do operador chama `app/` dir
 | Acompanhamento | `POST /acompanhamento/pausar`, `/retomar` | dono, gestor | `pausa.pausar`, `pausa.retomar` | `acompanhamento_pausar__ok`, `acompanhamento_retomar__ok` |
 | Acompanhamento | `POST /bloqueios`, `DELETE /bloqueios/{id}` | dono, gestor | `bloqueios.bloquear`, `bloqueios.desfazer` | `bloqueios_criar__*` |
 | Estoque | `GET /estoque`, `POST /estoque`, `PUT /estoque/{id}` | dono, gestor | `estoque.listar_estoque`, `adicionar_carro`, `atualizar_carro` | `estoque__*`, `estoque_criar__*`, `estoque_editar__*` |
+| Importar estoque (v1.4) | `GET /estoque/importacao/modelo`, `POST /estoque/importacao/previa`, `POST /estoque/importacao/previa-texto`, `POST /estoque/importacao/confirmar`, `GET /estoque/importacao/ultima`, `POST /estoque/importacao/desfazer` | dono, gestor | `importar_estoque.ler_arquivo`, `previa`, `ler_texto`, `confirmar`, `ultima`, `desfazer_ultima` | `estoque_importacao_*` |
 | Link | `GET /v/{token}` | quem recebeu o aviso | `links_vendedor` (C3) | — (redireciona) |
 
 Nas rotas de conversa, o vendedor do link só alcança a conversa do próprio link; qualquer outra responde 404.
@@ -297,3 +298,22 @@ Só cresce (campos novos opcionais, nada removido nem renomeado):
   (o do Instagram, que chegou primeiro). `GET /conversas/{lead}` traz o histórico dos dois canais,
   em ordem; cada `Mensagem` já dizia o `canal`. Responder continua pelo canal da própria conversa.
 - Dados falsos atualizados: `leads__com_dados`, `atender__com_dados`, `conversas_lead__aguardando`.
+
+## Contrato 1.4.0 (Maratona 8, ES1: importar o estoque)
+Só cresce (rotas novas; nada removido nem renomeado). Só dono e gerente, com o módulo estoque:
+- `GET /estoque/importacao/modelo?formato=csv|xlsx`: a planilha modelo (cabeçalho + dois exemplos).
+- `POST /estoque/importacao/previa` (multipart, campo `arquivo`, CSV ou XLSX, até 2 MB e 500 linhas):
+  a `PreviaImportacao`. Cada linha vem como `novo`, `alterado` (com `mudancas`: antes e depois),
+  `igual`, `incompleto` (campo obrigatório vazio, em `marcados`) ou `erro` (`linha` e `motivo`).
+  O mesmo carro é reconhecido pelo código da loja (coluna `codigo`) ou, sem código, pelo final da
+  placa com a mesma marca e o mesmo modelo. NADA é gravado.
+- `POST /estoque/importacao/previa-texto` (`{texto}`): a IA lê o texto colado e devolve a MESMA
+  prévia. O que ela não achou fica `null` e em `marcados` (nunca inventa km, preço nem ano). Nunca
+  grava sozinha.
+- `POST /estoque/importacao/confirmar` (`{origem, linhas: [{linha, valores}]}`): a tela manda as
+  linhas da prévia (pode completar um campo marcado); a prévia é refeita na API e só os novos e os
+  alterados que passam são gravados. Fica registrado quem importou. Resposta: `{resumo}`.
+- `GET /estoque/importacao/ultima`: a última importação que ainda pode ser desfeita (ou `null`).
+- `POST /estoque/importacao/desfazer`: desfaz a última (criados saem, ou ficam indisponíveis se já
+  são usados; alterados voltam). Sem importação: 422.
+- Dados falsos novos: `estoque_importacao_*` e os pedidos `pedido_estoque_importacao_*`.
