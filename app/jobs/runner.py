@@ -199,6 +199,7 @@ def main(argv=None) -> int:
     except Exception as erro:
         codigo, motivo = SAIDA_ERRO, f"erro inesperado no relógio ({type(erro).__name__})"
         traceback.print_exc()
+        _capturar_erro("relogio:laco")
     finally:
         if trava is not None:
             batimento.marcar_parado(trava.cliente)   # S9: vermelho na hora
@@ -219,6 +220,15 @@ def _anotar_se_o_anterior_sumiu(cliente) -> None:
                                    "força, falta de memória ou o computador desligou)", SAIDA_SEM_AVISO)
 
 
+def _capturar_erro(onde: str) -> None:
+    """OC2: o erro vai ao serviço de erros (desligado sem LEO_ERROS_DSN). Nunca derruba o relógio."""
+    try:
+        from app import erros
+        erros.capturar(onde=onde)
+    except Exception:
+        pass
+
+
 def _um_trabalho(nome: str, funcao, vivo, ignorar: str) -> None:
     """Roda um trabalho; erro dele não derruba o relógio (só a trava perdida, que sobe). Depois de
     CADA trabalho a trava é renovada (OC1: antes, só no começo da volta)."""
@@ -232,6 +242,7 @@ def _um_trabalho(nome: str, funcao, vivo, ignorar: str) -> None:
         raise
     except Exception:
         traceback.print_exc()
+        _capturar_erro(f"relogio:{nome}")
     if vivo is not None:
         vivo()
 
@@ -256,4 +267,6 @@ def _rodar_trabalhos(args, vezes: dict, vivo) -> None:
 if __name__ == "__main__":
     import banco as _banco                  # SE3: este programa vê todas as lojas (modo sistema)
     _banco.declarar_sistema("app/jobs/runner.py")
+    from app import erros as _erros
+    _erros.instalar("relogio")              # OC2: serviço de erros (desligado sem LEO_ERROS_DSN)
     raise SystemExit(main())

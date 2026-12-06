@@ -107,7 +107,7 @@ class DepositoNuvem:
 
     def __init__(self, endpoint: str, balde: str, chave_id: str, segredo: str, url_publica: str,
                  regiao: str = "auto", transporte=None, agora=None):
-        if not endpoint.startswith("https://") or not url_publica.startswith("https://"):
+        if not endpoint.startswith("https://") or (url_publica and not url_publica.startswith("https://")):
             raise DepositoMalConfigurado("o endpoint e o endereço público da nuvem precisam ser https")
         self.endpoint = endpoint.rstrip("/")
         self.balde = balde
@@ -118,16 +118,20 @@ class DepositoNuvem:
         self.transporte = transporte
         self._agora = agora
 
-    def _assinar(self, metodo: str, chave: str, corpo: bytes) -> tuple[str, dict]:
+    def _assinar(self, metodo: str, chave: str, corpo: bytes, consulta: dict | None = None) -> tuple[str, dict]:
         agora = self._agora() if self._agora else _dt.datetime.now(_dt.timezone.utc)
         data_hora = agora.strftime("%Y%m%dT%H%M%SZ")
         data = agora.strftime("%Y%m%d")
         caminho = "/" + quote(self.balde, safe="") + "/" + "/".join(quote(p, safe="") for p in chave.split("/"))
+        if chave == "":                                   # o balde inteiro (a lista do backup: OC2)
+            caminho = "/" + quote(self.balde, safe="")
+        texto_consulta = "&".join(f"{quote(k, safe='')}={quote(str(v), safe='')}"
+                                  for k, v in sorted((consulta or {}).items()))
         host = self.endpoint.split("://", 1)[1]
         hash_corpo = hashlib.sha256(corpo).hexdigest()
         cabecalhos = {"host": host, "x-amz-content-sha256": hash_corpo, "x-amz-date": data_hora}
         nomes = ";".join(sorted(cabecalhos))
-        canonico = "\n".join([metodo, caminho, "",
+        canonico = "\n".join([metodo, caminho, texto_consulta,
                               "".join(f"{k}:{cabecalhos[k]}\n" for k in sorted(cabecalhos)),
                               nomes, hash_corpo])
         escopo = f"{data}/{self.regiao}/s3/aws4_request"
@@ -140,11 +144,12 @@ class DepositoNuvem:
         assinatura = hmac.new(k, texto.encode(), hashlib.sha256).hexdigest()
         cabecalhos["authorization"] = (f"AWS4-HMAC-SHA256 Credential={self.chave_id}/{escopo}, "
                                        f"SignedHeaders={nomes}, Signature={assinatura}")
-        return self.endpoint + caminho, cabecalhos
+        return self.endpoint + caminho + (f"?{texto_consulta}" if texto_consulta else ""), cabecalhos
 
-    def _pedir(self, metodo: str, chave: str, corpo: bytes = b"", extra: dict | None = None):
+    def _pedir(self, metodo: str, chave: str, corpo: bytes = b"", extra: dict | None = None,
+               consulta: dict | None = None):
         import httpx
-        url, cabecalhos = self._assinar(metodo, _exigir_chave(chave), corpo)
+        url, cabecalhos = self._assinar(metodo, _exigir_chave(chave) if chave else "", corpo, consulta)
         cabecalhos.pop("host")
         cabecalhos.update(extra or {})
         try:
@@ -172,7 +177,31 @@ class DepositoNuvem:
             raise FalhaNoDeposito(f"a nuvem não apagou a foto ({r.status_code})")
 
     def endereco(self, chave: str) -> str | None:
+        if not self.url_publica:                       # balde privado (o do backup): sem endereço público
+            return None
         return f"{self.url_publica}/{_exigir_chave(chave)}"
+
+    def listar(self, prefixo: str = "") -> list[str]:
+        """OC2 (backup): as chaves do balde que começam com 'prefixo' (ListObjectsV2, página a página)."""
+        import re as _re
+        chaves, continuar = [], ""
+        while True:
+            consulta = {"list-type": "2", "prefix": prefixo}
+            if continuar:
+                consulta["continuation-token"] = continuar
+            r = self._pedir("GET", "", consulta=consulta)
+            if r.status_code != 200:
+                raise FalhaNoDeposito(f"a nuvem não listou ({r.status_code})")
+            chaves += [_desescapar(k) for k in _re.findall(r"<Key>(.*?)</Key>", r.text)]
+            m = _re.search(r"<NextContinuationToken>(.*?)</NextContinuationToken>", r.text)
+            if "<IsTruncated>true</IsTruncated>" not in r.text or not m:
+                return chaves
+            continuar = _desescapar(m.group(1))
+
+
+def _desescapar(texto: str) -> str:
+    from html import unescape
+    return unescape(texto)
 
 
 # ------------------------------------------------------------ escolha da tomada

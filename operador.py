@@ -30,6 +30,8 @@ from paginas.operador_sessao import escolher_loja  # noqa: E402
 import banco  # noqa: E402
 
 banco.declarar_sistema("operador.py (painel do operador, todas as lojas)")   # SE3: modo sistema
+from app import erros as _erros  # noqa: E402
+_erros.instalar("operador")      # OC2: serviço de erros (desligado sem LEO_ERROS_DSN)
 
 iniciar_sessao_operador()
 aplicar_estilo()              # S10b: visual do operador, uma vez só

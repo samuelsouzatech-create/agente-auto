@@ -14,6 +14,8 @@ O que ele confere (as regras são as MESMAS da Visão geral do operador, app/vis
 - webhook: canal de uma loja No ar sem mensagem de cliente há muito mais tempo que o normal DELA
   (5 vezes o intervalo médio, no mínimo 18 h: a regra do "canal parado" da Visão geral);
 - IA: 3 erros ou mais da IA na última hora (o vermelho da Visão geral);
+- backup (OC2): o backup automático do dia falhou, não rodou (último certo com mais de 26 h) ou a
+  conferência semanal da restauração falhou (app/backup_diario.problemas);
 - peças do Docker: cada peça responde no endereço de saúde dela, pela rede interna (VIGIA_PECAS).
   O vigia NÃO usa o docker.sock (dar o socket a um contêiner é dar a máquina inteira).
 
@@ -39,7 +41,7 @@ SINAL = os.environ.get("VIGIA_SINAL", "/tmp/leo_vigia_ok")    # a saúde do Dock
 INTERVALO_S = 60
 PECAS_PADRAO = ("webhook=http://webhook:8000/,api-painel=http://api-painel:8001/api/v1/saude,"
                 "operador=http://operador:8502/_stcore/health,porteiro=http://porteiro:80/")
-NOMES = {"banco": "Banco de dados", "redis": "Redis (memória rápida)", "relogio": "Relógio",
+NOMES = {"backup": "Backup automático", "backup_conferencia": "Conferência do backup", "banco": "Banco de dados", "redis": "Redis (memória rápida)", "relogio": "Relógio",
          "ia": "IA"}
 
 
@@ -105,6 +107,11 @@ def conferir(agora: datetime | None = None, *, cliente_redis=None, banco_ok: Cal
         if relogio["nivel"] == vg.VERMELHO:
             problemas["relogio"] = (f"Relógio parado ({relogio['texto']}). Avisos de chamado, alerta de "
                                     "gasto e retomadas não estão rodando.")
+        try:                                    # OC2: backup do dia que falhou ou não rodou
+            from app import backup_diario
+            problemas.update(backup_diario.problemas(backup_diario.ler_estado(cliente_redis), agora))
+        except Exception as erro:
+            problemas["backup"] = f"Não consegui conferir o backup ({type(erro).__name__})."
 
     if banco:
         try:
@@ -260,4 +267,6 @@ def main(argv=None) -> int:
 if __name__ == "__main__":
     import banco as _banco                  # SE3: este programa vê todas as lojas (modo sistema)
     _banco.declarar_sistema("app/vigia.py")
+    from app import erros as _erros
+    _erros.instalar("vigia")                # OC2: serviço de erros (desligado sem LEO_ERROS_DSN)
     raise SystemExit(main())

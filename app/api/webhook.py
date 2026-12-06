@@ -51,6 +51,8 @@ app = FastAPI(title="Agente Léo - Webhook WhatsApp")
 # mensagem), então o processo dele usa o modo sistema da tranca por loja do banco.
 import banco as _banco  # noqa: E402
 _banco.declarar_sistema("webhook (app/api/webhook.py)")
+from app import erros as _erros  # noqa: E402
+_erros.instalar("webhook")       # OC2: erros vão ao serviço de erros (desligado sem LEO_ERROS_DSN)
 canal_whatsapp = CanalWhatsApp()   # só lê o webhook; quem envia diz a loja a cada chamada
 
 # Última mensagem recebida de cada cliente (para marcar como lida antes de responder).
@@ -90,6 +92,15 @@ except Exception:
 @app.get("/")
 def raiz():
     return {"status": "ok", "mensagem": "Servidor do Léo está no ar 🚗"}
+
+
+@app.get("/saude")
+def saude_publica():
+    """OC2: para o monitor de fora (UptimeRobot). Só "ok" (200) ou "falha" (503), sem nenhum dado."""
+    from app import saude_publica as _saude
+    certo = _saude.tudo_certo()
+    return Response(content="ok" if certo else "falha", status_code=200 if certo else 503,
+                    media_type="text/plain")
 
 
 @app.get("/webhook")

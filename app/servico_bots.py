@@ -222,4 +222,6 @@ async def rodar(intervalo: int = INTERVALO_S) -> None:
 if __name__ == "__main__":
     import banco as _banco                  # o serviço vê todas as lojas (modo sistema)
     _banco.declarar_sistema("app/servico_bots.py")
+    from app import erros as _erros
+    _erros.instalar("telegram")             # OC2: serviço de erros (desligado sem LEO_ERROS_DSN)
     asyncio.run(rodar())
