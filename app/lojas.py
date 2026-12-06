@@ -114,7 +114,7 @@ PADROES: dict = {
         "max_por_dia": 50,                        # RG2: toques de remarketing por dia (dia da loja)
     },
     "pos_venda": {
-        "revisao_meses": 6, "revisao_km": 10000,
+        "revisao_meses": 6,                       # OC3: a revisão é só por tempo (a por distância rodada saiu)
         "troca_avista_meses": 12, "troca_financiado_meses_restantes": 12,
     },
     # M7 (V1): a taxa só vale se a LOJA cadastrou (o 0.019 é só o valor que a tela sugere, nunca usado
@@ -315,7 +315,7 @@ EDITAVEIS: dict[str, Callable] = {
     "atendimento.horario_humano": _faixa_horario(),
     "atendimento.dias_humano": _dias,
     "atendimento.horario_semana": _semana,
-    "atendimento.debounce_s": _float(1, 20),
+    "atendimento.debounce_s": _float(2, 20),      # OC3: vale de verdade (app/redis_debounce.py)
     "atendimento.aguardando_vendedor": _opcao("conversar", "esperar", "meio_termo"),
     "handoff.reaviso_min": _int(1, 120),
     "handoff.gestor_min": _int(1, 240),
@@ -337,7 +337,6 @@ EDITAVEIS: dict[str, Callable] = {
     "remarketing.limite_diario_reativacao": _int(0, 5_000),
     "remarketing.max_por_dia": _int(0, 5_000),                     # RG2
     "pos_venda.revisao_meses": _int(1, 24),
-    "pos_venda.revisao_km": _int(1000, 50_000),
     "pos_venda.troca_avista_meses": _int(3, 60),
     "pos_venda.troca_financiado_meses_restantes": _int(1, 60),
     "financiamento.taxa_mensal": _float(0.001, 0.06),

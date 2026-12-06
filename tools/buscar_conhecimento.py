@@ -94,6 +94,11 @@ def buscar_conhecimento(pergunta: str,
     except Exception:
         descartar_indice()
         resultados = _get_banco_conhecimento().similarity_search(pergunta, k=3, filter=filtro)
+    try:                                             # OC3: o custo da busca (embedding da pergunta)
+        from app.custos import registrar_embedding
+        registrar_embedding(int(loja_id), [pergunta], origem="buscar_conhecimento")
+    except Exception:
+        pass
     if not resultados:
         return "Não encontrei essa informação nas políticas da loja."
     return "\n\n---\n\n".join(doc.page_content for doc in resultados)

@@ -188,6 +188,18 @@ def _palavra_combina(loja, texto: str) -> bool:
     return any(re.search(r"(?<![a-z0-9])" + re.escape(_sem_acento(p).strip()), normal) for p in palavras)
 
 
+def post_vale(loja, c: Comentario) -> bool:
+    """OC3 (Maratona 8): "Posts que valem" (instagram.posts_comentario). "todos" ou vazio = todos (como
+    antes); uma lista = só os comentários desses posts (o id do post ou do anúncio) geram resposta."""
+    posts = loja.get("instagram.posts_comentario")
+    if posts in (None, "", "todos") or not isinstance(posts, (list, tuple)):
+        return True
+    escolhidos = {str(p).strip() for p in posts if str(p).strip()}
+    if not escolhidos:
+        return True
+    return bool({str(c.media_id or "").strip(), str(c.ad_id or "").strip()} & escolhidos)
+
+
 def _dentro_do_prazo(loja, c: Comentario, agora: datetime) -> bool:
     dias = int(loja.get("instagram.comentarios_prazo_dias") or PRAZO_PADRAO_DIAS)
     if not c.hora:
@@ -220,6 +232,8 @@ async def tratar_comentario(loja_id, c: Comentario, *, agora: datetime | None = 
         return fim("loja_em_teste")
     if not _dentro_do_prazo(loja, c, agora):
         return fim("fora_do_prazo")
+    if not post_vale(loja, c):                                  # OC3: só os posts escolhidos
+        return fim("outro_post")
     if not _palavra_combina(loja, c.texto):
         return fim("sem_palavra")
     from app.elegibilidade import pode_contatar

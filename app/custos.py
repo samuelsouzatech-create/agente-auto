@@ -110,6 +110,27 @@ def calcular_custo(uso: Uso, dia, msgs_servico: int = 0, msgs_utilidade: int = 0
     return round(custo_ia, 6), round(custo_meta, 6), completo
 
 
+MODELO_EMBEDDING = "gemini-embedding-001"
+CARACTERES_POR_TOKEN = 4
+
+
+def tokens_estimados(textos) -> int:
+    """A API de embedding não devolve a contagem: estimativa de 1 token a cada 4 caracteres."""
+    return sum(-(-len(t or "") // CARACTERES_POR_TOKEN) for t in textos)
+
+
+def registrar_embedding(loja_id: int, textos, *, origem: str, lead_id: str | None = None,
+                        agora: datetime | None = None) -> dict | None:
+    """OC3 (Maratona 8): o custo do embedding (indexar a base de conhecimento ou cada busca) entra em
+    uso_custos, na loja certa (tipo "embedding", ferramenta = origem). Tokens estimados (tokens_estimados),
+    cobrados pelo preço de entrada da IA. Nunca levanta exceção."""
+    tokens = tokens_estimados(list(textos))
+    if tokens <= 0:
+        return None
+    return registrar_uso(loja_id, lead_id, "interno", Uso(tokens_entrada=tokens), tipo="embedding",
+                         ferramentas=[origem], modelo=MODELO_EMBEDDING, agora=agora)
+
+
 def registrar_uso(loja_id: int, lead_id: str | None, canal: str, uso: Uso | None = None, *,
                   tipo: str = "turno", ferramentas=(), latencia_ms: int | None = None,
                   msgs_servico: int = 0, msgs_utilidade: int = 0, msgs_marketing: int = 0,

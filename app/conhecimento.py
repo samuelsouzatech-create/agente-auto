@@ -72,6 +72,8 @@ def indexar(loja_id: int, doc_id: int, titulo: str, texto: str) -> None:
                        for _ in pedacos],
             ids=[f"{_id_indice(doc_id)}:{i}" for i in range(len(pedacos))],
         )
+        from app.custos import registrar_embedding       # OC3: o custo de indexar, na loja certa
+        registrar_embedding(loja_id, pedacos, origem="indexar_conhecimento")
 
 
 def _validar(titulo: str, texto: str) -> tuple[str, str]:

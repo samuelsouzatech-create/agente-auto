@@ -44,6 +44,8 @@ from app.jobs.remarketing import envio_real_ligado, rodar_remarketing
 from app.jobs.cutucada import rodar_cutucadas
 from app.jobs.trava import TTL_S, TravaPerdida, TravaRunner, cliente_redis_sincrono  # noqa: F401
 from app.jobs import batimento
+from app.retencao import INTERVALO_S as INTERVALO_RETENCAO_S
+from app.retencao import rodar_retencao
 
 INTERVALO_S = 30
 
@@ -178,7 +180,7 @@ def main(argv=None) -> int:
     print("[Runner] Envio real só sai nas lojas marcadas em Plano e limites > Envios.")
     print(f"[Runner] Ligado. Ciclo a cada {intervalo}s. Ctrl+C para parar.")
 
-    vezes = {"remarketing": None, "pos_venda": None, "reativacao": None}
+    vezes = {"remarketing": None, "pos_venda": None, "reativacao": None, "retencao": None}
     vivo = manter_vivo(trava)          # RG1: os jobs renovam a trava e o sinal no meio da rodada
     codigo, motivo = SAIDA_OK, batimento.MOTIVO_PARADO
     if trava is not None:
@@ -249,7 +251,8 @@ def _um_trabalho(nome: str, funcao, vivo, ignorar: str) -> None:
 
 def _rodar_trabalhos(args, vezes: dict, vivo) -> None:
     """Uma volta do relógio: o ciclo (avisos, gasto, chamados parados, vendedor sumido) e a cutucada a
-    cada volta; remarketing, pós-venda e reativação a cada 5 min."""
+    cada volta; remarketing, pós-venda e reativação a cada 5 min; OC3: o prazo de guarda dos dados
+    (app/retencao.py) a cada 6 h (só nas lojas com o prazo preenchido)."""
     _um_trabalho("avisos", rodar_ciclo, vivo, ignorar="")
     if not args.sem_remarketing:          # RG3b: a cutucada é conferida a CADA ciclo (30 s)
         _um_trabalho("cutucada", rodar_cutucadas, vivo, ignorar="pulado")
@@ -262,6 +265,9 @@ def _rodar_trabalhos(args, vezes: dict, vivo) -> None:
     if not args.sem_reativacao and _na_vez(vezes["reativacao"], INTERVALO_REATIVACAO_S):
         vezes["reativacao"] = time.monotonic()
         _um_trabalho("reativação", rodar_reativacao, vivo, ignorar="adiado")
+    if _na_vez(vezes.get("retencao"), INTERVALO_RETENCAO_S):   # OC3: prazo de guarda dos dados
+        vezes["retencao"] = time.monotonic()
+        _um_trabalho("retenção", rodar_retencao, vivo, ignorar="")
 
 
 if __name__ == "__main__":

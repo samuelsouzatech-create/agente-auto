@@ -21,8 +21,9 @@ from app.config import WHATSAPP_VERIFY_TOKEN, WHATSAPP_APP_SECRET
 from app.core.agent import agente_grafo
 from app.core.turno import (
     executar_turno, aguardar_vez, porta_fechada, turno_midia_nao_suportada, turno_audio_falhou,
-    executar_turno_imagem,
+    executar_turno_imagem, aguardar_vez_na_fila,
 )
+from app import fila
 from app.api.enviar_whatsapp import enviar_resposta_humanizada, enviar_foto_whatsapp
 from app import fotos
 from app.envio_fotos import enviar_fotos_e_texto
@@ -89,6 +90,22 @@ except Exception:
     _log.exception("[WhatsApp] Não consegui listar as mensagens sem resposta ao ligar.")
 
 
+@app.on_event("startup")
+async def _ligar_a_retomada():
+    """OC3: ao ligar, retoma o que ficou na fila; depois confere a cada minuto (entrada travada)."""
+    import asyncio
+
+    async def laco():
+        while True:
+            try:
+                await retomar_pendentes()
+            except Exception:
+                _log.exception("[Fila] Erro na retomada.")
+            await asyncio.sleep(60)
+
+    app.state.retomada = asyncio.create_task(laco())
+
+
 @app.get("/")
 def raiz():
     return {"status": "ok", "mensagem": "Servidor do Léo está no ar 🚗"}
@@ -143,8 +160,11 @@ def extrair_id_canal(dados: dict):
 
 async def processar_mensagem(numero: str, texto: str, id_audio: str = None,
                              loja_id: int | None = None):
-    """Segundo plano: (áudio) -> debounce + lock -> executar_turno -> envio."""
+    """Segundo plano: (áudio) -> debounce + lock -> executar_turno -> envio.
+    OC3: a chave da fila durável (app/fila.py) vem do contexto (fila.trabalhar). Cada etapa é anotada;
+    a entrada só sai quando o trabalho terminou. Se o processo morrer no meio, a retomada termina."""
     loja_id = exigir_loja(loja_id)
+    chave_fila = fila.CHAVE_ATUAL.get()
     if id_audio:
         # P7c: loja em teste e não é número de teste: nem transcreve (custo).
         if porta_fechada(loja_id, CANAL, numero):
@@ -168,17 +188,135 @@ async def processar_mensagem(numero: str, texto: str, id_audio: str = None,
             return
         _log.info(f"[WhatsApp][loja {loja_id}] Áudio transcrito: {texto_no_console(texto, CANAL)}")
 
-    texto_juntado, token = await aguardar_vez(loja_id, numero, texto)
+    texto_juntado, token, chaves = await aguardar_vez_na_fila(loja_id, numero, texto, chave_fila)
     if texto_juntado is None:
-        return
+        # A execução dona da rajada confirma esta mensagem (ou, sem trava, ela fica para a retomada).
+        return fila.PASSOU_ADIANTE
 
     try:
+        await fila.marcar(chaves, "no_turno", texto_juntado=texto_juntado,
+                          ultimo_id=str(_ultimo_id_da_conversa(loja_id, numero)))
         atraso = await calcular_atraso(numero, loja_id=loja_id)
         resultado = await executar_turno(loja_id, CANAL, numero, texto_juntado, grafo=agente_grafo)
-        if resultado.silenciado or not resultado.texto:
-            return
-        await sinalizar_leitura(loja_id, numero)
-        await _enviar_resultado(numero, resultado, atraso, loja_id)
+        await _responder_e_confirmar(numero, resultado, atraso, loja_id, chaves)
+    finally:
+        await liberar_lock(numero, token, loja_id=loja_id)
+
+
+async def _responder_e_confirmar(numero: str, resultado, atraso: float, loja_id: int, chaves) -> None:
+    """OC3: guarda a resposta na fila ANTES de enviar (se o processo morrer, a retomada envia a
+    resposta guardada sem rodar o turno de novo); anota "enviando"; envia; confirma."""
+    if resultado.silenciado or not resultado.texto:
+        await fila.confirmar(chaves)
+        return
+    await fila.marcar(chaves, "respondida", resposta=resultado.texto, midias=list(resultado.midias or []))
+    await sinalizar_leitura(loja_id, numero)
+    await fila.marcar(chaves, "enviando")
+    await _enviar_resultado(numero, resultado, atraso, loja_id)
+    await fila.confirmar(chaves)
+
+
+def _ultimo_id_da_conversa(loja_id: int, lead_id: str) -> int:
+    """O id da última mensagem gravada da conversa (0 = nenhuma). A retomada olha o que veio depois."""
+    from banco import conectar
+    try:
+        conexao = conectar()
+        try:
+            linha = conexao.execute("SELECT MAX(id) AS m FROM mensagens WHERE loja_id = ? AND lead_id = ?",
+                                    (loja_id, lead_id)).fetchone()
+        finally:
+            conexao.close()
+        return int((linha["m"] if linha else 0) or 0)
+    except Exception:
+        return 0
+
+
+def _depois_de(loja_id: int, lead_id: str, ultimo_id: int) -> list[dict]:
+    from banco import conectar
+    conexao = conectar()
+    try:
+        linhas = conexao.execute(
+            "SELECT id, direcao, conteudo FROM mensagens WHERE loja_id = ? AND lead_id = ? AND id > ? "
+            "ORDER BY id", (loja_id, lead_id, ultimo_id)).fetchall()
+    finally:
+        conexao.close()
+    return [dict(l) for l in linhas]
+
+
+async def retomar_pendentes(*, agora: float | None = None) -> dict[str, int]:
+    """OC3: termina o que um processo do webhook que MORREU deixou na fila (ao ligar e a cada minuto).
+    Nunca responde duas vezes: uma trava por mensagem; "enviando" não é reenviado; o turno não roda de
+    novo se o Léo já respondeu no banco; a fala do cliente já gravada não é gravada de novo.
+    Cada entrada é tentada UMA vez (depois sai da fila, com o motivo no log)."""
+    from collections import Counter
+    totais = Counter()
+    try:
+        entradas = await fila.para_retomar(agora=agora)
+    except Exception as erro:
+        _log.warning(f"[Fila] Não consegui ler a fila ({type(erro).__name__}).")
+        return {}
+    for e in entradas:
+        if e.get("canal") != CANAL or not await fila.pegar_para_retomar(e["chave"]):
+            continue
+        try:
+            totais[await _retomar_uma(e)] += 1
+        except Exception:
+            _log.exception("[Fila] Erro ao retomar uma mensagem.")
+            totais["erro"] += 1
+        finally:
+            await fila.confirmar(e["chave"])
+    if totais:
+        _log.info(f"[Fila] Retomadas: {dict(totais)}")
+    return dict(totais)
+
+
+async def _retomar_uma(e: dict) -> str:
+    loja_id, dados, etapa = e["loja_id"], e["dados"], e.get("etapa")
+    numero = dados.get("lead_id")
+    if not loja_id or not numero:
+        return "invalida"
+    _log.info(f"[Fila][loja {loja_id}] Retomando mensagem de {id_no_console(numero, CANAL)} (etapa {etapa}).")
+    if etapa == "enviando":
+        return "enviando_sem_reenvio"            # podia sair em dobro: não reenvia
+    if etapa == "respondida":
+        from app.core.turno import ResultadoTurno
+        resultado = ResultadoTurno(texto=e.get("resposta") or "", midias=list(e.get("midias") or []))
+        await _enviar_resultado(numero, resultado, 0, loja_id)
+        return "enviada_guardada"
+    if etapa == "no_turno":
+        return await _retomar_no_turno(e, loja_id, numero)
+    tipo = dados.get("tipo")                     # recebida: refaz do começo
+    if tipo == "texto":
+        await fila.trabalhar(e["chave"], processar_mensagem, numero, dados.get("texto"), None, loja_id)
+    elif tipo == "audio":
+        await fila.trabalhar(e["chave"], processar_mensagem, numero, None, dados.get("id_midia"), loja_id)
+    elif tipo == "imagem":
+        await fila.trabalhar(e["chave"], processar_imagem, numero, dados.get("id_midia"),
+                             dados.get("texto") or "", loja_id)
+    else:
+        await fila.trabalhar(e["chave"], responder_midia_nao_suportada, numero,
+                             dados.get("tipo_original") or "", loja_id)
+    return "refeita"
+
+
+async def _retomar_no_turno(e: dict, loja_id: int, numero: str) -> str:
+    from app.core.turno import ResultadoTurno, _turno, em_linha_do_turno
+    token = await adquirir_lock_esperando(numero, loja_id=loja_id)
+    if token is None:
+        return "ocupado"
+    try:
+        depois = _depois_de(loja_id, numero, int(e.get("ultimo_id") or 0))
+        do_leo = [m for m in depois if m["direcao"] == "leo"]
+        if do_leo:                               # o turno terminou: só falta enviar
+            resultado = ResultadoTurno(texto=do_leo[-1]["conteudo"])
+            await _enviar_resultado(numero, resultado, 0, loja_id)
+            return "enviada_do_banco"
+        gravada = any(m["direcao"] == "cliente" for m in depois)
+        texto = e.get("texto_juntado") or e["dados"].get("texto") or ""
+        resultado = await em_linha_do_turno(_turno, loja_id, CANAL, numero, texto,
+                                            grafo=agente_grafo, ja_gravada=gravada)
+        await _responder_e_confirmar(numero, resultado, 0, loja_id, [e["chave"]])
+        return "turno_refeito"
     finally:
         await liberar_lock(numero, token, loja_id=loja_id)
 
@@ -283,14 +421,21 @@ async def receber_mensagem(request: Request, tarefas: BackgroundTasks):
                 gravar_nome_do_perfil(loja_id, entrada.lead_id, entrada.nome_perfil)
             except Exception:
                 _log.exception("[WhatsApp] Não consegui gravar o nome do perfil.")
+        # OC3: a mensagem vai para a fila durável ANTES do "200" (se o processo morrer, é retomada).
+        chave = await fila.registrar(CANAL, loja_id, entrada.id_externo, {
+            "tipo": entrada.tipo, "lead_id": entrada.lead_id, "texto": entrada.texto,
+            "id_midia": entrada.id_midia, "tipo_original": entrada.tipo_original})
         if entrada.tipo == "texto":
-            tarefas.add_task(processar_mensagem, entrada.lead_id, entrada.texto, None, loja_id)
+            tarefas.add_task(fila.trabalhar, chave, processar_mensagem, entrada.lead_id, entrada.texto,
+                             None, loja_id)
         elif entrada.tipo == "audio":
-            tarefas.add_task(processar_mensagem, entrada.lead_id, None, entrada.id_midia, loja_id)
+            tarefas.add_task(fila.trabalhar, chave, processar_mensagem, entrada.lead_id, None,
+                             entrada.id_midia, loja_id)
         elif entrada.tipo == "imagem":
-            tarefas.add_task(processar_imagem, entrada.lead_id, entrada.id_midia, entrada.texto, loja_id)
+            tarefas.add_task(fila.trabalhar, chave, processar_imagem, entrada.lead_id, entrada.id_midia,
+                             entrada.texto, loja_id)
         else:
-            tarefas.add_task(responder_midia_nao_suportada, entrada.lead_id,
+            tarefas.add_task(fila.trabalhar, chave, responder_midia_nao_suportada, entrada.lead_id,
                              entrada.tipo_original, loja_id)
 
     return Response(status_code=200)
