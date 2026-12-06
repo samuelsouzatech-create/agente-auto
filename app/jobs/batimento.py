@@ -62,3 +62,38 @@ def avisar_que_esta_vivo(vivo) -> None:
     Se a trava foi perdida, o erro sobe e o job para (outro runner assumiu)."""
     if vivo is not None:
         vivo()
+
+
+# ------------------------------------------------------------ OC1 (Maratona 8): por que o relógio parou
+
+EVENTOS = "saude:relogio:eventos"       # lista no Redis, o mais novo primeiro
+CONTADOR = "saude:relogio:eventos:n"
+MAX_EVENTOS = 50
+MOTIVO_PARADO = "parado de propósito (Ctrl+C ou o Docker parou o relógio)"
+
+
+def registrar_evento(cliente, tipo: str, motivo: str, codigo: int = 0, agora: datetime | None = None) -> bool:
+    """tipo: "parou" (o processo vai sair; codigo = código de saída) ou "retomou" (a trava tinha
+    vencido e ninguém a tinha: o relógio pegou de novo e seguiu). O vigia lê e avisa o operador.
+    Nunca derruba o relógio (Redis fora: só o aviso no terminal)."""
+    quando = _utc(agora or datetime.now(timezone.utc)).strftime(FORMATO)
+    try:
+        numero = int(cliente.incr(CONTADOR))
+        cliente.lpush(EVENTOS, json.dumps({"n": numero, "tipo": tipo, "motivo": motivo,
+                                           "codigo": int(codigo), "quando": quando}, ensure_ascii=False))
+        cliente.ltrim(EVENTOS, 0, MAX_EVENTOS - 1)
+        return True
+    except Exception as erro:
+        print(f"[Runner] Aviso: não consegui anotar o motivo no Redis ({type(erro).__name__}).")
+        return False
+
+
+def ler_eventos(cliente) -> list[dict]:
+    """Os eventos do relógio, o mais novo primeiro. Erro do Redis sobe para quem chamou."""
+    eventos = []
+    for texto in cliente.lrange(EVENTOS, 0, MAX_EVENTOS - 1) or []:
+        try:
+            eventos.append(json.loads(texto))
+        except (TypeError, ValueError):
+            continue
+    return eventos

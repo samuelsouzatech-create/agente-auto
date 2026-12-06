@@ -453,7 +453,9 @@ def test_o_relogio_confere_a_cutucada_a_cada_ciclo():
     from app.jobs import runner
     fonte = Path(runner.__file__).read_text(encoding="utf-8")
     assert runner.INTERVALO_S == 30
-    antes = fonte.index("rodar_cutucadas(**_com_vivo(vivo))")
-    assert antes < fonte.index("_na_vez(ultimo_remarketing, INTERVALO_REMARKETING_S)")
-    trecho = fonte[fonte.rindex("\n", 0, antes - 60):antes]
-    assert "_na_vez" not in trecho
+    # OC1 (Maratona 8): a volta do relógio virou _rodar_trabalhos (um _um_trabalho por trabalho).
+    antes = fonte.index('_um_trabalho("cutucada", rodar_cutucadas, vivo')
+    assert antes < fonte.index('_na_vez(vezes["remarketing"], INTERVALO_REMARKETING_S)')
+    inicio_da_linha = fonte.rindex("\n", 0, antes)
+    linha_de_cima = fonte[fonte.rindex("\n", 0, inicio_da_linha):antes]
+    assert "_na_vez" not in linha_de_cima

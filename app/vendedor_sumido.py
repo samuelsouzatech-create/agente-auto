@@ -26,6 +26,7 @@ from datetime import datetime, timedelta
 from banco import conectar
 from app import avisos, relogio
 from app.chaves import exigir_loja
+from app.jobs.trava import TravaPerdida
 from app.lojas import carregar_loja
 from app.usuarios import contatos_para_aviso, listar_usuarios
 
@@ -175,9 +176,10 @@ def _conversas_com_vendedor(loja_id: int) -> list[str]:
                                        "AND estado = 'humano_assumiu'", (loja_id,))]
 
 
-def cuidar_da_loja(loja, agora: datetime, *, responder) -> dict:
+def cuidar_da_loja(loja, agora: datetime, *, responder, vivo=None) -> dict:
     """Um ciclo do relógio para UMA loja. responder(loja_id, canal, lead_id, texto) -> bool faz o Léo
     responder o básico (o relógio passa a função de verdade; os testes, uma falsa)."""
+    from app.jobs.batimento import avisar_que_esta_vivo
     saida = {"lembretes": 0, "gestor": 0, "leo": 0}
     reaviso = _minutos(loja, "handoff.assumido_reaviso_min", 10)
     gestor = _minutos(loja, "handoff.assumido_gestor_min", 20)
@@ -203,26 +205,45 @@ def cuidar_da_loja(loja, agora: datetime, *, responder) -> dict:
             continue                    # M7b: fora do horário, vendedor ativo: espera 30 min da fala do cliente
         if responder(loja.id, p["canal"], lead_id, p["texto"]):
             saida["leo"] += 1
+        avisar_que_esta_vivo(vivo)
     return saida
 
 
 def responder_de_verdade(loja_id: int, canal: str, lead_id: str, texto: str) -> bool:
-    """O Léo responde o básico (turno com a fala já gravada) e manda pelo canal da loja."""
+    """O Léo responde o básico (turno com a fala já gravada) e manda pelo canal da loja.
+    OC1 (Maratona 8): com a MESMA trava por cliente do turno (lock:{loja}:{cliente}): se o cliente está
+    sendo atendido agora, não responde (fica para o próximo ciclo, e normalmente a fala já foi respondida).
+    Com a trava, confere de novo se a última fala ainda é do cliente (ninguém respondeu nesse meio-tempo).
+    As fotos que o Léo escolheu saem primeiro, pelo mesmo caminho do turno (app/envio_canal.py), com a
+    guarda da foto falhada valendo."""
     import asyncio
-    from app.core.turno import em_linha_do_turno, _turno
-    from app.jobs.remarketing import EnviadorReal
-    resultado = asyncio.run(em_linha_do_turno(_turno, loja_id, canal, lead_id, texto,
-                                              vendedor_sumido=True, ja_gravada=True))
-    if not resultado.texto:
+    from app import envio_canal
+    from app.core import turno
+    from app.redis_lock import adquirir_lock_sincrono, liberar_lock_sincrono
+    loja_id = exigir_loja(loja_id)
+    token = adquirir_lock_sincrono(lead_id, loja_id=loja_id)
+    if token is None:
         return False
-    envio = asyncio.run(EnviadorReal().texto(loja_id, canal, lead_id, resultado.texto))
-    if not envio.ok:
-        print(f"[Vendedor sumido][loja {loja_id}] A resposta não saiu: {envio.detalhe}")
-    return bool(envio.ok)
+    try:
+        p = pendente(loja_id, lead_id)
+        if p is None:
+            return False
+
+        async def _responder():
+            resultado = await turno.em_linha_do_turno(turno._turno, loja_id, canal, lead_id, p["texto"],
+                                                      vendedor_sumido=True, ja_gravada=True)
+            if getattr(resultado, "silenciado", False) or not (resultado.texto or resultado.midias):
+                return False
+            return await envio_canal.enviar_resultado_pelo_canal(loja_id, canal, lead_id, resultado)
+        return bool(asyncio.run(_responder()))
+    finally:
+        liberar_lock_sincrono(lead_id, token, loja_id=loja_id)
 
 
-def cuidar_dos_sumidos(agora: datetime | None = None, *, responder=None) -> dict:
-    """Ciclo do relógio (app/jobs/alertas.rodar_ciclo), todas as lojas ativas."""
+def cuidar_dos_sumidos(agora: datetime | None = None, *, responder=None, vivo=None) -> dict:
+    """Ciclo do relógio (app/jobs/alertas.rodar_ciclo), todas as lojas ativas. OC1: 'vivo' renova a
+    trava do relógio a cada conversa (a resposta do Léo chama a IA e pode demorar)."""
+    from app.jobs.batimento import avisar_que_esta_vivo
     from app.lojas_admin import listar_lojas
     agora = agora or relogio.agora_utc()
     total = {"lembretes": 0, "gestor": 0, "leo": 0}
@@ -230,9 +251,12 @@ def cuidar_dos_sumidos(agora: datetime | None = None, *, responder=None) -> dict
         if not linha["ativo"]:
             continue
         try:
-            r = cuidar_da_loja(carregar_loja(linha["id"]), agora, responder=responder or responder_de_verdade)
+            r = cuidar_da_loja(carregar_loja(linha["id"]), agora, responder=responder or responder_de_verdade,
+                               vivo=vivo)
+        except TravaPerdida:
+            raise
         except Exception as erro:          # uma loja com problema não trava as outras
-            print(f"[Vendedor sumido] Erro na loja {linha['id']}: {erro!r}")
+            print(f"[Vendedor sumido] Erro na loja {linha['id']}: {type(erro).__name__}")
             continue
         for chave in total:
             total[chave] += r[chave]

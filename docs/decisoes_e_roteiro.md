@@ -409,3 +409,29 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
   Léo para novas lojas) = **ferramenta pronta de fora; não construir.** (3) **Padrão do projeto: nada fica abaixo do
   padrão de mercado de um SaaS profissional sem estar listado e decidido** (a lista e as gravidades estão em
   `docs/raio_x_excelencia.md`; o mapa do sistema para o analista, em `docs/mapa_do_sistema.md`). Sem migração.
+- 06/12/2026, Maratona 8 (Operação confiável e Estoque profissional): **DECISÕES do Samuel e do analista.**
+  (1) Ordem: merge do raio-x, depois OC1 (relógio e travas), OC2 (backup, erros e monitor), OC3 (campos sem efeito,
+  fila e custo), ES1 (importar estoque), ES2 (fotos em massa, vendido e ficha), bancada; branches em cadeia, tags
+  `oc1`, `oc2`, `oc3`, `es1`, `es2`. (2) Relógio: a trava é renovada também durante o ciclo; ao parar, grava o motivo
+  (log e Redis) e sai com código diferente de 0 quando não foi de propósito; o vigia avisa o reinício com o motivo.
+  (3) Vendedor sumido, pós-venda e reativação usam a trava por cliente antes de enviar; o vendedor sumido manda as
+  fotos pelo mesmo caminho do turno (fotos primeiro, guarda da foto valendo) e não responde em dobro. (4) Backup
+  automático diário (padrão 03:00 no fuso do sistema, 14 cópias), destino pasta ou nuvem S3/R2 (desligada sem as
+  variáveis), com as fotos do depósito local; o Chroma não entra (refaz-se pelo banco); vigia avisa backup que falhou
+  ou não rodou; restauração conferida automaticamente 1 vez por semana. (5) Erros de qualquer peça vão para um
+  serviço de erros (Sentry ou compatível), desligado sem a variável, **sem texto de cliente, telefone ou token**.
+  (6) Rota pública `/saude` pelo porteiro, que responde só "ok" ou "falha", para um monitor de fora. (7) Campos:
+  `atendimento.debounce_s` passa a valer (2 a 20 s, padrão 8, por loja); `instagram.posts_comentario` passa a valer
+  (vazio = todos); `pos_venda.revisao_km` sai (a revisão é por tempo); `dados.retencao_dias` vira um trabalho do
+  relógio que apaga conversas e dados pessoais de clientes sem mensagem há N dias, deixando vendas, resultados e custos
+  anônimos (mesmo caminho da exclusão da Meta); **padrão vazio = desligado** ("Desligado até o prazo ser definido em
+  contrato"); teste que reprova campo da tela sem uso. (8) Fila durável no Redis antes do "200" à Meta, confirmada
+  só no fim; o webhook retoma o pendente ao voltar; nunca responde duas vezes. (9) Custo do embedding do conhecimento
+  entra em `uso_custos` na loja certa. (10) Estoque: importação por planilha padrão (CSV e XLSX) e por texto colado
+  lido pela IA, sempre com PRÉVIA e confirmação humana; campo que a IA não achou fica vazio e marcado (nunca inventar
+  km, preço ou ano); desfazer a última importação; vale para o operador e para o dono. (11) Fotos em massa ligadas ao
+  carro pelo nome do arquivo, com prévia; o operador aceita arquivo. (12) "Vendido na loja" (balcão) com motivo, sem
+  conversa; `registrar_venda` continua o caminho único da venda com cliente. (13) Ficha completa opcional (versão,
+  motor, combustível, portas, opcionais, final da placa, laudo cautelar, IPVA pago, observações) no pacote do ramo;
+  laudo/IPVA vindos da ficha não abrem chamado. (14) Histórico de preço guardado e visível. Prompt do Léo não muda;
+  palavra de carro só no pacote do ramo. Próxima migração livre: 30.

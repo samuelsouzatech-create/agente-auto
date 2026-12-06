@@ -376,12 +376,22 @@ def rodar_pos_venda(agora: datetime | None = None, *, envio_real: bool | None = 
             print(f"[Pós-venda] Erro na loja {loja_id}: {sem_emoji(repr(erro))}")
             continue
         avisar_que_esta_vivo(vivo)
+        from app.redis_lock import adquirir_lock_sincrono, liberar_lock_sincrono
         for e in fila:
+            # OC1 (Maratona 8): a MESMA trava por cliente do atendimento. Cliente sendo atendido agora:
+            # o passo fica para a próxima rodada (continua vencido), nunca sai no meio da conversa.
+            token = adquirir_lock_sincrono(e["lead_id"], loja_id=loja_id)
+            if token is None:
+                totais["adiado"] += 1
+                avisar_que_esta_vivo(vivo)
+                continue
             try:
                 estado = processar(loja, e, agora, real=real, enviador=enviador)
             except Exception as erro:
                 print(f"[Pós-venda][loja {loja_id}] Erro com {e['lead_id']}: {sem_emoji(repr(erro))}")
                 estado = "erro"
+            finally:
+                liberar_lock_sincrono(e["lead_id"], token, loja_id=loja_id)
             totais[estado] += 1
             avisar_que_esta_vivo(vivo)
     return totais

@@ -200,15 +200,26 @@ def rodar_reativacao(agora: datetime | None = None, *, envio_real: bool | None =
             print(f"[Reativação] Erro na loja {loja_id}: {erro!r}")
             continue
         avisar_que_esta_vivo(vivo)
+        from app.redis_lock import adquirir_lock_sincrono, liberar_lock_sincrono
         feitos = 0
         for linha in fila:
             if feitos >= vagas:
                 break
+            # OC1 (Maratona 8): a MESMA trava por cliente do atendimento (pelo lead da conversa do
+            # WhatsApp desta pessoa). Sendo atendido agora: fica para a próxima rodada.
+            lead_id = lead_da_base(loja_id, linha["telefone"])
+            token = adquirir_lock_sincrono(lead_id, loja_id=loja_id)
+            if token is None:
+                totais["adiado"] += 1
+                avisar_que_esta_vivo(vivo)
+                continue
             try:
                 estado = processar(loja, linha, agora, foto, real=real, enviador=enviador)
             except Exception as erro:
                 print(f"[Reativação][loja {loja_id}] Erro com {linha['telefone']}: {erro!r}")
                 estado = "erro"
+            finally:
+                liberar_lock_sincrono(lead_id, token, loja_id=loja_id)
             totais[estado] += 1
             if estado not in ("cancelado", "adiado"):
                 feitos += 1

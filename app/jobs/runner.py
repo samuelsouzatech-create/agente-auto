@@ -14,6 +14,13 @@ REMARKETING_ENVIO_REAL=1 / POS_VENDA_ENVIO_REAL=1 / REATIVACAO_ENVIO_REAL=1).
 
 Trava no Redis: se já existir outro runner ligado, este sai na hora.
 Sem Redis, o runner NÃO liga (--sem-trava existe só para teste local).
+
+OC1 (Maratona 8): a trava é renovada no começo de cada volta, DEPOIS de cada trabalho e dentro dos
+trabalhos longos (a cada loja e a cada cliente: 'vivo'). Se ela venceu e ninguém mais a tem (o computador
+suspendeu: foi a causa dos reinícios de 02 a 06/12, conferida no log e nos eventos de energia do
+Windows), o relógio pega de novo e segue. Ao parar, o motivo fica no log e no Redis
+(app/jobs/batimento.registrar_evento) e o código de saída diz o porquê (SAIDA_*): 0 só quando foi de
+propósito. O vigia avisa o operador (app/vigia.py).
 """
 from __future__ import annotations
 
@@ -35,7 +42,7 @@ from app.jobs.reativacao import rodar_reativacao
 from app.jobs.remarketing import INTERVALO_S as INTERVALO_REMARKETING_S
 from app.jobs.remarketing import envio_real_ligado, rodar_remarketing
 from app.jobs.cutucada import rodar_cutucadas
-from app.jobs.trava import TTL_S, TravaRunner, cliente_redis_sincrono
+from app.jobs.trava import TTL_S, TravaPerdida, TravaRunner, cliente_redis_sincrono  # noqa: F401
 from app.jobs import batimento
 
 INTERVALO_S = 30
@@ -65,20 +72,47 @@ def _parar_com_sigterm() -> None:
         pass
 
 
-class TravaPerdida(RuntimeError):
-    """Outro runner assumiu a trava no meio de uma rodada: este para de enviar."""
+# OC1 (Maratona 8): o código de saída diz POR QUE o relógio parou (o Docker religa em todos os casos).
+SAIDA_OK = 0                  # parado de propósito (Ctrl+C, SIGTERM do Docker) ou fim do --uma-vez
+SAIDA_NAO_LIGOU = 1           # não pegou a trava ao ligar (outro relógio ligado ou Redis fora)
+SAIDA_TRAVA_PERDIDA = 3       # outro relógio assumiu a trava no meio
+SAIDA_REDIS = 4               # o Redis falhou ao renovar a trava
+SAIDA_ERRO = 5                # erro inesperado no laço
+SAIDA_SEM_AVISO = 9           # só no registro: o relógio anterior sumiu sem anotar (morto à força)
+MOTIVO_RETOMOU = ("a trava do relógio tinha vencido e ninguém a tinha (o computador ficou suspenso ou uma "
+                  "volta demorou demais): o relógio pegou de novo e seguiu")
+
+
+def renovar_ou_retomar(trava) -> None:
+    """Renova a trava. Se ela VENCEU e ninguém mais a tem (o caso de 02 a 06/12: o computador suspendeu e
+    o Redis deixou a trava expirar), pega de novo e segue, anotando no Redis. Se outro relógio a tem, ou o
+    Redis falhou: TravaPerdida (o relógio para e anota o motivo)."""
+    try:
+        if trava.renovar():
+            return
+    except Exception as erro:
+        raise TravaPerdida(f"o Redis falhou ao renovar a trava ({type(erro).__name__})", SAIDA_REDIS) from None
+    adquirir = getattr(trava, "adquirir", None)
+    try:
+        retomou = bool(adquirir and adquirir())
+    except Exception as erro:
+        raise TravaPerdida(f"o Redis falhou ao retomar a trava ({type(erro).__name__})", SAIDA_REDIS) from None
+    if not retomou:
+        raise TravaPerdida("outro relógio assumiu a trava", SAIDA_TRAVA_PERDIDA)
+    print(f"[Runner] {datetime.now():%H:%M:%S} A trava tinha vencido (computador suspenso?). Retomei e sigo.")
+    batimento.registrar_evento(trava.cliente, "retomou", MOTIVO_RETOMOU, SAIDA_OK)
 
 
 def manter_vivo(trava):
     """RG1: a função que os jobs chamam a cada loja e a cada cliente. Renova a trava (90 s) e marca o
     giro. Antes só acontecia entre os trabalhos, e uma rodada cheia de remarketing (10 lojas x 10
-    envios x 3 s) passava de 90 s: a trava vencia e o sinal de vida parava no meio. None = sem trava."""
+    envios x 3 s) passava de 90 s: a trava vencia e o sinal de vida parava no meio. None = sem trava.
+    OC1: trava vencida e livre é retomada; perdida para outro relógio (ou Redis fora) = TravaPerdida."""
     if trava is None:
         return None
 
     def vivo() -> None:
-        if not trava.renovar():
-            raise TravaPerdida("perdi a trava do relógio no meio da rodada")
+        renovar_ou_retomar(trava)
         batimento.marcar_giro(trava.cliente)
     return vivo
 
@@ -113,7 +147,7 @@ def main(argv=None) -> int:
         trava, motivo = _pegar_trava(intervalo)
         if trava is None:
             print(f"[Runner] {motivo}")
-            return 1
+            return SAIDA_NAO_LIGOU
 
     if not (config.TELEGRAM_AVISOS_TOKEN or "").strip():
         print("[Runner] AVISO: TELEGRAM_AVISOS_TOKEN vazio no .env. Os avisos vão falhar.")
@@ -144,78 +178,79 @@ def main(argv=None) -> int:
     print("[Runner] Envio real só sai nas lojas marcadas em Plano e limites > Envios.")
     print(f"[Runner] Ligado. Ciclo a cada {intervalo}s. Ctrl+C para parar.")
 
-    ultimo_remarketing = None
-    ultimo_pos_venda = None
-    ultimo_reativacao = None
+    vezes = {"remarketing": None, "pos_venda": None, "reativacao": None}
     vivo = manter_vivo(trava)          # RG1: os jobs renovam a trava e o sinal no meio da rodada
+    codigo, motivo = SAIDA_OK, batimento.MOTIVO_PARADO
+    if trava is not None:
+        _anotar_se_o_anterior_sumiu(trava.cliente)
     try:
         while True:
-            if trava is not None:
-                try:
-                    if not trava.renovar():
-                        print("[Runner] Perdi a trava (outro runner assumiu?). Parando.")
-                        break
-                except Exception as erro:
-                    print(f"[Runner] Redis falhou ao renovar a trava ({type(erro).__name__}). Parando.")
-                    break
-                batimento.marcar_giro(trava.cliente)   # S9: sinal de vida do relógio
-            try:
-                r = rodar_ciclo()
-                if r["handoffs"] or r["gastos"]:
-                    print(f"[Runner] {datetime.now():%H:%M:%S} avisos enviados: "
-                          f"handoff={r['handoffs']} gasto={r['gastos']}")
-            except Exception:
-                traceback.print_exc()
-
-            if not args.sem_remarketing:          # RG3b: a cutucada é conferida a CADA ciclo (30 s)
-                try:
-                    t = rodar_cutucadas(**_com_vivo(vivo))
-                    feitos = {k: v for k, v in t.items() if v and k != "pulado"}
-                    if feitos:
-                        print(f"[Runner] {datetime.now():%H:%M:%S} cutucada: {feitos}")
-                except Exception:
-                    traceback.print_exc()
-
-            if not args.sem_remarketing and _na_vez(ultimo_remarketing, INTERVALO_REMARKETING_S):
-                ultimo_remarketing = time.monotonic()
-                try:
-                    t = rodar_remarketing(**_com_vivo(vivo))
-                    feitos = {k: v for k, v in t.items() if v and k != "pulado"}
-                    if feitos:
-                        print(f"[Runner] {datetime.now():%H:%M:%S} remarketing: {feitos}")
-                except Exception:
-                    traceback.print_exc()
-
-            if not args.sem_pos_venda and _na_vez(ultimo_pos_venda, INTERVALO_POS_VENDA_S):
-                ultimo_pos_venda = time.monotonic()
-                try:
-                    t = rodar_pos_venda(**_com_vivo(vivo))
-                    feitos = {k: v for k, v in t.items() if v and k != "adiado"}
-                    if feitos:
-                        print(f"[Runner] {datetime.now():%H:%M:%S} pós-venda: {feitos}")
-                except Exception:
-                    traceback.print_exc()
-
-            if not args.sem_reativacao and _na_vez(ultimo_reativacao, INTERVALO_REATIVACAO_S):
-                ultimo_reativacao = time.monotonic()
-                try:
-                    t = rodar_reativacao(**_com_vivo(vivo))
-                    feitos = {k: v for k, v in t.items() if v and k != "adiado"}
-                    if feitos:
-                        print(f"[Runner] {datetime.now():%H:%M:%S} reativação: {feitos}")
-                except Exception:
-                    traceback.print_exc()
-
+            if vivo is not None:
+                vivo()                 # OC1: renova (ou retoma a trava vencida) e marca o giro (S9)
+            _rodar_trabalhos(args, vezes, vivo)
             if args.uma_vez:
                 break
             time.sleep(intervalo)
     except KeyboardInterrupt:
         print("\n[Runner] Parado.")
+    except TravaPerdida as erro:
+        codigo, motivo = erro.codigo, erro.motivo
+        print(f"[Runner] Parando: {motivo}.")
+    except Exception as erro:
+        codigo, motivo = SAIDA_ERRO, f"erro inesperado no relógio ({type(erro).__name__})"
+        traceback.print_exc()
     finally:
         if trava is not None:
             batimento.marcar_parado(trava.cliente)   # S9: vermelho na hora
-            trava.liberar()
-    return 0
+            batimento.registrar_evento(trava.cliente, "parou", motivo, codigo)   # OC1: o porquê
+            trava.liberar()                          # só solta se ainda for dela (Lua)
+    return codigo
+
+
+def _anotar_se_o_anterior_sumiu(cliente) -> None:
+    """OC1: o sinal de vida ficou "girando" = o relógio anterior saiu SEM passar pelo finally (morto à
+    força, falta de memória, o computador desligou). Anota, para o vigia avisar com o motivo."""
+    try:
+        sinal = batimento.ler(cliente)
+    except Exception:
+        return
+    if sinal and sinal.get("estado") == batimento.GIRANDO:
+        batimento.registrar_evento(cliente, "parou", "o relógio anterior parou sem anotar o motivo (morto à "
+                                   "força, falta de memória ou o computador desligou)", SAIDA_SEM_AVISO)
+
+
+def _um_trabalho(nome: str, funcao, vivo, ignorar: str) -> None:
+    """Roda um trabalho; erro dele não derruba o relógio (só a trava perdida, que sobe). Depois de
+    CADA trabalho a trava é renovada (OC1: antes, só no começo da volta)."""
+    try:
+        t = funcao(**_com_vivo(vivo))
+        feitos = {k: v for k, v in (t or {}).items()
+                  if v and k != ignorar and not (isinstance(v, dict) and not any(v.values()))}
+        if feitos:
+            print(f"[Runner] {datetime.now():%H:%M:%S} {nome}: {feitos}")
+    except TravaPerdida:
+        raise
+    except Exception:
+        traceback.print_exc()
+    if vivo is not None:
+        vivo()
+
+
+def _rodar_trabalhos(args, vezes: dict, vivo) -> None:
+    """Uma volta do relógio: o ciclo (avisos, gasto, chamados parados, vendedor sumido) e a cutucada a
+    cada volta; remarketing, pós-venda e reativação a cada 5 min."""
+    _um_trabalho("avisos", rodar_ciclo, vivo, ignorar="")
+    if not args.sem_remarketing:          # RG3b: a cutucada é conferida a CADA ciclo (30 s)
+        _um_trabalho("cutucada", rodar_cutucadas, vivo, ignorar="pulado")
+    if not args.sem_remarketing and _na_vez(vezes["remarketing"], INTERVALO_REMARKETING_S):
+        vezes["remarketing"] = time.monotonic()
+        _um_trabalho("remarketing", rodar_remarketing, vivo, ignorar="pulado")
+    if not args.sem_pos_venda and _na_vez(vezes["pos_venda"], INTERVALO_POS_VENDA_S):
+        vezes["pos_venda"] = time.monotonic()
+        _um_trabalho("pós-venda", rodar_pos_venda, vivo, ignorar="adiado")
+    if not args.sem_reativacao and _na_vez(vezes["reativacao"], INTERVALO_REATIVACAO_S):
+        vezes["reativacao"] = time.monotonic()
+        _um_trabalho("reativação", rodar_reativacao, vivo, ignorar="adiado")
 
 
 if __name__ == "__main__":

@@ -317,8 +317,17 @@ def fechar_parados(agora: datetime | None = None) -> int:
 
 
 # ---------------------------------------------------------------- ciclo
-def rodar_ciclo(agora: datetime | None = None) -> dict:
+def rodar_ciclo(agora: datetime | None = None, *, vivo=None) -> dict:
+    """OC1: 'vivo' (do relógio) renova a trava ENTRE os trabalhos e dentro do vendedor sumido, que chama
+    a IA (uma volta lenta não deixa mais a trava vencer no meio)."""
+    from app.jobs.batimento import avisar_que_esta_vivo
+    from app import vendedor_sumido                               # M7 (V3): vendedor sumido
     agora = agora or relogio.agora_utc()
-    from app.vendedor_sumido import cuidar_dos_sumidos           # M7 (V3): vendedor sumido
-    return {"handoffs": verificar_handoffs(agora), "gastos": verificar_gastos(agora),
-            "parados": fechar_parados(agora), "sumidos": cuidar_dos_sumidos(agora)}
+    saida = {"handoffs": verificar_handoffs(agora)}
+    avisar_que_esta_vivo(vivo)
+    saida["gastos"] = verificar_gastos(agora)
+    avisar_que_esta_vivo(vivo)
+    saida["parados"] = fechar_parados(agora)
+    avisar_que_esta_vivo(vivo)
+    saida["sumidos"] = vendedor_sumido.cuidar_dos_sumidos(agora, vivo=vivo)
+    return saida
