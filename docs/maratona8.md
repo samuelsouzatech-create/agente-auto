@@ -18,3 +18,51 @@ Restaurar no fim.
 
 - `git merge --no-ff origin/raio-x-excelencia` na `main` (commit `418576f`): entram `docs/raio_x_excelencia.md`,
   `docs/mapa_do_sistema.md` e as decisões de 02/12 no registro.
+- 1ª suíte: 1 falha (`test_rg3b_cutucada::test_o_relogio_confere_a_cutucada_a_cada_ciclo`) porque EU mexi no
+  `app/jobs/runner.py` enquanto a suíte rodava (a suíte lê o arquivo do disco). Não era defeito do merge. Guardei o
+  rascunho num ramo e rodei de novo com a pasta limpa. Lição: editar só numa cópia separada (worktree
+  `agente-auto-trabalho`) enquanto a suíte roda.
+- 2ª suíte, na `main` limpa (inclui o teste de UTF-8, `tests/test_se0_utf8.py`): **3.587 passaram, 0 falhas** (21 min).
+- `git push origin main` e tag `agente-raio-x-excelencia` enviados. Worktree `../agente-auto-raiox` removido.
+
+---
+
+## OC1 — Relógio e travas (branch `operacao-1`, tag `oc1`)
+
+### Passo 0 (diagnóstico, só leitura)
+- **O pós-venda conta no limite mensal?** NÃO. O limite mensal (`remarketing.limite_mensal`) é contado por
+  `app/elegibilidade.enviados_no_mes`, que soma só `remarketing_envios` e os envios de reativação. O pós-venda tem
+  só o teto de 20 por rodada e o horário de envio.
+- **O log dos 2 reinícios está acessível?** SIM (`docker compose logs relogio`, só leitura). Desde 02/12 o relógio
+  escreveu "Perdi a trava (outro runner assumiu?). Parando." 12 vezes: 02/12 13:53, 21:28, 22:18, 23:04; 03/12 12:19,
+  17:44, 22:22; 04/12 01:07, 11:38, 17:23, 23:10; 06/12 16:20 (UTC). Nos eventos de energia do Windows
+  (Power-Troubleshooter, "o sistema voltou da suspensão") os horários são os MESMOS, minuto a minuto. O contêiner tem
+  RestartCount 2 e último início 06/12 16:21, saída 0.
+- **A3 CONFIRMADA:** o computador suspendia; o Redis deixava a trava de 90 s vencer; ao acordar, o relógio via a
+  trava perdida e parava (código 0, o Docker religava). Não havia um segundo relógio.
+
+### O que mudou
+1. **Trava renovada durante a volta** (`app/jobs/runner.py`): no começo da volta, depois de CADA trabalho
+   (`_um_trabalho`) e dentro dos longos (o `vivo` que os trabalhos já chamavam a cada loja/cliente, agora também no
+   ciclo de avisos e no vendedor sumido). Trava vencida e livre (o caso da suspensão) é RETOMADA (`renovar_ou_retomar`)
+   e anotada; trava com outro relógio ou Redis fora = `TravaPerdida`.
+2. **Por que parou** (`app/jobs/batimento.registrar_evento`, lista `saude:relogio:eventos`, 50 últimos): parada com
+   motivo e código; códigos de saída `SAIDA_*` (0 de propósito, 1 não ligou, 3 outro relógio, 4 Redis, 5 erro;
+   9 = o anterior sumiu sem anotar, visto pelo sinal ainda "girando" ao ligar).
+3. **Vigia avisa** (`Vigia.eventos_do_relogio`): cada parada que não foi de propósito e cada retomada, com o motivo,
+   uma vez só (o que aconteceu antes do vigia ligar não é avisado).
+4. **Vendedor sumido** (`app/vendedor_sumido.responder_de_verdade`): pega a trava por cliente (ocupada = fica para a
+   próxima volta), confere de novo se ainda está pendente, roda o turno e envia pelo MESMO caminho do turno
+   (`app/envio_canal.enviar_resultado_pelo_canal` -> `envio_fotos.enviar_fotos_e_texto`: fotos primeiro, a trava da
+   foto vale). Não responde em dobro (a trava e a reconferência).
+5. **Pós-venda e reativação** pegam a mesma trava por cliente antes de enviar; ocupada = `adiado` (sai na próxima
+   rodada, o passo continua vencido).
+6. **Descrição do pós-processamento** (`app/core/pos_processamento.py`): a lista dizia 21 passos e estava fora de
+   ordem; agora tem os 25 da `PASSOS`, na ordem, com teste que compara.
+
+### Testes
+- Novos: `tests/test_oc1_relogio_e_travas.py` (trava retomada e perdida, códigos de saída, eventos, vigia, vendedor
+  sumido com fotos e com trava ocupada, pós-venda e reativação adiados, os 25 passos).
+- Ajustados (a regra mudou de propósito): `tests/test_rg3b_cutucada.py` (a volta virou `_rodar_trabalhos`) e
+  `tests/test_s9_visao_geral.py` (o giro agora é marcado mais de uma vez por volta).
+- Suíte completa no ramo `operacao-1`: **3.605 passaram, 0 falhas** (20 min).

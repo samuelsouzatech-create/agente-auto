@@ -212,7 +212,9 @@ falhou).
 ## 3. O relógio (`app/jobs/runner.py`)
 
 Um processo só para o sistema inteiro: pega a trava `trava:runner` no Redis (90 s; outro relógio ligado = este sai)
-e grava o sinal de vida `saude:relogio` a cada volta (`app/jobs/batimento.py`). Sem Redis, não liga. A volta é a
+e grava o sinal de vida `saude:relogio` a cada volta (`app/jobs/batimento.py`). **OC1 (Maratona 8):** a trava é
+renovada no começo da volta, depois de CADA trabalho e dentro dos longos (a cada loja e a cada cliente); se venceu e
+ninguém a tem (computador suspenso), o relógio pega de novo e anota "retomou" (`saude:relogio:eventos`). Sem Redis, não liga. A volta é a
 cada **30 s**; o remarketing, o pós-venda e a reativação rodam a cada **5 min** dentro dela.
 
 **Três travas para enviar de verdade** (`app/modo_envio.py` `real_para`): a chave geral do servidor no `.env`
@@ -224,19 +226,23 @@ Envios) e a loja **no ar** (e fora da sombra). Com qualquer uma fechada: grava "
 | Avisos de chamado (`app/jobs/alertas.py` `verificar_handoffs`) | 30 s | `handoffs` aguardando, equipe (`usuarios`) | aviso na hora; re-aviso em `handoff.reaviso_min` (5) e gestor em `handoff.gestor_min` (10), **contando só minutos no horário da equipe** | Telegram (bot de avisos) com link do vendedor (12 h) | etiqueta anti-repetição (`avisos`) |
 | Alerta de gasto (`verificar_gastos`) | 30 s | `uso_custos` do dia | 80% e 100% do teto diário da loja | Telegram do operador | 1 vez por dia por faixa; não bloqueia o Léo |
 | Chamado parado (`fechar_parados`) | 30 s | `handoffs` abertos + última mensagem | 48 h (`handoff.fechar_parado_h`) sem nenhuma mensagem → fecha com motivo `parado`; o cliente volta ao ciclo | Telegram do gestor | — |
-| Vendedor sumido (`app/vendedor_sumido.py` `cuidar_dos_sumidos`) | 30 s | conversas com chamado assumido cuja última fala é do cliente | no horário: lembrete ao vendedor em 10 min, gestor em 20, **o Léo responde o básico em 30**; fora do horário: o Léo responde (respeitando os 30 min do M7b) | Telegram (avisos) e a resposta do Léo pelo canal da loja | **não usa a trava por cliente e não manda fotos** (ver `raio_x_excelencia.md` A2) |
+| Vendedor sumido (`app/vendedor_sumido.py` `cuidar_dos_sumidos`) | 30 s | conversas com chamado assumido cuja última fala é do cliente | no horário: lembrete ao vendedor em 10 min, gestor em 20, **o Léo responde o básico em 30**; fora do horário: o Léo responde (respeitando os 30 min do M7b) | Telegram (avisos) e a resposta do Léo pelo canal da loja, pelo **mesmo envio do turno** (fotos primeiro, trava da foto; `app/envio_canal.py`) | **trava por cliente** (OC1); cliente sendo atendido = fica para a próxima volta |
 | Cutucada (`app/jobs/cutucada.py` `rodar_cutucadas`) | 30 s | última fala (do Léo, de conversa) sem resposta | 5 min (`remarketing.cutucada_min`), a qualquer hora, 1 por silêncio, só dentro da janela de 24 h, texto do redator (nunca modelo); não sai se o cliente encerrou, o Léo se despediu, chamado/vendedor, não quer contato, comprou, bloqueada, pausada, sombra, ou atraso > 1 h | pelo canal da loja | trava por cliente; fora dos 3 toques e dos limites (tabela própria) |
 | Retomadas / toques (`app/jobs/remarketing.py` `rodar_remarketing` + `app/elegibilidade.py`) | 5 min | `elegiveis` (fotografia da loja) e reconferência antes de cada envio | 1º toque 2 h após a cutucada/última fala, **só começando entre 9 h e 20 h** (todo dia); 2º 48 h depois; 3º 120 h depois (no horário de envio da loja, padrão 09:00-19:00, seg-sáb); teto de 3 por **ciclo** (o cliente que volta a falar reabre o ciclo); carência 7 dias após atendimento/visita (até o dia da visita, se tem data); atrasou > 3 dias: não sai | janela aberta: texto do redator (Gemini); WhatsApp fechado: modelo aprovado pela Meta (`retomada_interesse`, `retomada_alternativa`, `retomada_geral`, variantes "_sem_nome") | trava por cliente; 10 por loja por rodada, 3 s entre envios; `remarketing.max_por_dia` (50); `remarketing.limite_mensal` (obrigatório: sem ele não roda); **6 toques em 30 dias** por cliente (`max_toques_30d`); 3 falhas = bloqueado, nova tentativa após 6 h |
 | Visita: "Conseguiu vir? Quer remarcar?" | 5 min (dentro do remarketing) | `agendamentos` com `data_marcada`, sem venda | dia seguinte à visita, 10:00 | modelo `visita_remarcar` | uma por visita (`remarcar_em`) |
-| Pós-venda (`app/jobs/pos_venda.py` `rodar_pos_venda`) | 5 min | `regua_execucoes` vencidas (régua nasce na venda) | agradecimento, acompanhamento 7 d, avaliação 15 d, conferir transferência (aviso ao vendedor), revisão (desligada), troca; cancela se não quer contato ou chamado PÓS-VENDA; adia com vendedor; só no horário de envio | texto ou modelo aprovado | 20 por rodada; **sem trava por cliente**; NÃO CONFIRMADO se conta no limite mensal |
-| Reativação da base (`app/jobs/reativacao.py` `rodar_reativacao`) | 5 min | fila `reativacao` montada no painel | contato da base parado há N meses; 1 vez a cada 180 dias; pula quem teve pós-venda nos últimos 30 dias | modelo `reativacao_cliente`/`reativacao_contato` | 10 por rodada; `remarketing.limite_diario_reativacao` (30); conta no **limite mensal**; sem trava por cliente |
+| Pós-venda (`app/jobs/pos_venda.py` `rodar_pos_venda`) | 5 min | `regua_execucoes` vencidas (régua nasce na venda) | agradecimento, acompanhamento 7 d, avaliação 15 d, conferir transferência (aviso ao vendedor), revisão (desligada), troca; cancela se não quer contato ou chamado PÓS-VENDA; adia com vendedor; só no horário de envio | texto ou modelo aprovado | 20 por rodada; **trava por cliente** (OC1: ocupado = `adiado`, sai na próxima rodada); **não conta no limite mensal** (o limite conta só remarketing e reativação: `elegibilidade.enviados_no_mes`) |
+| Reativação da base (`app/jobs/reativacao.py` `rodar_reativacao`) | 5 min | fila `reativacao` montada no painel | contato da base parado há N meses; 1 vez a cada 180 dias; pula quem teve pós-venda nos últimos 30 dias | modelo `reativacao_cliente`/`reativacao_contato` | 10 por rodada; `remarketing.limite_diario_reativacao` (30); conta no **limite mensal**; **trava por cliente** (OC1: ocupado = `adiado`) |
 
 Fora do relógio, mas também "do tempo": resposta a comentário do Instagram (no webhook, `app/comentarios_instagram.py`,
 desligada por padrão, até `instagram.limite_private_replies_h` por hora); limpeza da sombra após 30 dias
 (`app/sombra.py`); a memória das conversas sai após 24 h sem uso (`app/core/agent.py` `MemoriaLimitada.podar`).
 
-**Saída do relógio:** se a trava for perdida ou o Redis falhar ao renovar, o laço para e o processo sai com código 0
-(o Docker religa). Hipótese para os 2 reinícios vistos em 02/12: ver `raio_x_excelencia.md` A3 (NÃO CONFIRMADO).
+**Saída do relógio (OC1):** o código de saída diz o porquê: 0 parado de propósito (Ctrl+C, Docker), 1 não ligou
+(outro relógio ou Redis fora), 3 outro relógio assumiu a trava, 4 o Redis falhou ao renovar, 5 erro inesperado. O
+motivo fica no log e no Redis (`saude:relogio:eventos`, os 50 últimos); se o anterior sumiu sem anotar, o novo anota
+código 9. O vigia avisa o operador de cada parada que não foi de propósito e de cada retomada, com o motivo. Os
+reinícios de 02 a 06/12 (A3) eram o computador suspendendo: CONFIRMADO no log do relógio e nos eventos de energia do
+Windows (mesmos minutos), ver `docs/maratona8.md`.
 
 ---
 
