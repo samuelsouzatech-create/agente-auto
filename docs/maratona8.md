@@ -95,3 +95,34 @@ Restaurar no fim.
   de cliente e agrupado, `/saude` ok e falha). Sem conta externa: tudo com servidor falso.
 - Ajustado: `tests/test_se2_backup.py` (o destino r2 agora existe: sem as variáveis, fica desligado com a mensagem).
 
+---
+
+## OC3 — Campos, fila e custo (branch `operacao-3`, tag `oc3`)
+
+### O que mudou
+1. **`debounce_s` vale de verdade** (`app/redis_debounce.espera_da_loja`): a espera para juntar mensagens é a da loja,
+   entre 2 e 20 s (padrão 8). Antes o campo era gravado e o código usava sempre 8.
+2. **`instagram.posts_comentario` vale** (`app/comentarios_instagram.post_vale`): preenchido, só os comentários desses
+   posts recebem resposta (os outros ficam como "outro_post").
+3. **`pos_venda.revisao_km` saiu** da tela e da configuração (a revisão do pós-venda é só por tempo). Saiu também a
+   linha da catraca de ramo que a deixava passar.
+4. **Prazo de guarda** (`app/retencao.py`, no relógio a cada 6 h): `dados.retencao_dias` vazio = desligado, com o texto
+   "Desligado até o prazo ser definido em contrato" na tela. Preenchido: apaga os clientes sem mensagem há mais de N
+   dias pelo mesmo caminho da exclusão a pedido (SE0); vendas, resultados e custos ficam anônimos. Testado com duas
+   lojas (uma não apaga nada da outra).
+5. **Teste de campo sem uso**: falha se algum campo da tela de configuração não for lido por nenhum código.
+   Achado: `modulos.whatsapp` não era lido por ninguém; ficou escondido da tela (`MODULOS_SEM_TELA`). **Decisão para o
+   Samuel:** manter escondido ou ligar a algum comportamento.
+6. **Fila durável no Redis** (`app/fila.py` + webhook): a mensagem entra na fila ANTES do 200; o trabalho anota a etapa
+   e só confirma no fim; ao ligar (e a cada minuto) o webhook retoma o que ficou pendente. Nunca responde duas vezes
+   (trava da retomada; etapa "enviando" não reenvia; quem não é o dono da rajada passa adiante sem confirmar).
+7. **Custo do embedding** (`app/custos.registrar_embedding`): indexar e buscar no conhecimento gravam em `uso_custos`
+   (tipo `embedding`, modelo `gemini-embedding-001`, tokens estimados por 4 letras = 1 token), na loja certa.
+
+### Testes
+- Novos: `tests/test_oc3_campos_fila_custo.py` (debounce por loja e limites, posts, revisão saiu, prazo com duas lojas
+  e relógio fixo, catraca de campos sem uso, fila: queda na espera e no meio do turno = exatamente uma resposta,
+  etapa enviando não reenvia, custo do embedding por loja).
+- Ajustados: `tests/test_ig3_ponta_a_ponta.py` (a espera agora passa pela fila), `tests/test_catraca_ramo.py`
+  (LEGADO de `app/config_tela.py` saiu: só diminui).
+

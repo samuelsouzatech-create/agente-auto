@@ -76,10 +76,14 @@ No navegador:  celular do lojista ──HTTPS──► porteiro (Caddy) ──�
    4. ANOTA a chegada sem o texto (app/recebidas.py anotar → logs/recebidas.jsonl)
    5. extras: "mesmo cliente" do Instagram (app/instagram_whatsapp.py vincular_mesmo_cliente), nome do perfil
       do WhatsApp (app/nome_do_perfil.py), origem do Instagram (app/instagram.py anotar_origem)
-   6. responde 200 à Meta e agenda o trabalho em segundo plano (FastAPI BackgroundTasks; no Telegram, na hora)
+   6. OC3: ANTES do 200, a mensagem entra na fila durável do Redis (app/fila.py; fila:msg:<canal>:<id>);
+      responde 200 à Meta e agenda o trabalho em segundo plano (FastAPI BackgroundTasks; no Telegram, na hora).
+      O trabalho anota a etapa (recebida, no_turno, respondida, enviando) e só confirma no fim; se o webhook
+      reiniciar, ele RETOMA o pendente ao ligar e a cada minuto (webhook.retomar_pendentes), sem responder 2 vezes
    ▼
  REDIS
-   7. junta mensagens seguidas: espera 8 s sem mensagem nova (app/redis_debounce.py acumular_e_esperar;
+   7. junta mensagens seguidas: espera `debounce_s` da loja (OC3: 2 a 20 s, padrão 8) sem mensagem nova
+      (app/redis_debounce.py espera_da_loja e acumular_e_esperar;
       chave buffer:{loja}:{cliente}); só a última execução da rajada segue, com o texto juntado
    8. trava por cliente: uma execução por vez por loja+cliente (app/redis_lock.py adquirir_lock_esperando;
       lock:{loja}:{cliente}, vale 60 s, espera até 90 s)
@@ -231,12 +235,16 @@ Envios) e a loja **no ar** (e fora da sombra). Com qualquer uma fechada: grava "
 | Cutucada (`app/jobs/cutucada.py` `rodar_cutucadas`) | 30 s | última fala (do Léo, de conversa) sem resposta | 5 min (`remarketing.cutucada_min`), a qualquer hora, 1 por silêncio, só dentro da janela de 24 h, texto do redator (nunca modelo); não sai se o cliente encerrou, o Léo se despediu, chamado/vendedor, não quer contato, comprou, bloqueada, pausada, sombra, ou atraso > 1 h | pelo canal da loja | trava por cliente; fora dos 3 toques e dos limites (tabela própria) |
 | Retomadas / toques (`app/jobs/remarketing.py` `rodar_remarketing` + `app/elegibilidade.py`) | 5 min | `elegiveis` (fotografia da loja) e reconferência antes de cada envio | 1º toque 2 h após a cutucada/última fala, **só começando entre 9 h e 20 h** (todo dia); 2º 48 h depois; 3º 120 h depois (no horário de envio da loja, padrão 09:00-19:00, seg-sáb); teto de 3 por **ciclo** (o cliente que volta a falar reabre o ciclo); carência 7 dias após atendimento/visita (até o dia da visita, se tem data); atrasou > 3 dias: não sai | janela aberta: texto do redator (Gemini); WhatsApp fechado: modelo aprovado pela Meta (`retomada_interesse`, `retomada_alternativa`, `retomada_geral`, variantes "_sem_nome") | trava por cliente; 10 por loja por rodada, 3 s entre envios; `remarketing.max_por_dia` (50); `remarketing.limite_mensal` (obrigatório: sem ele não roda); **6 toques em 30 dias** por cliente (`max_toques_30d`); 3 falhas = bloqueado, nova tentativa após 6 h |
 | Visita: "Conseguiu vir? Quer remarcar?" | 5 min (dentro do remarketing) | `agendamentos` com `data_marcada`, sem venda | dia seguinte à visita, 10:00 | modelo `visita_remarcar` | uma por visita (`remarcar_em`) |
-| Pós-venda (`app/jobs/pos_venda.py` `rodar_pos_venda`) | 5 min | `regua_execucoes` vencidas (régua nasce na venda) | agradecimento, acompanhamento 7 d, avaliação 15 d, conferir transferência (aviso ao vendedor), revisão (desligada), troca; cancela se não quer contato ou chamado PÓS-VENDA; adia com vendedor; só no horário de envio | texto ou modelo aprovado | 20 por rodada; **trava por cliente** (OC1: ocupado = `adiado`, sai na próxima rodada); **não conta no limite mensal** (o limite conta só remarketing e reativação: `elegibilidade.enviados_no_mes`) |
+| Pós-venda (`app/jobs/pos_venda.py` `rodar_pos_venda`) | 5 min | `regua_execucoes` vencidas (régua nasce na venda) | agradecimento, acompanhamento 7 d, avaliação 15 d, conferir transferência (aviso ao vendedor), revisão por tempo (desligada; a por distância rodada saiu no OC3), troca; cancela se não quer contato ou chamado PÓS-VENDA; adia com vendedor; só no horário de envio | texto ou modelo aprovado | 20 por rodada; **trava por cliente** (OC1: ocupado = `adiado`, sai na próxima rodada); **não conta no limite mensal** (o limite conta só remarketing e reativação: `elegibilidade.enviados_no_mes`) |
 | Reativação da base (`app/jobs/reativacao.py` `rodar_reativacao`) | 5 min | fila `reativacao` montada no painel | contato da base parado há N meses; 1 vez a cada 180 dias; pula quem teve pós-venda nos últimos 30 dias | modelo `reativacao_cliente`/`reativacao_contato` | 10 por rodada; `remarketing.limite_diario_reativacao` (30); conta no **limite mensal**; **trava por cliente** (OC1: ocupado = `adiado`) |
 
 Fora do relógio, mas também "do tempo": resposta a comentário do Instagram (no webhook, `app/comentarios_instagram.py`,
-desligada por padrão, até `instagram.limite_private_replies_h` por hora); limpeza da sombra após 30 dias
+desligada por padrão, até `instagram.limite_private_replies_h` por hora; OC3: com `instagram.posts_comentario`
+preenchido, só os comentários desses posts recebem resposta); limpeza da sombra após 30 dias
 (`app/sombra.py`); a memória das conversas sai após 24 h sem uso (`app/core/agent.py` `MemoriaLimitada.podar`).
+**Prazo de guarda (OC3, `app/retencao.py`, no relógio a cada 6 h):** com `dados.retencao_dias` preenchido, apaga os
+clientes sem mensagem há mais de N dias pelo MESMO caminho da exclusão a pedido (SE0); vendas, resultados e custos
+ficam anônimos. Vazio = desligado ("Desligado até o prazo ser definido em contrato").
 
 **Saída do relógio (OC1):** o código de saída diz o porquê: 0 parado de propósito (Ctrl+C, Docker), 1 não ligou
 (outro relógio ou Redis fora), 3 outro relógio assumiu a trava, 4 o Redis falhou ao renovar, 5 erro inesperado. O
@@ -390,7 +398,8 @@ grava `estoque` e o depósito de fotos.
 - `resultados` — o resultado da conversa (para os números).
 
 **Custos**
-- `uso_custos` — cada turno/transcrição/foto/erro: tokens, latência, custo, ferramentas.
+- `uso_custos` — cada turno/transcrição/foto/erro: tokens, latência, custo, ferramentas. OC3: também o
+  embedding do conhecimento (tipo `embedding`, ao indexar e ao buscar), na loja certa.
 - `precos` — preços da IA e das mensagens (valem para todas as lojas).
 
 **Instagram**
@@ -571,7 +580,7 @@ retomadas, pós-venda, custos), `tools/` (fotos, simulação, agenda, lead, cham
 
 **Ainda de carro no motor (lista LEGADO de `tests/test_catraca_ramo.py`):** `app/estoque.py`, `app/api_painel/carros.py`
 e `rotas_estoque.py` (km, câmbio), `app/guarda_politica.py` (km, SUV, picape), `app/imagens.py` (placa), `app/demo.py`,
-`app/estoque_conhecimento.py`, `app/painel_leitura.py`, `app/config_tela.py` (`pos_venda.revisao_km`),
+`app/estoque_conhecimento.py`, `app/painel_leitura.py`,
 `app/custos.py`/`app/precos.py`; e no banco: `estoque` (km, câmbio) e `vendas.veiculo_id`. Os roteiros da bancada de
 carro continuam em `bancada/roteiros/`.
 
