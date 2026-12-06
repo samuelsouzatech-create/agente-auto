@@ -26,6 +26,8 @@ from urllib.parse import quote
 RAIZ = Path(__file__).resolve().parents[1]
 PASTA_PADRAO = RAIZ / "fotos_deposito"
 CHAVE_VALIDA = re.compile(r"^loja-[1-9][0-9]{0,9}/[A-Za-z0-9_-]{20,64}\.jpg$")
+# OC2: o balde do BACKUP (separado e privado) guarda "<prefixo>/banco_<data>..." e "<prefixo>/fotos_<data>..."
+CHAVE_DO_BACKUP = re.compile(r"^[A-Za-z0-9_-]{1,40}/(banco|fotos)_[A-Za-z0-9_.-]{1,80}$")
 TIPO = "image/jpeg"
 TEMPO_LIMITE_S = 20.0
 
@@ -149,7 +151,12 @@ class DepositoNuvem:
     def _pedir(self, metodo: str, chave: str, corpo: bytes = b"", extra: dict | None = None,
                consulta: dict | None = None):
         import httpx
-        url, cabecalhos = self._assinar(metodo, _exigir_chave(chave) if chave else "", corpo, consulta)
+        if chave and getattr(self, "chaves", CHAVE_VALIDA) is CHAVE_DO_BACKUP:
+            if not CHAVE_DO_BACKUP.match(chave) or ".." in chave:
+                raise FotoNaoEncontrada("chave de backup inválida")
+        elif chave:
+            _exigir_chave(chave)
+        url, cabecalhos = self._assinar(metodo, chave, corpo, consulta)
         cabecalhos.pop("host")
         cabecalhos.update(extra or {})
         try:

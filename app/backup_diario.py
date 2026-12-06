@@ -109,7 +109,9 @@ class DestinoNuvem:
     nome = "nuvem"
 
     def __init__(self, nuvem, prefixo: str = "backups"):
+        from app.deposito import CHAVE_DO_BACKUP
         self.nuvem = nuvem
+        self.nuvem.chaves = CHAVE_DO_BACKUP          # este balde guarda backups, não fotos (regra de nome própria)
         self.prefixo = prefixo.strip("/")
 
     def _chave(self, nome: str) -> str:

@@ -410,3 +410,19 @@ def test_porteiro_publica_a_saude_no_webhook():
 def test_como_cadastrar_o_monitor_esta_documentado():
     texto = (RAIZ / "docs" / "hospedagem_pendencias.md").read_text(encoding="utf-8")
     assert "/saude" in texto and "UptimeRobot" in texto and "LEO_ERROS_DSN" in texto
+
+
+def test_balde_do_backup_so_aceita_nome_de_backup_e_o_de_fotos_continua_so_foto():
+    """O balde do backup aceita "<prefixo>/banco_..." e "<prefixo>/fotos_..."; nada de ".." nem outro nome.
+    O depósito de FOTOS continua aceitando só a chave de foto da loja."""
+    from app.deposito import FotoNaoEncontrada
+    servidor = NuvemFalsa()
+    alvo = bd.DestinoNuvem(_nuvem(servidor), "backups")
+    alvo.guardar("banco_2026-12-06_0300.leo", b"x")
+    assert alvo.listar() == ["banco_2026-12-06_0300.leo"]
+    for ruim in ("../loja-1/abc.jpg", "senhas.txt", "banco_../../x"):
+        with pytest.raises(FotoNaoEncontrada):
+            alvo.ler(ruim)
+    fotos = _nuvem(NuvemFalsa())                          # sem DestinoNuvem: regra de foto
+    with pytest.raises(FotoNaoEncontrada):
+        fotos.guardar("backups/banco_2026-12-06.leo", b"x")
