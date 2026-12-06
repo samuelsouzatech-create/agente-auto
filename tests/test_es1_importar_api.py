@@ -63,7 +63,7 @@ def test_tres_textos_de_lojista_com_a_ia_real():
     pasta = RAIZ / "logs" / "testes_api"
     pasta.mkdir(parents=True, exist_ok=True)
     (pasta / f"importar_estoque_{datetime.now():%Y%m%d_%H%M}.txt").write_text("\n".join(relatorio), encoding="utf-8")
-    print("\n".join(relatorio))
+    # (sem print: o console do Windows não mostra emoji; o texto completo está no relatório)
 
     assert _ler("SELECT COUNT(*) AS n FROM estoque WHERE loja_id = 1")[0]["n"] == estoque_antes   # nunca grava
     capibaribe = {l["valores"]["modelo"].split()[0].lower(): l for l in por_texto["capibaribe"]["linhas"]}
