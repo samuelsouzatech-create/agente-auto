@@ -157,3 +157,47 @@ Restaurar no fim.
 - Ajustados: `tests/test_c2e_contrato.py` (cenário das rotas novas), `tests/test_pg1_banco.py` e `tests/test_se3_tranca.py`
   (migração 30), `tests/test_ig3_instagram_whatsapp.py` (o contrato só cresce: versão 1.3.0 ou mais nova).
 
+---
+
+## ES2 — Fotos em massa, vendido na loja e ficha (branch `estoque-2`, tag `es2`)
+
+### O que mudou
+1. **Fotos em massa** (`app/fotos_em_massa.py`): o nome do arquivo (sem extensão e sem o número de ordem do fim: "-1",
+   "_2", " (3)") é comparado com o código do carro na loja ou com "marca modelo ano". Sem par, ou com mais de um: a
+   pessoa escolhe o carro na prévia. A prévia não grava e volta na ordem de envio. Na confirmação, cada foto passa
+   pelo MESMO preparo (`estoque.adicionar_fotos`), entra depois das que o carro já tem (sem foto: a primeira vira a
+   capa); recusada não impede as outras; carro vendido ou de outra loja não recebe. Operador: "Fotos em massa"; painel:
+   botão "Fotos em massa" (manda uma foto por vez pela rota de sempre, com progresso).
+2. **Vendido na loja** (`estoque.vender_no_balcao`): venda de balcão, sem conversa, com motivo obrigatório. O carro fica
+   indisponível NA HORA (o Léo para de oferecer: `consultar_estoque` e `detalhes_veiculo` só mostram disponíveis; as
+   retomadas tratam como vendido). Guarda motivo, quando e quem; vai para o Registro. NÃO entra em `vendas` nem nos
+   resultados: `registrar_venda` continua o único caminho da venda (teste confere que só `app/vendas.py` grava
+   "vendido"). Voltar à venda = mudar a situação para disponível (o motivo some).
+3. **Ficha completa** (`segmentos/veiculos/ficha.py` + `estoque.salvar_ficha/ler_ficha`): versão, motor, combustível,
+   portas, opcionais, final da placa (coluna da migração 30), laudo cautelar sim/não, IPVA pago sim/não, observações;
+   tudo opcional e validado pelo ramo. A ferramenta `detalhes_veiculo` devolve só o que foi preenchido. **O prompt do
+   Léo não mudou.**
+4. **Laudo e IPVA pela ficha não abrem chamado** (`pos_processamento.chamado_pelo_codigo` + gancho do ramo
+   `guardas.assunto_na_ficha`): se a pergunta é de laudo/cautelar/IPVA e uma ferramenta devolveu a linha da ficha com
+   esse dado, a guarda não abre chamado. Leilão, sinistro, multa e o resto continuam abrindo. Sem ficha, como antes.
+5. **Histórico de preço** (`precos_estoque`): cada mudança (cadastro, edição, importação) com antes, depois, quando e
+   quem, na mesma transação; visível na ficha do painel e do operador.
+6. **Contrato 1.5.0**: `GET/PUT /estoque/{id}/ficha`, `POST /estoque/{id}/vendido-na-loja`,
+   `POST /estoque/fotos-em-massa/previa`, `POST /estoque/fotos-em-massa`; campo novo opcional `vendido_na_loja` no
+   `Carro`. Dados falsos `estoque_ficha*`, `estoque_vendido_na_loja__*`, `estoque_fotos_em_massa*`.
+7. **Migração 31** (`migracoes/031_ficha_e_precos.sql`): colunas `ficha` e `vendido_na_loja_*` no estoque e a tabela
+   `precos_estoque` (tranca por loja e chave da loja). **Aplicar no banco de uso só depois do merge e com backup.**
+8. **Bancada**: roteiro novo `89_laudo_ipva_na_ficha` (Civic com laudo e IPVA na ficha: responde sem chamado). O
+   roteiro aceita `ficha:` (gravada pelo mesmo caminho do painel).
+
+### Testes
+- Novos: `tests/test_es2_fotos_vendido_ficha.py` (ligar pelo nome, escolha quando não liga, preparo na ordem e capa,
+  outra loja e vendido, limites; vendido na loja tira da oferta sem virar venda, volta à venda, não mexe em vendido nem
+  em outra loja; só `vendas.py` grava "vendido"; ficha valida, grava e lê, outra loja não; `detalhes_veiculo` só com o
+  preenchido; laudo/IPVA pela ficha sem chamado, sem ficha e leilão com chamado; histórico de preço com quem; migração
+  31 sobe da 30; regra da tranca).
+- Ajustados: `tests/test_c2e_contrato.py` (cenário das rotas novas), `tests/test_pg1_banco.py` e `tests/test_se3_tranca.py`
+  (migração 31), `scripts/rodar_bancada.py` (campo `ficha`).
+- Painel (`leo-painel-web`, branch `painel-estoque`): `src/testes/p10-estoque-importar.test.tsx` (8); `npm test` 103
+  passaram; `npm run build` ok.
+

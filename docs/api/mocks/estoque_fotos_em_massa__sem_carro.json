@@ -1,0 +1,7 @@
+{
+  "codigo": "invalido",
+  "mensagem": "Escolha o carro de cada foto.",
+  "campos": {
+    "carros": "Escolha o carro de cada foto."
+  }
+}

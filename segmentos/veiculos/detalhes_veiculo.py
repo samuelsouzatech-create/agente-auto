@@ -24,10 +24,15 @@ def detalhes_veiculo(id_veiculo: int,
         return "Carro não encontrado ou não está mais disponível."
 
     km_formatado = f"{c['km']:,}".replace(",", ".")
-    return (
+    texto = (
         f"{c['marca']} {c['modelo']} {c['ano']}\n"
         f"Cor: {c['cor']}\n"
         f"Câmbio: {c['cambio']}\n"
         f"Quilometragem: {km_formatado} km\n"
         f"Preço: {formatar_brl(c['preco'])}"
     )
+    # ES2 (Maratona 8): a ficha completa (só o que a loja preencheu). O que não está aqui, o Léo não sabe.
+    from app.estoque import ler_ficha
+    from segmentos.veiculos.ficha import linhas_para_o_assistente
+    linhas = linhas_para_o_assistente(ler_ficha(dict(c), loja_id=loja_id))
+    return texto + ("\n" + "\n".join(linhas) if linhas else "")

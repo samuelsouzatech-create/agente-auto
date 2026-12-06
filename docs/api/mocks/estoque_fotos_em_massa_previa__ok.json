@@ -1,0 +1,32 @@
+{
+  "arquivos": [
+    {
+      "arquivo": "HB20-1.jpg",
+      "carro_id": 12,
+      "carro": "Hyundai HB20 Comfort 2020",
+      "mensagem": null
+    },
+    {
+      "arquivo": "HB20-2.jpg",
+      "carro_id": 12,
+      "carro": "Hyundai HB20 Comfort 2020",
+      "mensagem": null
+    },
+    {
+      "arquivo": "IMG_4410.jpg",
+      "carro_id": null,
+      "carro": null,
+      "mensagem": "Não achamos o carro pelo nome do arquivo. Escolha o carro."
+    }
+  ],
+  "carros": [
+    {
+      "carro_id": 12,
+      "carro": "Hyundai HB20 Comfort 2020"
+    },
+    {
+      "carro_id": 15,
+      "carro": "Chevrolet Onix LT 2021"
+    }
+  ]
+}

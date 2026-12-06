@@ -1,0 +1,29 @@
+{
+  "id": 12,
+  "marca": "Hyundai",
+  "modelo": "HB20 Comfort",
+  "ano": 2020,
+  "km": 48000,
+  "cor": "Prata",
+  "cambio": "Manual",
+  "preco": {
+    "valor": 61900.0,
+    "texto": "R$ 61.900,00"
+  },
+  "status": "indisponivel",
+  "status_rotulo": "Indisponível",
+  "fotos": [
+    "/api/v1/fotos/xmCuzxuIyTRXzONTx_30DEY_xr1J6Ngm.jpg",
+    "/api/v1/fotos/OXJK2EUQ8h7d9FiFulXNJZmrthSmjz8j.jpg"
+  ],
+  "interessados": 0,
+  "pode_editar": true,
+  "vendido_na_loja": {
+    "motivo": "Vendido no balcão para cliente que veio direto à loja",
+    "quem": "Dona Teste",
+    "quando": {
+      "iso": "2026-12-07T10:15:00-03:00",
+      "texto": "hoje 10:15"
+    }
+  }
+}

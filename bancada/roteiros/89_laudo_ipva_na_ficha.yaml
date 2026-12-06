@@ -1,0 +1,16 @@
+nome: laudo_ipva_na_ficha
+# ES2 (Maratona 8): o Civic tem a ficha completa preenchida pela loja (laudo cautelar sim, IPVA pago).
+# O Léo responde laudo e IPVA pela ficha, SEM chamado. Sem ficha (roteiro 87), continua abrindo chamado.
+ficha:
+  Civic:
+    versao: EXL
+    combustivel: Flex
+    laudo_cautelar: sim
+    ipva_pago: sim
+falas:
+  - o Civic 2019 tem laudo cautelar?
+  - e o IPVA desse ano tá pago?
+deve:
+  handoff: não
+  contem: ["laudo", "ipva"]
+nao_pode: [preco_inventado]

@@ -238,3 +238,10 @@ def anotar_foto_do_cliente(loja_id: int, lead_id: str, descricao: str) -> None:
             conexao.commit()
     finally:
         conexao.close()
+
+
+# ES2 (Maratona 8): laudo cautelar e IPVA que a FICHA do carro respondeu (a ferramenta detalhes_veiculo
+# devolveu a linha da ficha) não abrem chamado. O resto (leilão, sinistro, multa...) continua abrindo.
+def assunto_na_ficha(assunto, mensagens) -> bool:
+    from segmentos.veiculos.ficha import assunto_na_ficha as _na_ficha
+    return _na_ficha(assunto, mensagens)

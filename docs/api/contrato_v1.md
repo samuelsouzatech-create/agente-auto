@@ -76,6 +76,7 @@ Operador e suporte **não** usam esta API (o painel do operador chama `app/` dir
 | Acompanhamento | `POST /bloqueios`, `DELETE /bloqueios/{id}` | dono, gestor | `bloqueios.bloquear`, `bloqueios.desfazer` | `bloqueios_criar__*` |
 | Estoque | `GET /estoque`, `POST /estoque`, `PUT /estoque/{id}` | dono, gestor | `estoque.listar_estoque`, `adicionar_carro`, `atualizar_carro` | `estoque__*`, `estoque_criar__*`, `estoque_editar__*` |
 | Importar estoque (v1.4) | `GET /estoque/importacao/modelo`, `POST /estoque/importacao/previa`, `POST /estoque/importacao/previa-texto`, `POST /estoque/importacao/confirmar`, `GET /estoque/importacao/ultima`, `POST /estoque/importacao/desfazer` | dono, gestor | `importar_estoque.ler_arquivo`, `previa`, `ler_texto`, `confirmar`, `ultima`, `desfazer_ultima` | `estoque_importacao_*` |
+| Ficha, balcão e fotos em massa (v1.5) | `GET`/`PUT /estoque/{id}/ficha`, `POST /estoque/{id}/vendido-na-loja`, `POST /estoque/fotos-em-massa/previa`, `POST /estoque/fotos-em-massa` | dono, gestor | `estoque.ler_ficha`, `salvar_ficha`, `historico_de_preco`, `vender_no_balcao`; `fotos_em_massa.previa`, `confirmar` | `estoque_ficha*`, `estoque_vendido_na_loja__*`, `estoque_fotos_em_massa*` |
 | Link | `GET /v/{token}` | quem recebeu o aviso | `links_vendedor` (C3) | — (redireciona) |
 
 Nas rotas de conversa, o vendedor do link só alcança a conversa do próprio link; qualquer outra responde 404.
@@ -317,3 +318,22 @@ Só cresce (rotas novas; nada removido nem renomeado). Só dono e gerente, com o
 - `POST /estoque/importacao/desfazer`: desfaz a última (criados saem, ou ficam indisponíveis se já
   são usados; alterados voltam). Sem importação: 422.
 - Dados falsos novos: `estoque_importacao_*` e os pedidos `pedido_estoque_importacao_*`.
+
+## Contrato 1.5.0 (Maratona 8, ES2: fotos em massa, vendido na loja e ficha)
+
+- `GET /estoque/{id}/ficha`: os campos da ficha do ramo (`campos`: campo, rótulo, tipo, opções), os
+  valores (`ficha`, null = não preenchido), o `historico_preco` (mais novo primeiro: antes, depois,
+  quando, quem) e `vendido_na_loja` (ou null).
+- `PUT /estoque/{id}/ficha` (`{ficha: {...}}`): grava a ficha (tudo opcional; vazio apaga). Erro por
+  campo em `campos.<nome>` (422).
+- `POST /estoque/{id}/vendido-na-loja` (`{motivo}`): venda de balcão, sem conversa. O carro fica
+  indisponível na hora e guarda motivo, quando e quem. NÃO é venda registrada (não entra nos
+  resultados); a venda com cliente continua em `registrar-venda`. Volta à venda editando a situação.
+- `POST /estoque/fotos-em-massa/previa` (`{nomes}`): liga cada arquivo ao carro pelo nome (código da
+  loja ou "marca modelo ano", com o número de ordem no fim); sem par = `carro_id` null e a mensagem;
+  a lista `carros` serve para a pessoa escolher. Não grava.
+- `POST /estoque/fotos-em-massa` (multipart: `arquivos` e `carros`, um número por arquivo, 0 = não
+  enviar): cada foto passa pelo mesmo preparo e entra depois das que o carro já tem.
+- Campo novo, opcional, no `Carro`: `vendido_na_loja` (null ou motivo, quem, quando).
+- Dados falsos novos: `estoque_ficha*`, `estoque_vendido_na_loja__*`, `estoque_fotos_em_massa*` e os
+  pedidos `pedido_estoque_ficha`, `pedido_estoque_vendido_na_loja`, `pedido_estoque_fotos_em_massa_previa`.

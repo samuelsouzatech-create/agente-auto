@@ -338,3 +338,99 @@ def desfazer_importacao(sessao: dict = Depends(escrita(ESTOQUE))):
         except _imp.ImportacaoInvalida as erro:
             raise ErroApi("invalido", mensagem=str(erro)) from None
     return totais
+
+
+# ------------------------------------------------------------ ES2 (Maratona 8): ficha, balcão e fotos em massa
+
+from fastapi import Form   # noqa: E402
+
+from app import fotos_em_massa as _massa   # noqa: E402
+from app.api_painel.carros import dinheiro   # noqa: E402
+
+
+class FichaEntrada(BaseModel):
+    ficha: dict = {}
+
+
+class VendidoNaLojaEntrada(BaseModel):
+    motivo: str = ""
+
+
+class FotosEmMassaPreviaEntrada(BaseModel):
+    nomes: List[str] = []
+
+
+def _ficha_para_api(loja_id: int, carro_id: int) -> dict:
+    from app.lojas import carregar_loja
+    carro = _carro_da_loja(loja_id, carro_id)
+    loja = carregar_loja(loja_id)
+    balcao = estoque.vendido_na_loja(carro)
+    return {
+        "campos": estoque.campos_da_ficha(loja_id=loja_id),
+        "ficha": estoque.ler_ficha(carro, loja_id=loja_id),
+        "historico_preco": [
+            {"antes": None if h["antes"] is None else {"valor": h["antes"], "texto": dinheiro(h["antes"])},
+             "depois": {"valor": h["depois"], "texto": dinheiro(h["depois"])},
+             "quando": horario(loja, h["quando"]), "quem": h["quem"]}
+            for h in estoque.historico_de_preco(carro_id, loja_id=loja_id)],
+        "vendido_na_loja": None if balcao is None else
+        {"motivo": balcao["motivo"], "quem": balcao["quem"], "quando": horario(loja, balcao["quando"])},
+    }
+
+
+@router.get("/estoque/{id}/ficha")
+def ver_ficha(id: int, sessao: dict = Depends(leitura(ESTOQUE))):
+    return _ficha_para_api(sessao["loja_id"], id)
+
+
+@router.put("/estoque/{id}/ficha")
+def salvar_ficha(id: int, entrada: FichaEntrada, sessao: dict = Depends(escrita(ESTOQUE))):
+    loja_id = sessao["loja_id"]
+    _carro_da_loja(loja_id, id)
+    with _como(sessao):
+        try:
+            estoque.salvar_ficha(id, entrada.ficha, loja_id=loja_id)
+        except estoque.FichaInvalida as erro:
+            raise ErroApi("invalido", erro.campos, str(erro)) from None
+        except estoque.CarroNaoEncontrado:
+            raise ErroApi("nao_encontrado", mensagem=CARRO_NAO_ENCONTRADO) from None
+    return _ficha_para_api(loja_id, id)
+
+
+@router.post("/estoque/{id}/vendido-na-loja")
+def marcar_vendido_na_loja(id: int, entrada: VendidoNaLojaEntrada, sessao: dict = Depends(escrita(ESTOQUE))):
+    loja_id = sessao["loja_id"]
+    _carro_da_loja(loja_id, id)
+    with _como(sessao):
+        try:
+            estoque.vender_no_balcao(id, entrada.motivo, loja_id=loja_id)
+        except estoque.StatusInvalido as erro:
+            raise ErroApi("invalido", {"motivo": str(erro)}, str(erro)) from None
+    return _resposta(loja_id, id)
+
+
+@router.post("/estoque/fotos-em-massa/previa")
+def previa_fotos_em_massa(entrada: FotosEmMassaPreviaEntrada, sessao: dict = Depends(escrita(ESTOQUE))):
+    try:
+        feita = _massa.previa(sessao["loja_id"], entrada.nomes)
+    except ValueError as erro:
+        raise ErroApi("invalido", {"nomes": str(erro)}, str(erro)) from None
+    return {"arquivos": [{"arquivo": a["arquivo"], "carro_id": a["item_id"], "carro": a["item"],
+                          "mensagem": a["mensagem"]} for a in feita["arquivos"]],
+            "carros": [{"carro_id": i["item_id"], "carro": i["item"]} for i in feita["itens"]]}
+
+
+@router.post("/estoque/fotos-em-massa", status_code=201)
+def enviar_fotos_em_massa(arquivos: List[UploadFile] = File(...), carros: List[int] = Form(...),
+                          sessao: dict = Depends(escrita(ESTOQUE))):
+    loja_id = sessao["loja_id"]
+    if len(arquivos) > _massa.MAX_ARQUIVOS:
+        raise ErroApi("invalido", {"arquivos": _massa.MSG_DEMAIS}, _massa.MSG_DEMAIS)
+    lidos = [(a.filename or "foto", _ler_arquivo(a)) for a in arquivos]
+    with _como(sessao):
+        try:
+            feito = _massa.confirmar(loja_id, lidos, carros)
+        except ValueError as erro:
+            raise ErroApi("invalido", {"carros": str(erro)}, str(erro)) from None
+    return {"enviadas": feito["enviadas"], "carros": feito["itens"],
+            "recusadas": [{"arquivo": n, "mensagem": m} for n, m in feito["recusadas"]]}

@@ -349,7 +349,7 @@ def _usado(conexao, loja_id: int, item_id: int) -> bool:
     """Algum registro da loja aponta para este item (interesse, venda, troca...)?"""
     tabelas = [l["table_name"] for l in conexao.execute(
         "SELECT table_name FROM information_schema.columns WHERE table_schema = current_schema() "
-        "AND column_name = 'veiculo_id'").fetchall()]
+        "AND column_name = 'veiculo_id' AND table_name <> 'precos_estoque'").fetchall()]   # o histórico não conta
     return any(conexao.execute(f"SELECT 1 FROM {t} WHERE loja_id = ? AND veiculo_id = ? LIMIT 1",
                                (loja_id, item_id)).fetchone() for t in tabelas)
 

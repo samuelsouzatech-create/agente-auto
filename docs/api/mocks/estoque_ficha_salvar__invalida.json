@@ -1,0 +1,7 @@
+{
+  "codigo": "invalido",
+  "mensagem": "Confira os campos da ficha.",
+  "campos": {
+    "portas": "Use um número."
+  }
+}

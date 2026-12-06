@@ -246,6 +246,26 @@ def test_cada_rota_real_responde_no_formato_do_contrato(envios, monkeypatch):
         chamar("GET", "/estoque/importacao/ultima", (200,))
         chamar("POST", "/estoque/importacao/desfazer", (200,), headers=h)
 
+        # ES2 (Maratona 8): ficha, histórico de preço, vendido na loja e fotos em massa
+        chamar("GET", "/estoque/{id}/ficha", (200,), url=f"/estoque/{cid}/ficha")
+        chamar("PUT", "/estoque/{id}/ficha", (422,), url=f"/estoque/{cid}/ficha", headers=h,
+               json={"ficha": {"portas": "muitas"}})
+        chamar("PUT", "/estoque/{id}/ficha", (200,), url=f"/estoque/{cid}/ficha", headers=h,
+               json={"ficha": {"versao": "LTZ", "laudo_cautelar": True, "ipva_pago": False, "portas": 4}})
+        previa_fotos = chamar("POST", "/estoque/fotos-em-massa/previa", (200,), headers=h,
+                              json={"nomes": ["sem-par-1.jpg"]})
+        assert previa_fotos.json()["arquivos"][0]["carro_id"] is None
+        chamar("POST", "/estoque/fotos-em-massa/previa", (422,), headers=h, json={"nomes": ["a.jpg"] * 201})
+        chamar("POST", "/estoque/fotos-em-massa", (201,), headers=h,
+               files=[("arquivos", ("sem-par-1.png", _png(), "image/png"))], data={"carros": [str(cid)]})
+        chamar("POST", "/estoque/fotos-em-massa", (422,), headers=h,
+               files=[("arquivos", ("x.png", _png(), "image/png"))], data={"carros": ["1", "2"]})
+        chamar("POST", "/estoque/{id}/vendido-na-loja", (422,), url=f"/estoque/{cid}/vendido-na-loja", headers=h,
+               json={"motivo": " "})
+        chamar("POST", "/estoque/{id}/vendido-na-loja", (200,), url=f"/estoque/{cid}/vendido-na-loja", headers=h,
+               json={"motivo": "Vendido no balcão"})
+        chamar("POST", "/estoque/{id}/vendido-na-loja", (404,), url="/estoque/999999/vendido-na-loja", headers=h,
+               json={"motivo": "x"})
 
         chamar("POST", "/auth/trocar-senha", (200, 204), headers=h,
                json={"senha_atual": SENHA, "senha_nova": NOVA})

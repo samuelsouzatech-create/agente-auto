@@ -229,6 +229,11 @@ def chamado_pelo_codigo(c: Contexto) -> None:
     if not (motivo_guarda and not c.handoff and t.estado_do_handoff(c.lead_id, c.loja_id) == "ativo"):
         return
     motivo, nome_guarda = motivo_guarda
+    if nome_guarda == "guarda_assunto":         # ES2: laudo/IPVA que a FICHA do item respondeu: sem chamado
+        na_ficha = c.gancho("assunto_na_ficha")
+        if na_ficha is not None and na_ficha(t.assunto_da_equipe(c.texto), c.mensagens):
+            c.avisar("GUARDA: o assunto foi respondido pela ficha do item. Sem chamado.")
+            return
     c.avisar(f"GUARDA: {motivo} Abrindo chamado.")
     if c.sombra:                                # N5: na sombra o texto fica igual ao real, sem abrir chamado
         c.handoff = c.abriu_pelo_codigo = True

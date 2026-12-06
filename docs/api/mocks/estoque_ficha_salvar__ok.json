@@ -1,0 +1,106 @@
+{
+  "campos": [
+    {
+      "campo": "versao",
+      "rotulo": "Versão",
+      "tipo": "texto",
+      "opcoes": null
+    },
+    {
+      "campo": "motor",
+      "rotulo": "Motor",
+      "tipo": "texto",
+      "opcoes": null
+    },
+    {
+      "campo": "combustivel",
+      "rotulo": "Combustível",
+      "tipo": "opcao",
+      "opcoes": [
+        "Flex",
+        "Gasolina",
+        "Etanol",
+        "Diesel",
+        "Híbrido",
+        "Elétrico"
+      ]
+    },
+    {
+      "campo": "portas",
+      "rotulo": "Portas",
+      "tipo": "inteiro",
+      "opcoes": null
+    },
+    {
+      "campo": "opcionais",
+      "rotulo": "Opcionais",
+      "tipo": "texto_longo",
+      "opcoes": null
+    },
+    {
+      "campo": "final_placa",
+      "rotulo": "Final da placa",
+      "tipo": "texto",
+      "opcoes": null
+    },
+    {
+      "campo": "laudo_cautelar",
+      "rotulo": "Laudo cautelar",
+      "tipo": "sim_nao",
+      "opcoes": null
+    },
+    {
+      "campo": "ipva_pago",
+      "rotulo": "IPVA pago",
+      "tipo": "sim_nao",
+      "opcoes": null
+    },
+    {
+      "campo": "observacoes",
+      "rotulo": "Observações",
+      "tipo": "texto_longo",
+      "opcoes": null
+    }
+  ],
+  "ficha": {
+    "versao": "Comfort Plus",
+    "motor": "1.0",
+    "combustivel": "Flex",
+    "portas": 4,
+    "opcionais": "Ar-condicionado, direção elétrica, central multimídia",
+    "final_placa": "7",
+    "laudo_cautelar": true,
+    "ipva_pago": true,
+    "observacoes": "Único dono, revisões na concessionária."
+  },
+  "historico_preco": [
+    {
+      "antes": {
+        "valor": 63900.0,
+        "texto": "R$ 63.900,00"
+      },
+      "depois": {
+        "valor": 61900.0,
+        "texto": "R$ 61.900,00"
+      },
+      "quando": {
+        "iso": "2026-12-07T10:15:00-03:00",
+        "texto": "hoje 10:15"
+      },
+      "quem": "Dona Teste"
+    },
+    {
+      "antes": null,
+      "depois": {
+        "valor": 63900.0,
+        "texto": "R$ 63.900,00"
+      },
+      "quando": {
+        "iso": "2026-12-06T16:40:00-03:00",
+        "texto": "ontem 16:40"
+      },
+      "quem": "Dona Teste"
+    }
+  ],
+  "vendido_na_loja": null
+}

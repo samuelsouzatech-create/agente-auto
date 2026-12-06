@@ -341,10 +341,16 @@ planilha modelo CSV/XLSX ou texto colado (a IA monta a MESMA prévia e nunca gra
 marcado; número que não está no texto sai); prévia com novo/alterado/igual/incompleto/erro, linha e motivo; grava
 só ao confirmar (a prévia é refeita); desfazer a última; quem importou fica registrado. Regras de carro (colunas,
 obrigatórios, como achar o mesmo carro) em `segmentos/veiculos/importacao.py`. O Léo só lê a tabela `estoque`.
+**ES2:** fotos em massa (`app/fotos_em_massa.py`: o nome do arquivo liga ao carro pelo código ou "marca modelo ano",
+com prévia; sem par = a pessoa escolhe; mesmo preparo das fotos); "vendido na loja" (`estoque.vender_no_balcao`:
+venda de balcão com motivo, o carro fica indisponível na hora, NÃO é venda registrada; `registrar_venda` continua
+o caminho da venda com cliente); ficha completa (`estoque.salvar_ficha`, campos do ramo em `segmentos/veiculos/ficha.py`;
+o Léo lê pela ferramenta `detalhes_veiculo`; laudo e IPVA respondidos pela ficha não abrem chamado); histórico de preço
+(`estoque.historico_de_preco`), visível na ficha do painel e do operador.
 
 ---
 
-## 6. O banco (PostgreSQL 17, versão 30)
+## 6. O banco (PostgreSQL 17, versão 31)
 
 ### 6.1 As tabelas por assunto
 
@@ -389,6 +395,8 @@ obrigatórios, como achar o mesmo carro) em `segmentos/veiculos/importacao.py`. 
   da planilha da loja) e `final_placa`.
 - `importacoes_estoque` (ES1) — cada importação confirmada: quem, origem (planilha ou texto), resumo e o que
   desfazer (criados e o "antes" dos alterados).
+- ES2: `estoque.ficha` (JSON com os campos opcionais do ramo), `estoque.vendido_na_loja_em/_motivo/_por` (venda de
+  balcão) e `precos_estoque` (cada mudança de preço: antes, depois, quando, quem; gravada na mesma transação).
 
 **Régua e envios**
 - `remarketing_envios` — cada toque (ciclo, toque, estado, texto, modelo).
@@ -437,7 +445,7 @@ Controle: `migracoes_aplicadas` (versão e nome de cada migração).
 - **Fora do banco:** o Chroma (conhecimento) e o depósito de fotos separam por loja no código (metadado `loja_id`;
   pasta/chave por loja), sem tranca própria.
 
-### 6.3 As migrações (1 a 30)
+### 6.3 As migrações (1 a 31)
 
 1 a 19 foram escritas no SQLite (lista recuperada do `banco.py` anterior ao PostgreSQL, commit `994c680^`); no
 PostgreSQL elas viraram **uma só**, a 20 (`migracoes/020_base_postgres.sql`).
@@ -475,7 +483,9 @@ PostgreSQL elas viraram **uma só**, a 20 (`migracoes/020_base_postgres.sql`).
 | 29 | `codigos_telegram` e `bots_ouvindo` |
 | 30 | Importar estoque (M8 ES1): `estoque.codigo_loja`, `estoque.final_placa`, tabela `importacoes_estoque` (desfazer) |
 
-Próxima livre: **31**.
+| 31 | Ficha, balcão e preço (M8 ES2): `estoque.ficha`, `estoque.vendido_na_loja_em/_motivo/_por`, tabela `precos_estoque` |
+
+Próxima livre: **32**.
 
 ---
 
