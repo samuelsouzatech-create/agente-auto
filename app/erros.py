@@ -7,7 +7,7 @@ O que vai no evento (e SÓ isso):
 - o rastro: arquivo (caminho dentro do projeto), função e linha de cada passo.
 O que NUNCA vai: a mensagem do erro (pode ter texto de cliente, telefone, token ou senha), as variáveis,
 a linha de código, cabeçalhos, corpo de pedido, nome da máquina. Assim, nada de cliente sai do servidor.
-Teste: tests/test_oc2_erros.py confere o evento serializado.
+Teste: tests/test_oc2_backup_erros_monitor.py confere o evento serializado.
 
 Agrupamento: a "impressão digital" do evento é o tipo do erro + o passo mais fundo do NOSSO código
 (arquivo e função); o mesmo erro repetido cai no mesmo grupo do serviço. Além disso, o mesmo erro só é

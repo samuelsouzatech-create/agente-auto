@@ -31,6 +31,7 @@ Python (`env_file`).
 | `api-painel` | API do painel do cliente (`/api/v1`) | `uvicorn app.api_painel.main:app` | postgres, redis, migrar | 8001 | **interno**; pelo porteiro em `/api/*` |
 | `relogio` | Trabalhos de tempo: avisos, cutucada, retomadas, pós-venda, reativação, chamados parados, vendedor sumido | `python -m app.jobs.runner` | postgres, redis, migrar | — | não |
 | `vigia` | Confere a saúde de tudo a cada minuto e avisa o operador no Telegram | `python -m app.vigia` | **nada** (de propósito) | — | não |
+| `backup` (OC2) | Backup diário às 03:00 (fuso do sistema): banco + fotos do depósito local, cifrados; 14 cópias; conferência de restauração 1 vez por semana | `python -m app.backup_diario` | postgres | — | não |
 | `operador` | Painel do operador (Streamlit, sem login) | `streamlit run operador.py` | postgres, redis, migrar | 8502 | **só 127.0.0.1:8502** pelo porteiro; no servidor, túnel SSH |
 | `simulador` | Simulador da loja demo (perfil `demo`) | `streamlit run app.py` | postgres, redis, migrar | 8501 | **só 127.0.0.1:8501**; só sobe com o perfil `demo` |
 | `telegram` | Serviço único de bots do Telegram (perfil `telegram`): liga o bot de cada canal Telegram ativo e o bot de avisos | `python -m app.servico_bots` | postgres, redis, migrar | — | não (o Telegram é consultado "de dentro para fora", polling) |
@@ -508,7 +509,8 @@ o índice velho sai (com duas brechas), uma loja não vê a outra pelo filtro (t
 | Instagram | `INSTAGRAM_VERIFY_TOKEN`, `INSTAGRAM_APP_SECRET`, `INSTAGRAM_API_URL`, `INSTAGRAM_API_VERSAO`, `INSTAGRAM_TOKEN_LOJAx` |
 | Telegram | `TELEGRAM_TOKEN` (e `TELEGRAM_TOKEN_LOJAx`), `TELEGRAM_AVISOS_TOKEN`, `TELEGRAM_AVISOS_BOT_NOME`, `TELEGRAM_AVISOS_OPERADOR_CHAT_ID` |
 | Envio real (chave geral) | `REMARKETING_ENVIO_REAL`, `POS_VENDA_ENVIO_REAL`, `REATIVACAO_ENVIO_REAL` |
-| Cofre e backup | `LEO_CHAVE_MESTRA`, `LEO_CHAVE_MESTRA_NOVA` (troca de chave), `LEO_CHAVE_BACKUP`, `LEO_BACKUP_DESTINO`, `LEO_BACKUP_PASTA`, `LEO_PG_FERRAMENTAS`, `LEO_PG_CONTEINER` |
+| Cofre e backup | `LEO_CHAVE_MESTRA`, `LEO_CHAVE_MESTRA_NOVA` (troca de chave), `LEO_CHAVE_BACKUP`, `LEO_BACKUP_DESTINO`, `LEO_BACKUP_PASTA`, `LEO_PG_FERRAMENTAS`, `LEO_PG_CONTEINER`; OC2: `LEO_BACKUP_HORA`, `LEO_BACKUP_COPIAS`, `LEO_BACKUP_CONFERIR_DIA`, `LEO_BACKUP_NUVEM_ENDPOINT`, `LEO_BACKUP_NUVEM_BALDE`, `LEO_BACKUP_NUVEM_CHAVE_ID`, `LEO_BACKUP_NUVEM_SEGREDO`, `LEO_BACKUP_NUVEM_REGIAO`, `LEO_BACKUP_NUVEM_PREFIXO` |
+| Erros (OC2) | `LEO_ERROS_DSN` (vazio = desligado), `LEO_ERROS_AMBIENTE` |
 | Fotos | `FOTOS_DEPOSITO`, `FOTOS_PASTA`, `FOTOS_NUVEM_ENDPOINT`, `FOTOS_NUVEM_BALDE`, `FOTOS_NUVEM_CHAVE_ID`, `FOTOS_NUVEM_SEGREDO`, `FOTOS_NUVEM_REGIAO`, `FOTOS_NUVEM_URL_PUBLICA` |
 | E-mail | `LEO_EMAIL_PROVEDOR`, `LEO_EMAIL_PASTA`, `LEO_EMAIL_REMETENTE` |
 | Endereços e porteiro | `LEO_DOMINIO`, `PORTEIRO_IP`, `PORTEIRO_PORTA`, `PORTEIRO_PORTA_HTTP`, `PAINEL_ORIGEM`, `PAINEL_URL`, `API_PUBLICA_URL`, `LEO_ENDERECO_PUBLICO`, `TELA_PASTA` |
@@ -522,11 +524,19 @@ Regra: chaves só no `.env` do projeto (nunca variável do sistema); `.env`, `*.
   mestra fica só no `.env`. A tela Canais só grava ("Colar o token"), nunca mostra. Reserva antiga: o nome de uma
   variável do `.env` em `canais.token_ref`.
 - **Backup cifrado** (`app/backup.py`, `scripts/backup.py`): `pg_dump` → cifrado (Fernet) com uma chave separada →
-  pasta. Restauração num banco separado, com contagem conferida. **À mão** (sem agenda), só o PostgreSQL, destino
-  R2 ainda não existe.
+  pasta. Restauração num banco separado, com contagem conferida. **OC2:** automático todo dia (`app/backup_diario.py`,
+  serviço `backup`), com as fotos do depósito local; destino pasta ou nuvem S3/R2 (desligada sem as variáveis);
+  14 cópias; conferência de restauração semanal; o Chroma não entra (refaz-se pelo banco). O vigia avisa backup que
+  falhou ou não rodou (26 h sem backup certo).
+- **Captura de erros (OC2)** (`app/erros.py`): compatível com o Sentry, desligada sem `LEO_ERROS_DSN`. O evento leva
+  só o tipo do erro, a peça e o rastro (arquivo, função, linha); nunca a mensagem, variáveis, texto de cliente,
+  telefone ou token. Mesmo erro = mesmo grupo, e no máximo 1 envio a cada intervalo.
+- **Saúde pública (OC2)** (`app/saude_publica.py`, `GET /saude` pelo porteiro): responde só "ok" (200) ou "falha"
+  (503), para um monitor de fora ver o servidor inteiro cair. Cadastro: `docs/hospedagem_pendencias.md`.
 - **Vigia** (`app/vigia.py`): a cada minuto confere banco, Redis, sinal do relógio, canal parado, erros de IA e a
   saúde das peças; avisa o operador no Telegram (1 por problema a cada 30 min e "voltou ao normal"). Não vê o
-  servidor inteiro cair (precisa de monitor de fora).
+  servidor inteiro cair: para isso, o monitor de fora consulta `/saude` (OC2). Também avisa backup com problema
+  (OC2) e cada parada/retomada do relógio (OC1).
 - **Porteiro** (`docker/Caddyfile`): HTTPS (certificado local no PC; Let's Encrypt com domínio de verdade);
   cabeçalhos HSTS, `nosniff`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`, sem `Server`; limite de
   corpo 20 MB na API e 1 MB no webhook; o IP real vem só do porteiro (a API confia só em 172.28.0.10).

@@ -66,3 +66,32 @@ Restaurar no fim.
 - Ajustados (a regra mudou de propósito): `tests/test_rg3b_cutucada.py` (a volta virou `_rodar_trabalhos`) e
   `tests/test_s9_visao_geral.py` (o giro agora é marcado mais de uma vez por volta).
 - Suíte completa no ramo `operacao-1`: **3.605 passaram, 0 falhas** (20 min).
+
+---
+
+## OC2 — Backup, erros e monitor (branch `operacao-2`, tag `oc2`)
+
+### O que mudou
+1. **Backup automático diário** (`app/backup_diario.py`, serviço `backup` no `docker-compose.yml`): às 03:00 no fuso do
+   sistema (`LEO_BACKUP_HORA`; `relogio.fuso_do_sistema`), o backup cifrado do banco que já existia + as fotos do
+   depósito local num pacote cifrado com a mesma chave. Destino `pasta` ou `nuvem` (S3/R2 com `LEO_BACKUP_NUVEM_*`;
+   sem as variáveis: desligado e o backup diz que falhou). Mantém 14 cópias de cada tipo (`LEO_BACKUP_COPIAS`).
+   Falhou: tenta de novo a cada hora, até 3 vezes no dia. O Chroma não entra (`docs/seguranca.md` explica como
+   refazer pelo banco).
+2. **Conferência de restauração semanal** (`LEO_BACKUP_CONFERIR_DIA`, padrão domingo): restaura o backup do dia num
+   banco temporário, compara as contagens de cada tabela e apaga o temporário.
+3. **Vigia avisa** backup que falhou ou que não rodou (mais de 26 h sem um backup certo).
+4. **Captura de erros** (`app/erros.py`), compatível com o Sentry, ligada só com `LEO_ERROS_DSN`, instalada no webhook,
+   na API do painel, no relógio, no vigia, no serviço de bots e no operador. O evento leva só tipo, peça e rastro
+   (nada de mensagem, texto de cliente, telefone ou token); mesmo erro = mesmo grupo e no máximo 1 envio por intervalo.
+5. **`/saude` pública** (`app/saude_publica.py`, rota no webhook, publicada pelo porteiro): só "ok" ou "falha".
+6. **`docs/hospedagem_pendencias.md`**: o que o Samuel cria quando for hospedar (balde R2, projeto no Sentry, monitor
+   de fora) e quais variáveis preencher.
+7. Imagem do Docker com `postgresql-client-17` (o `pg_dump` dentro do serviço de backup) e pasta `/app/backups`.
+
+### Testes
+- Novos: `tests/test_oc2_backup_erros_monitor.py` (horário de dia e de noite com relógio fixo, 14 cópias, fotos no
+  pacote, nuvem com servidor S3 falso, sem variáveis = desligado, conferência semanal, vigia, evento de erro sem dado
+  de cliente e agrupado, `/saude` ok e falha). Sem conta externa: tudo com servidor falso.
+- Ajustado: `tests/test_se2_backup.py` (o destino r2 agora existe: sem as variáveis, fica desligado com a mensagem).
+
