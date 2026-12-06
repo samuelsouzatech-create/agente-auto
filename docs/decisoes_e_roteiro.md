@@ -398,3 +398,14 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
   IG3/SE0), nunca entre lojas. Prompt não mudou. Sem migração (próxima livre: 30).
 - 02/12/2026, **M7b aprovado pelo analista**; merge na `main` (`dff7254`, tag `agente-m7b`), Docker religado com o código
   final (banco segue na v29). Nada mudou nas decisões.
+- 02/12/2026, Raio-x de excelência (só documentos, branch `raio-x-excelencia`): **DECISÕES do Samuel e do analista.**
+  (1) **Antes da hospedagem** (a etapa "Servidor" da seção 6 passa a vir DEPOIS destes) entram: **importação de
+  estoque** (planilha padrão, texto colado conferido por um humano antes de gravar, fotos em massa, feed/CRM da loja);
+  **Instagram com seção própria** no painel (sai de "Outros ajustes"); **painel do operador em React substituindo o
+  Streamlit** (substitui o "o painel do operador continua em Streamlit" da seção 7, item 3); **e-mail de verdade**
+  (provedor real no lugar do provedor falso de arquivo). O "Estoque refeito, com a integração de CRM" deixa de ser
+  "depois da primeira loja" (seção 7, item 5) e vem antes da hospedagem. (2) **Painel do operador = a central das
+  lojas clientes** (implantar, configurar, acompanhar e dar suporte a todas as lojas). **CRM de prospecção** (vender o
+  Léo para novas lojas) = **ferramenta pronta de fora; não construir.** (3) **Padrão do projeto: nada fica abaixo do
+  padrão de mercado de um SaaS profissional sem estar listado e decidido** (a lista e as gravidades estão em
+  `docs/raio_x_excelencia.md`; o mapa do sistema para o analista, em `docs/mapa_do_sistema.md`). Sem migração.
