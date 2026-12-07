@@ -242,7 +242,8 @@ def test_token_e_senha_nunca_vao_para_o_log(caplog):
 # ------------------------------------------------------------ rotas
 
 def test_as_rotas_da_api_sao_as_do_contrato():
-    contrato = {(m.upper(), "/api/operador/v1" + p) for p, ops in DOC["paths"].items() for m in ops}
+    contrato = {(m.upper(), "/api/operador/v1" + p) for p, ops in DOC["paths"].items() for m in ops
+                if m in ("get", "post", "put", "patch", "delete")}
     assert _rotas_da_app() == contrato
     assert all(p.startswith(PREFIXO + "/") for _, p in _rotas_da_app())
 

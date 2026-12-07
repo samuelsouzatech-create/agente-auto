@@ -94,6 +94,8 @@ def conferir() -> list[str]:
             com_sucesso.add((info["rota"], info["metodo"]))
     for rota, metodos in doc["paths"].items():
         for metodo, op in metodos.items():
+            if metodo not in ("get", "post", "put", "patch", "delete"):
+                continue
             sucesso_sem_corpo = all(s.startswith("2") is False or s == "204" for s in op["responses"])
             if (rota, metodo) not in com_sucesso and not sucesso_sem_corpo:
                 erros.append(f"{metodo.upper()} {rota}: sem dado falso de sucesso")

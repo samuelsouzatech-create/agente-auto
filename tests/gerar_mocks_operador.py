@@ -1,0 +1,161 @@
+"""
+Gera os dados falsos da API do operador (docs/api/mocks_operador/) a partir das respostas REAIS da API, com uma
+loja fictícia no banco de TESTE. Não é teste da suíte (o nome não começa com test_); roda só quando alguém pede:
+
+    python -m pytest -q tests/gerar_mocks_operador.py          (MOCKS_DESTINO=<pasta> para gravar em outro lugar)
+
+Depois: python docs/api/conferir_mocks_operador.py, e no leo-painel-web: npm run mocks:operador.
+Só dados fictícios (Loja Exemplo, pessoas de exemplo). Links e códigos trocados por textos de exemplo.
+"""
+import json
+import os
+import re
+from pathlib import Path
+
+import fakeredis
+import pytest
+from fastapi.testclient import TestClient
+
+from app import autenticacao
+from app import visao_geral as vg
+from app.api_operador.dependencias import CABECALHO_CSRF
+from app.api_operador.main import PREFIXO, criar_app
+from app.lojas import criar_loja
+
+RAIZ = Path(__file__).resolve().parent.parent
+SENHA = "Senha-De-Exemplo-2026"
+
+
+def _limpar(dados):
+    texto = json.dumps(dados, ensure_ascii=False)
+    texto = re.sub(r"https://painel\.exemplo/[^\"]+", "https://painel.exemplo/criar-senha/exemplo", texto)
+    texto = re.sub(r"https://t\.me/[^\"]+", "https://t.me/LeoAvisosExemploBot?start=exemplo", texto)
+    return json.loads(texto)
+
+
+def test_gerar(monkeypatch):
+    destino = Path(os.environ.get("MOCKS_DESTINO") or RAIZ / "docs" / "api" / "mocks_operador")
+    indice_arquivo = destino / "_indice.json"
+    indice = json.loads(indice_arquivo.read_text(encoding="utf-8"))
+    monkeypatch.setenv("TELEGRAM_AVISOS_BOT_NOME", "LeoAvisosExemploBot")
+    monkeypatch.setenv("PAINEL_URL", "https://painel.exemplo")
+    cliente_redis = fakeredis.FakeRedis(decode_responses=True)
+    monkeypatch.setattr(vg, "cliente_redis", lambda: cliente_redis)
+
+    autenticacao.criar_usuario_com_login(None, "Operador Exemplo", "operador", "operador@exemplo.com", SENHA)
+    loja = criar_loja("Loja Exemplo Boa Vista", "veiculos")
+    c = TestClient(criar_app(), base_url="https://testserver")
+    eu = c.post(PREFIXO + "/auth/entrar", json={"email": "operador@exemplo.com", "senha": SENHA}).json()
+    h = {CABECALHO_CSRF: eu["csrf"]}
+    L = f"{PREFIXO}/lojas/{loja}"
+
+    def guardar(nome, rota, metodo, resposta, tipo="resposta"):
+        assert resposta.status_code < 500, (nome, resposta.text)
+        (destino / f"{nome}.json").write_text(
+            json.dumps(_limpar(resposta.json()), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        indice[f"{nome}.json"] = {"rota": rota, "metodo": metodo, "status": str(resposta.status_code), "tipo": tipo}
+
+    def pedido(nome, rota, metodo, corpo):
+        (destino / f"{nome}.json").write_text(json.dumps(corpo, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        indice[f"{nome}.json"] = {"rota": rota, "metodo": metodo, "status": "", "tipo": "pedido"}
+
+    nova = {"nome": "Loja Exemplo Centro", "cidade": "Recife", "fuso": "America/Recife", "segmento": "veiculos"}
+    pedido("lojas__pedido_nova", "/lojas", "post", nova)
+    guardar("lojas__criada", "/lojas", "post", c.post(PREFIXO + "/lojas", json=nova, headers=h))
+    guardar("lojas__nova_invalida", "/lojas", "post",
+            c.post(PREFIXO + "/lojas", json={"nome": "", "cidade": "", "fuso": "x", "segmento": "veiculos"}, headers=h))
+    guardar("opcoes_nova_loja__ok", "/opcoes/nova-loja", "get", c.get(PREFIXO + "/opcoes/nova-loja"))
+
+    # equipe (antes da ficha, para a ficha ter gente)
+    pessoa = {"nome": "Ana Exemplo", "papel": "vendedor", "telegram": "", "whatsapp": "81999990000"}
+    pedido("equipe__pedido_nova", "/lojas/{loja_id}/equipe", "post", pessoa)
+    guardar("equipe__cadastrada", "/lojas/{loja_id}/equipe", "post", c.post(L + "/equipe", json=pessoa, headers=h))
+    eq = c.get(L + "/equipe").json()
+    ana = eq["pessoas"][0]
+    editada = {**pessoa, "nome": "Ana Exemplo Lima", "versao": ana["versao"]}
+    guardar("equipe_pessoa__salva", "/lojas/{loja_id}/equipe/{pessoa_id}", "put",
+            c.put(f"{L}/equipe/{ana['id']}", json=editada, headers=h))
+    guardar("equipe_pessoa__conflito", "/lojas/{loja_id}/equipe/{pessoa_id}", "put",
+            c.put(f"{L}/equipe/{ana['id']}", json=editada, headers=h))
+    guardar("equipe_ativo__desativada", "/lojas/{loja_id}/equipe/{pessoa_id}/ativo", "put",
+            c.put(f"{L}/equipe/{ana['id']}/ativo", json={"ativo": False}, headers=h))
+    c.put(f"{L}/equipe/{ana['id']}/ativo", json={"ativo": True}, headers=h)
+    guardar("equipe_telegram__ok", "/lojas/{loja_id}/equipe/{pessoa_id}/telegram", "post",
+            c.post(f"{L}/equipe/{ana['id']}/telegram", headers=h))
+    guardar("equipe_link_senha__sem_email", "/lojas/{loja_id}/equipe/{pessoa_id}/link-senha", "post",
+            c.post(f"{L}/equipe/{ana['id']}/link-senha", headers=h))
+    gestor = autenticacao.criar_usuario_com_login(loja, "Bruno Exemplo", "gestor", "bruno@exemplo.com", SENHA)
+    guardar("equipe_link_senha__ok", "/lojas/{loja_id}/equipe/{pessoa_id}/link-senha", "post",
+            c.post(f"{L}/equipe/{gestor}/link-senha", headers=h))
+    guardar("equipe__ok", "/lojas/{loja_id}/equipe", "get", c.get(L + "/equipe"))
+
+    # canais e números de teste
+    canal = {"tipo": "telegram", "identificador": "7000000001", "nome_chave": ""}
+    pedido("canais__pedido_novo", "/lojas/{loja_id}/canais", "post", canal)
+    guardar("canais__ligado", "/lojas/{loja_id}/canais", "post", c.post(L + "/canais", json=canal, headers=h))
+    canal_id = c.get(L + "/canais").json()["canais"][0]["id"]
+    guardar("canais_token__recusado", "/lojas/{loja_id}/canais/{canal_id}/token", "put",
+            c.put(f"{L}/canais/{canal_id}/token", json={"token": "9999:outro"}, headers=h))
+    guardar("canais_testar__ok", "/lojas/{loja_id}/canais/{canal_id}/testar", "post",
+            c.post(f"{L}/canais/{canal_id}/testar", headers=h))
+    guardar("canais_ativo__desativado", "/lojas/{loja_id}/canais/{canal_id}/ativo", "put",
+            c.put(f"{L}/canais/{canal_id}/ativo", json={"ativo": False}, headers=h))
+    c.put(f"{L}/canais/{canal_id}/ativo", json={"ativo": True}, headers=h)
+    numero = {"canal": "telegram", "numero": "123456789", "nome": "Celular do teste"}
+    pedido("numeros_de_teste__pedido_novo", "/lojas/{loja_id}/numeros-de-teste", "post", numero)
+    guardar("numeros_de_teste__cadastrado", "/lojas/{loja_id}/numeros-de-teste", "post",
+            c.post(L + "/numeros-de-teste", json=numero, headers=h))
+    guardar("numeros_de_teste_telegram__ok", "/lojas/{loja_id}/numeros-de-teste/telegram", "post",
+            c.post(L + "/numeros-de-teste/telegram", json={"nome": "Celular do teste"}, headers=h))
+    guardar("canais__ok", "/lojas/{loja_id}/canais", "get", c.get(L + "/canais"))
+    num_id = c.get(L + "/canais").json()["numeros_de_teste"][0]["id"]
+    c.post(L + "/numeros-de-teste", json={**numero, "numero": "987654321", "nome": ""}, headers=h)
+    outro = [n["id"] for n in c.get(L + "/canais").json()["numeros_de_teste"] if n["id"] != num_id][0]
+    guardar("numeros_de_teste__desativado", "/lojas/{loja_id}/numeros-de-teste/{numero_id}", "delete",
+            c.delete(f"{L}/numeros-de-teste/{outro}", headers=h))
+
+    # configuração
+    guardar("configuracao__ok", "/lojas/{loja_id}/configuracao", "get", c.get(L + "/configuracao"))
+    ident = c.get(L + "/configuracao/identidade").json()
+    guardar("configuracao_assunto__identidade", "/lojas/{loja_id}/configuracao/{slug}", "get",
+            c.get(L + "/configuracao/identidade"))
+    for slug in ("atendimento", "plano", "dados"):
+        guardar(f"configuracao_assunto__{slug}", "/lojas/{loja_id}/configuracao/{slug}", "get",
+                c.get(f"{L}/configuracao/{slug}"))
+    salvar = {"valores": {"nome_agente": "Lia", "endereco": "Rua do Exemplo, 100, Boa Vista"},
+              "confirmar": True, "versao": ident["versao"]}
+    pedido("configuracao_assunto__pedido_salvar", "/lojas/{loja_id}/configuracao/{slug}", "put", salvar)
+    guardar("configuracao_assunto__salvo", "/lojas/{loja_id}/configuracao/{slug}", "put",
+            c.put(L + "/configuracao/identidade", json=salvar, headers=h))
+    guardar("configuracao_assunto__conflito", "/lojas/{loja_id}/configuracao/{slug}", "put",
+            c.put(L + "/configuracao/identidade", json=salvar, headers=h))
+    versao = c.get(L + "/configuracao/identidade").json()["versao"]
+    guardar("configuracao_assunto__recusado", "/lojas/{loja_id}/configuracao/{slug}", "put",
+            c.put(L + "/configuracao/atendimento", headers=h,
+                  json={"valores": {"atendimento.horario_humano": "25:00-99:00"}, "confirmar": False,
+                        "versao": versao}))
+    guardar("configuracao_desfazer__ok", "/lojas/{loja_id}/configuracao/{slug}/desfazer", "post",
+            c.post(L + "/configuracao/identidade/desfazer", json={"versao": versao}, headers=h))
+    guardar("nome__salvo", "/lojas/{loja_id}/nome", "put",
+            c.put(L + "/nome", json={"nome": "Loja Exemplo Boa Vista"}, headers=h))
+    guardar("regua__ok", "/lojas/{loja_id}/regua", "get", c.get(L + "/regua"))
+    passo = c.get(L + "/regua").json()["passos"][0]["id"]
+    guardar("regua_passo__desligado", "/lojas/{loja_id}/regua/{passo_id}", "put",
+            c.put(f"{L}/regua/{passo}", json={"ligado": False}, headers=h))
+    c.put(f"{L}/regua/{passo}", json={"ligado": True}, headers=h)
+
+    # implantação
+    guardar("implantacao__ok", "/lojas/{loja_id}/implantacao", "get", c.get(L + "/implantacao"))
+    guardar("implantacao_item__marcado", "/lojas/{loja_id}/implantacao/itens/{item}", "post",
+            c.post(L + "/implantacao/itens/teste_conversa", json={"observacao": "Conversa de teste completa"},
+                   headers=h))
+    guardar("implantacao_item__desmarcado", "/lojas/{loja_id}/implantacao/itens/{item}", "delete",
+            c.delete(L + "/implantacao/itens/teste_conversa", headers=h))
+    guardar("no_ar__incompleto", "/lojas/{loja_id}/no-ar", "post",
+            c.post(L + "/no-ar", json={"nome_digitado": "Loja Exemplo Boa Vista"}, headers=h))
+    guardar("lojas_ficha__ok", "/lojas/{loja_id}", "get", c.get(L))
+    guardar("lojas_ficha__nao_encontrada", "/lojas/{loja_id}", "get", c.get(PREFIXO + "/lojas/999999"))
+    guardar("resumo__ok", "/lojas/{loja_id}/resumo", "get", c.get(L + "/resumo"))
+
+    indice_arquivo.write_text(json.dumps(dict(sorted(indice.items())), ensure_ascii=False, indent=2) + "\n",
+                              encoding="utf-8")
