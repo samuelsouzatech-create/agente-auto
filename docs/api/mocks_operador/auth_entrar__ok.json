@@ -1,0 +1,7 @@
+{
+  "nome": "Operador Exemplo",
+  "email": "operador@exemplo.com",
+  "papel": "operador",
+  "csrf": "c0d1g0-csrf-de-exemplo",
+  "expira_em": "2026-12-08T01:00:00+00:00"
+}

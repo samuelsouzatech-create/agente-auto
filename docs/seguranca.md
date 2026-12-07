@@ -575,3 +575,22 @@ Guia: OWASP Top 10 (2021) e OWASP API Security Top 10 (2023). Cada ataque virou 
 - Pelo porteiro: a tela abre, `/webhook/instagram` recusa sem o token de verificação (403),
   código inventado em `/dados/excluir` dá 404, o cabeçalho `Permissions-Policy` sai e um pedido de
   2 MB ao webhook é barrado (413).
+
+## Maratona 9 (07/12/2026) — painel do OPERADOR em React (decisão D4)
+
+- **Login próprio.** `usuarios` com papel `operador` (sem loja) e senha Argon2 (`app/autenticacao`); bloqueio por
+  tentativas por e-mail e por origem (as mesmas regras do lojista). Qualquer falha responde igual ("E-mail ou senha
+  não conferem"), inclusive lojista, vendedor e suporte tentando entrar aqui.
+- **Sessão em tabela própria** `sessoes_operador` (migração 32): só o hash do token; 12 h; cai ao sair, ao desativar
+  a pessoa, ao trocar a senha pelo script. Cookie `leo_operador`: HttpOnly, Secure, SameSite=Strict e caminho
+  `/api/operador` (a API do lojista nunca recebe esse cookie). CSRF derivado do token em toda escrita.
+- **Tranca:** cada pedido da API do operador começa SEM marca (`banco.pedido_do_painel`); só depois da sessão
+  conferida o pedido passa ao modo sistema (`banco.marcar_sistema_do_pedido`), o mesmo modo do Streamlit do operador.
+  Pontos de modo sistema da API do operador (lista fechada, conferida em teste): achar a sessão pelo token, achar a
+  pessoa pelo e-mail no entrar, marcar o pedido depois da sessão.
+- **Rede:** a peça `api-operador` não publica porta; só o porteiro fala com ela. A porta 8503 do porteiro é publicada
+  só em `127.0.0.1` (escrita fixa no compose, nunca o `PORTEIRO_IP`); no servidor, só por túnel SSH. O site público
+  (443) não leva à API nem à tela do operador. Testes: `tests/test_op1_porteiro_operador.py`.
+- **Primeiro operador:** `python scripts/criar_operador.py criar "<nome>" <email>` (no Docker:
+  `docker compose exec api-operador python scripts/criar_operador.py ...`). A senha é gerada (20 caracteres), aparece
+  uma vez na tela e não vai para log, arquivo nem Registro. `nova-senha <email>` troca e derruba as sessões abertas.

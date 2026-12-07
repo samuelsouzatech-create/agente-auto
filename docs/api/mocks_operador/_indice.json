@@ -1,0 +1,68 @@
+{
+  "saude__ok.json": {
+    "rota": "/saude",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "auth_entrar__pedido.json": {
+    "rota": "/auth/entrar",
+    "metodo": "post",
+    "status": "",
+    "tipo": "pedido"
+  },
+  "auth_entrar__ok.json": {
+    "rota": "/auth/entrar",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "auth_entrar__credenciais_invalidas.json": {
+    "rota": "/auth/entrar",
+    "metodo": "post",
+    "status": "401",
+    "tipo": "resposta"
+  },
+  "auth_entrar__muitas_tentativas.json": {
+    "rota": "/auth/entrar",
+    "metodo": "post",
+    "status": "429",
+    "tipo": "resposta"
+  },
+  "auth_eu__ok.json": {
+    "rota": "/auth/eu",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "auth_eu__nao_autenticado.json": {
+    "rota": "/auth/eu",
+    "metodo": "get",
+    "status": "401",
+    "tipo": "resposta"
+  },
+  "auth_sair__csrf_invalido.json": {
+    "rota": "/auth/sair",
+    "metodo": "post",
+    "status": "403",
+    "tipo": "resposta"
+  },
+  "visao_geral__ok.json": {
+    "rota": "/visao-geral",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "visao_geral__nao_autenticado.json": {
+    "rota": "/visao-geral",
+    "metodo": "get",
+    "status": "401",
+    "tipo": "resposta"
+  },
+  "lojas__ok.json": {
+    "rota": "/lojas",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  }
+}

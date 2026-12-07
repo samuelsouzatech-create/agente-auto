@@ -36,3 +36,34 @@ Listadas no `docs/operador_react.md` (seção 9). As construídas entram no diá
 
 ### Suíte do OP0
 `python -m pytest -q`: **3697 passaram**, 105 de fora por marca (api/carga), 24 min. Commit `205ca6e`.
+---
+
+## OP1 — API do operador e esqueleto (branches `operador-1` e `operador-web-1`, tags `op1` e `opw1`)
+
+### agente-auto
+- **Migração 32** (`migracoes/032_sessoes_operador.sql`): tabela `sessoes_operador` (hash do token, pessoa, criada,
+  vence, revogada, origem). Sem `loja_id` (não entra na tranca: o operador vê todas as lojas). Sobe da 31 sem apagar dado.
+- `app/sessoes_operador.py`: criar (só operador ativo e sem loja), ler (None sem motivo), sair, derrubar todas, CSRF.
+- `app/api_operador/` (FastAPI separado, prefixo `/api/operador/v1`): `POST /auth/entrar`, `POST /auth/sair`,
+  `GET /auth/eu`, `GET /visao-geral`, `GET /lojas`, `GET /saude`. Sem /docs. Erro no formato de sempre, mais o
+  código `recusado` (422, mensagem da própria função de `app/`) para as próximas partes.
+- `app/visao_operador.py`: monta a Visão geral a partir de `app/visao_geral` (as mesmas contas do Streamlit) e acrescenta
+  vigia, backup e fila durável na saúde e o gasto de IA do DIA por loja (mesma tabela `uso_custos` de Custos e preços).
+- `app/vigia.py`: a cada conferência grava no Redis quando foi e quais problemas achou (`vigia:ultima_rodada`, some em
+  10 min se o vigia parar). É assim que o painel sabe se o vigia está vivo (ele roda em outro container).
+- `banco.marcar_sistema_do_pedido`: o pedido do operador vira modo sistema só depois da sessão conferida.
+- `scripts/criar_operador.py`: primeiro operador e nova senha (senha mostrada uma vez).
+- **Contrato** `docs/api/operador.yaml` + dados falsos `docs/api/mocks_operador/` + `docs/api/conferir_mocks_operador.py`.
+  O teste confere que as rotas da API são exatamente as do contrato e que as respostas reais obedecem a ele.
+- **Docker:** peça nova `api-operador` (8003, sem porta publicada, confia só no IP fixo do porteiro, saúde em
+  `/api/operador/v1/saude`, conferida pelo vigia); porteiro com o bloco `:8503` (tela `/srv/operador` + `/api/operador`)
+  e a porta `127.0.0.1:8503:8503`; o Dockerfile do porteiro compila o operador num build separado. Docker não subido.
+
+### leo-painel-web
+- Pasta `operador/` com build separado (`npm run build:operador` -> `dist-operador/`); detalhes no `docs/diario.md`
+  de lá. Telas: Entrar, moldura (menu, busca de loja Ctrl+K, troca de loja no endereço, Sair) e Visão geral.
+
+### Ideias novas construídas (sem mudar regra)
+- Busca de loja com Ctrl+K ou "/", setas e Enter; a loja no endereço (link direto, duas lojas em duas abas).
+- Visão geral com números de relance, gráfico das conversas de hoje por loja e filtro da tabela por situação e nome.
+- Saúde com vigia, backup e fila (o Streamlit não mostrava).

@@ -120,6 +120,19 @@ services:
       retries: 3
       start_period: 60s
 
+  # M9 (OP1): API do painel do OPERADOR em React (decisão D4). Separada da API do lojista. Só o porteiro
+  # fala com ela, pela porta 8503, que é publicada SÓ em 127.0.0.1 (nunca no PORTEIRO_IP).
+  api-operador:
+    <<: *leo
+    command: ["uvicorn", "app.api_operador.main:app", "--host", "0.0.0.0", "--port", "8003",
+              "--proxy-headers", "--forwarded-allow-ips", "172.28.0.10"]
+    healthcheck:
+      test: ["CMD", "python", "docker/saude.py", "http", "http://127.0.0.1:8003/api/operador/v1/saude"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+      start_period: 60s
+
   relogio:
     <<: *leo
     command: ["python", "-m", "app.jobs.runner"]
@@ -146,7 +159,7 @@ services:
       start_period: 120s
     environment:
       <<: *leo-ambiente
-      VIGIA_PECAS: ${VIGIA_PECAS:-webhook=http://webhook:8000/,api-painel=http://api-painel:8001/api/v1/saude,operador=http://operador:8502/_stcore/health,porteiro=http://porteiro:80/}
+      VIGIA_PECAS: ${VIGIA_PECAS:-webhook=http://webhook:8000/,api-painel=http://api-painel:8001/api/v1/saude,operador=http://operador:8502/_stcore/health,api-operador=http://api-operador:8003/api/operador/v1/saude,porteiro=http://porteiro:80/}
 
   # OC2 (Maratona 8): backup automático diário (banco + fotos do depósito local, cifrados com a
   # LEO_CHAVE_BACKUP) às LEO_BACKUP_HORA (padrão 03:00), mantendo LEO_BACKUP_COPIAS (14). Destino: o
@@ -224,6 +237,7 @@ services:
       - "${PORTEIRO_IP:-127.0.0.1}:${PORTEIRO_PORTA:-443}:443"
       - "${PORTEIRO_IP:-127.0.0.1}:${PORTEIRO_PORTA_HTTP:-80}:80"
       - "127.0.0.1:8502:8502"   # operador (sem login): só neste computador
+      - "127.0.0.1:8503:8503"   # M9: painel do operador em React (com login): só neste computador, NUNCA no PORTEIRO_IP
       - "127.0.0.1:8501:8501"   # simulador (perfil demo): só neste computador
     volumes:
       - leo_caddy_dados:/data
@@ -233,6 +247,8 @@ services:
         ipv4_address: 172.28.0.10
     depends_on:
       api-painel:
+        condition: service_healthy
+      api-operador:
         condition: service_healthy
       webhook:
         condition: service_healthy

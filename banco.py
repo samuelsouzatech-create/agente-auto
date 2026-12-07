@@ -38,7 +38,7 @@ except ImportError:                     # pragma: no cover
     pass
 
 PASTA_MIGRACOES = Path(__file__).resolve().parent / "migracoes"
-VERSAO_SCHEMA = 31                       # 31 ficha, balcão e preço (M8 ES2); 30 importar estoque (M8 ES1); 29 implantação sem terminal (M7 IM); 28 visita com data (M7 V3); 27 chamado parado (M7 V1); 20 base; 21 Instagram; 22 cofre (SE2); 23 tranca por loja e 24 chaves da loja (SE3); 25 cutucada (RG3b); 26 ciclo do remarketing (RG3c)
+VERSAO_SCHEMA = 32                       # 32 sessões do operador (M9 OP1); 31 ficha, balcão e preço (M8 ES2); 30 importar estoque (M8 ES1); 29 implantação sem terminal (M7 IM); 28 visita com data (M7 V3); 27 chamado parado (M7 V1); 20 base; 21 Instagram; 22 cofre (SE2); 23 tranca por loja e 24 chaves da loja (SE3); 25 cutucada (RG3b); 26 ciclo do remarketing (RG3c)
 POOL_MIN = int(os.getenv("BANCO_POOL_MIN", "1"))
 POOL_MAX = int(os.getenv("BANCO_POOL_MAX", "10"))
 ESPERA_POOL_S = float(os.getenv("BANCO_POOL_ESPERA_S", "30"))
@@ -914,6 +914,17 @@ def marcar_loja_do_pedido(loja_id) -> None:
     if marca is None:
         raise RuntimeError("marcar_loja_do_pedido fora de um pedido do painel.")
     marca.modo, marca.loja = LOJA, int(loja_id)
+
+
+def marcar_sistema_do_pedido(quem: str) -> None:
+    """M9 (OP1): na API do OPERADOR, depois da sessão conferida, o resto do pedido vê todas as lojas
+    (o mesmo modo sistema do Streamlit do operador). Antes disso o pedido não vê nada."""
+    marca = _marca_do_pedido.get()
+    if marca is None:
+        raise RuntimeError("marcar_sistema_do_pedido fora de um pedido do painel.")
+    if not str(quem or "").strip():
+        raise ValueError("Diga quem está declarando o modo sistema.")
+    marca.modo, marca.loja, marca.quem = SISTEMA, None, str(quem)
 
 
 @_contextmanager

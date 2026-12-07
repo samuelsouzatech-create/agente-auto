@@ -1,0 +1,249 @@
+openapi: 3.1.0
+info:
+  title: Léo — API do painel do operador
+  version: 0.1.0
+  description: |
+    Contrato da API do OPERADOR (Maratona 9, decisões D2 e D4). Separada da API do painel do cliente
+    (openapi.yaml): outro processo, outro prefixo, outro cookie. Só o operador (papel operador, sem loja) entra.
+    Regras: a API só chama as funções de app/ que o Streamlit do operador chama (mesmas validações, mesmo
+    Registro, ator = o operador que entrou). Diferente da API do cliente, aqui a loja vem no endereço
+    (/lojas/{loja_id}/...): o operador vê todas as lojas. Toda rota que escreve exige o cabeçalho X-CSRF-Token.
+    Exposta só em 127.0.0.1 (porteiro, porta 8503); no servidor, só por túnel SSH.
+    Como o contrato do cliente, só cresce: campo novo opcional, rota nova. Quem muda o contrato muda os dados
+    falsos de docs/api/mocks_operador/, e docs/api/conferir_mocks_operador.py precisa passar.
+servers:
+  - url: /api/operador/v1
+tags:
+  - {name: Acesso}
+  - {name: Saúde}
+  - {name: Visão geral}
+security:
+  - sessao: []
+paths:
+  /saude:
+    get:
+      tags: [Saúde]
+      summary: A API responde (saúde do Docker; sem login e sem banco)
+      security: []
+      responses:
+        "200":
+          description: Respondendo.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Saude"}
+  /auth/entrar:
+    post:
+      tags: [Acesso]
+      summary: Entrar com e-mail e senha (só operador)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Entrada"}
+      responses:
+        "200":
+          description: Entrou. O cookie leo_operador (HttpOnly, Secure, SameSite=Strict, caminho /api/operador) vem junto.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Eu"}
+        "401": {$ref: "#/components/responses/CredenciaisInvalidas"}
+        "422": {$ref: "#/components/responses/Invalido"}
+        "429": {$ref: "#/components/responses/MuitasTentativas"}
+  /auth/sair:
+    post:
+      tags: [Acesso]
+      summary: Sair (a sessão deixa de valer na hora)
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      responses:
+        "204": {description: Saiu.}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+  /auth/eu:
+    get:
+      tags: [Acesso]
+      summary: Quem entrou (e o código CSRF da sessão)
+      responses:
+        "200":
+          description: A sessão em dia.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Eu"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+  /visao-geral:
+    get:
+      tags: [Visão geral]
+      summary: Saúde, números de relance, alertas e todas as lojas
+      description: As contas são as de app/visao_geral (a mesma Visão geral do Streamlit) mais vigia, backup e fila.
+      responses:
+        "200":
+          description: A visão geral de agora.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/VisaoGeral"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+  /lojas:
+    get:
+      tags: [Visão geral]
+      summary: Lista curta das lojas (seletor e busca de loja)
+      responses:
+        "200":
+          description: Todas as lojas, na ordem de criação.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ListaDeLojas"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+components:
+  securitySchemes:
+    sessao: {type: apiKey, in: cookie, name: leo_operador}
+  parameters:
+    Csrf:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      schema: {type: string}
+  responses:
+    NaoAutenticado:
+      description: Sem sessão válida.
+      content: {application/json: {schema: {$ref: "#/components/schemas/Erro"}}}
+    CredenciaisInvalidas:
+      description: E-mail ou senha não conferem (a mesma resposta para qualquer falha).
+      content: {application/json: {schema: {$ref: "#/components/schemas/Erro"}}}
+    CsrfInvalido:
+      description: Falta o X-CSRF-Token ou ele não confere.
+      content: {application/json: {schema: {$ref: "#/components/schemas/Erro"}}}
+    Invalido:
+      description: Campos inválidos.
+      content: {application/json: {schema: {$ref: "#/components/schemas/Erro"}}}
+    MuitasTentativas:
+      description: Tentativas demais. Espere alguns minutos.
+      content: {application/json: {schema: {$ref: "#/components/schemas/Erro"}}}
+  schemas:
+    Erro:
+      type: object
+      required: [codigo, mensagem]
+      additionalProperties: false
+      properties:
+        codigo:
+          type: string
+          enum: [nao_autenticado, credenciais_invalidas, sem_permissao, csrf_invalido, invalido,
+                 muitas_tentativas, nao_encontrado, conflito, recusado, erro_interno]
+        mensagem: {type: string}
+        campos:
+          type: object
+          additionalProperties: {type: string}
+    Saude:
+      type: object
+      required: [ok]
+      properties:
+        ok: {type: boolean}
+    Entrada:
+      type: object
+      required: [email, senha]
+      properties:
+        email: {type: string, maxLength: 254}
+        senha: {type: string, maxLength: 128}
+    Eu:
+      type: object
+      required: [nome, email, papel, csrf, expira_em]
+      additionalProperties: false
+      properties:
+        nome: {type: string}
+        email: {type: string}
+        papel: {type: string, enum: [operador]}
+        csrf: {type: string}
+        expira_em: {type: string, format: date-time, description: ISO com fuso.}
+    Nivel:
+      type: string
+      enum: [verde, amarelo, vermelho, desconhecido, sem_dados]
+    ItemDeSaude:
+      type: object
+      required: [chave, nome, nivel, texto, detalhes]
+      additionalProperties: false
+      properties:
+        chave: {type: string, description: "banco, redis, relogio, webhook, ia, vigia, backup ou fila"}
+        nome: {type: string}
+        nivel: {$ref: "#/components/schemas/Nivel"}
+        texto: {type: string}
+        detalhes: {type: array, items: {type: string}}
+    Numeros:
+      type: object
+      required: [lojas, no_ar, em_teste, conversas_hoje, esperando, gasto_ia_hoje, gasto_ia_mes]
+      additionalProperties: false
+      properties:
+        lojas: {type: integer, description: Lojas ativas.}
+        no_ar: {type: integer}
+        em_teste: {type: integer}
+        conversas_hoje: {type: integer}
+        esperando: {type: integer, description: Clientes esperando um vendedor agora.}
+        gasto_ia_hoje: {type: number, description: Dólares, dia de Brasília.}
+        gasto_ia_mes: {type: number, description: Dólares, mês de Brasília.}
+    Alerta:
+      type: object
+      required: [nivel, tipo, loja_id, texto]
+      additionalProperties: false
+      properties:
+        nivel: {$ref: "#/components/schemas/Nivel"}
+        tipo: {type: string}
+        loja_id: {type: [integer, "null"], description: null = alerta do servidor (sem loja).}
+        texto: {type: string}
+    Situacao:
+      type: string
+      description: em_teste, no_ar ou desativada (a experiência entra no OP5, campo novo).
+      enum: [em_teste, no_ar, desativada]
+    CanalDaLoja:
+      type: object
+      required: [canal, nome, situacao]
+      additionalProperties: false
+      properties:
+        canal: {type: string}
+        nome: {type: string}
+        situacao: {type: string, enum: [ok, poucos dados, parado]}
+    LojaDaVisao:
+      type: object
+      required: [loja_id, nome, ativa, situacao, situacao_rotulo, conversas_hoje, esperando, esperando_vermelho,
+                 envios_mes, limite_mes, gasto_ia_hoje, gasto_ia_mes, canais, alertas, alertas_vermelhos]
+      additionalProperties: false
+      properties:
+        loja_id: {type: integer}
+        nome: {type: string}
+        ativa: {type: boolean}
+        situacao: {$ref: "#/components/schemas/Situacao"}
+        situacao_rotulo: {type: string}
+        conversas_hoje: {type: integer}
+        esperando: {type: integer}
+        esperando_vermelho: {type: integer}
+        envios_mes: {type: integer}
+        limite_mes: {type: [integer, "null"]}
+        gasto_ia_hoje: {type: number}
+        gasto_ia_mes: {type: number}
+        canais: {type: array, items: {$ref: "#/components/schemas/CanalDaLoja"}}
+        alertas: {type: integer}
+        alertas_vermelhos: {type: integer}
+    VisaoGeral:
+      type: object
+      required: [atualizado_em, saude, numeros, alertas, lojas]
+      additionalProperties: false
+      properties:
+        atualizado_em: {type: string, format: date-time}
+        saude: {type: array, items: {$ref: "#/components/schemas/ItemDeSaude"}}
+        numeros: {$ref: "#/components/schemas/Numeros"}
+        alertas: {type: array, items: {$ref: "#/components/schemas/Alerta"}}
+        lojas: {type: array, items: {$ref: "#/components/schemas/LojaDaVisao"}}
+    LojaCurta:
+      type: object
+      required: [loja_id, nome, ativa, situacao, situacao_rotulo]
+      additionalProperties: false
+      properties:
+        loja_id: {type: integer}
+        nome: {type: string}
+        ativa: {type: boolean}
+        situacao: {$ref: "#/components/schemas/Situacao"}
+        situacao_rotulo: {type: string}
+    ListaDeLojas:
+      type: object
+      required: [lojas]
+      additionalProperties: false
+      properties:
+        lojas: {type: array, items: {$ref: "#/components/schemas/LojaCurta"}}

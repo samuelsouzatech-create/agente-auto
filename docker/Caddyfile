@@ -76,6 +76,29 @@ https://{$LEO_DOMINIO:localhost}:8502 {
 	reverse_proxy operador:8502
 }
 
+# M9 (OP1): painel do operador em React, COM login (decisão D4). O docker-compose.yml publica a 8503 só em
+# 127.0.0.1 (nunca no PORTEIRO_IP); no servidor, só por túnel SSH. A tela e a API saem do mesmo endereço.
+https://{$LEO_DOMINIO:localhost}:8503 {
+	import seguranca
+	encode zstd gzip
+
+	handle /api/operador/* {
+		request_body {
+			max_size 20MB
+		}
+		reverse_proxy api-operador:8003 {
+			import repassar
+		}
+	}
+
+	handle {
+		root * /srv/operador
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}
+
 https://{$LEO_DOMINIO:localhost}:8501 {
 	import seguranca
 	reverse_proxy simulador:8501

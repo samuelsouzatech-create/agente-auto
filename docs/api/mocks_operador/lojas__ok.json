@@ -1,0 +1,25 @@
+{
+  "lojas": [
+    {
+      "loja_id": 1,
+      "nome": "Auto Recife Centro",
+      "ativa": true,
+      "situacao": "no_ar",
+      "situacao_rotulo": "No ar"
+    },
+    {
+      "loja_id": 2,
+      "nome": "Boa Viagem Veículos",
+      "ativa": true,
+      "situacao": "em_teste",
+      "situacao_rotulo": "Em teste"
+    },
+    {
+      "loja_id": 3,
+      "nome": "Loja Antiga",
+      "ativa": false,
+      "situacao": "desativada",
+      "situacao_rotulo": "Desativada"
+    }
+  ]
+}
