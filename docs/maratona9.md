@@ -33,3 +33,6 @@ desligadas; originais: suspender 15 min, hibernar 3 h (tomada e bateria), restau
 
 ### 4. Ideias de otimização
 Listadas no `docs/operador_react.md` (seção 9). As construídas entram no diário de cada parte.
+
+### Suíte do OP0
+`python -m pytest -q`: **3697 passaram**, 105 de fora por marca (api/carga), 24 min. Commit `205ca6e`.
