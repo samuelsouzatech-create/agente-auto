@@ -13,6 +13,8 @@ import json
 
 import pytest
 
+import banco
+
 from app import config_tela, implantacao, implantacao_guiada
 from app.api_operador.dependencias import CABECALHO_CSRF
 from app.api_operador.main import PREFIXO
@@ -42,9 +44,16 @@ def _L(loja):
     return f"{PREFIXO}/lojas/{loja}"
 
 
+def _estado(loja):
+    from app.estado_loja import situacao_da_loja
+    return situacao_da_loja(loja)["estado"]
+
+
 def _registro(loja, acao_parte=""):
-    return _um("SELECT COUNT(*) FROM registro_acoes WHERE loja_id = ? AND pessoa = ? AND acao LIKE ?",
-               (loja, NOME_OP, f"%{acao_parte}%"))
+    """Quantas linhas do Registro unificado (o mesmo da tela Registro) são do operador nesta loja."""
+    from app.registro_leitura import ler_registro
+    with banco.como_sistema("teste: ler o Registro"):
+        return sum(1 for i in ler_registro(loja, 500) if i["pessoa"] == NOME_OP and acao_parte in str(i["acao"]))
 
 
 # ------------------------------------------------------------ implantação guiada
@@ -94,7 +103,7 @@ def test_colocar_no_ar_segue_a_regra_de_app(op, lojas):
     r = op.post(_L(a) + "/no-ar", json={"nome_digitado": "Loja A Implantacao"})
     assert r.status_code == 422
     assert "falta" in r.json()["mensagem"].lower()
-    assert _um("SELECT estado FROM estado_lojas WHERE loja_id = ?", (a,)) == "em_teste"
+    assert _estado(a) == "em_teste"
     r = op.post(_L(a) + "/no-ar", json={"nome_digitado": "outro nome"})
     assert r.status_code == 422
 
@@ -102,15 +111,12 @@ def test_colocar_no_ar_segue_a_regra_de_app(op, lojas):
 def test_colocar_no_ar_com_tudo_feito(op, lojas, monkeypatch):
     a, _ = lojas
     monkeypatch.setattr(implantacao, "faltando_para_o_ar", lambda loja_id: [])
-    monkeypatch.setattr(implantacao, "pode_colocar_no_ar", lambda loja_id: True)
-    monkeypatch.setattr(implantacao, "checklist",
-                        lambda loja_id: [{"chave": i.chave, "feito": True} for i in implantacao.ITENS])
     r = op.post(_L(a) + "/no-ar", json={"nome_digitado": "Loja A Implantacao"})
-    if r.status_code == 200:
-        assert r.json()["no_ar"] is True
-        assert _um("SELECT estado FROM estado_lojas WHERE loja_id = ?", (a,)) == "no_ar"
-    else:                                   # colocar_no_ar confere de novo por conta própria: recusa explicada
-        assert r.status_code == 422 and r.json()["mensagem"]
+    assert r.status_code == 200, r.text
+    _confere(r, "/lojas/{loja_id}/no-ar", "post")
+    assert r.json()["no_ar"] is True
+    assert _estado(a) == "no_ar"
+    assert _registro(a) >= 1
 
 
 # ------------------------------------------------------------ configuração
@@ -217,7 +223,7 @@ def test_nova_loja_nasce_em_teste(op):
     assert r.status_code == 201, r.text
     _confere(r, "/lojas", "post")
     nova = r.json()["loja_id"]
-    assert _um("SELECT estado FROM estado_lojas WHERE loja_id = ?", (nova,)) == "em_teste"
+    assert _estado(nova) == "em_teste"
     assert op.post(PREFIXO + "/lojas", json={"nome": "", "cidade": "", "fuso": "x",
                                             "segmento": "veiculos"}).status_code == 422
 
@@ -272,7 +278,7 @@ def test_numeros_de_teste(op, lojas):
     assert op.delete(f"{_L(b)}/numeros-de-teste/{numero}").status_code == 404
     r = op.delete(f"{_L(a)}/numeros-de-teste/{numero}")
     assert r.status_code == 200 and r.json()["numeros_de_teste"] == []
-    assert op.post(_L(a) + "/numeros-de-teste", json={"canal": "telegram", "numero": "abc"}).status_code == 422
+    assert op.post(_L(a) + "/numeros-de-teste", json={"canal": "telegram", "numero": ""}).status_code == 422
 
 
 def test_escrita_sem_csrf_e_recusada(op, lojas):
@@ -283,11 +289,13 @@ def test_escrita_sem_csrf_e_recusada(op, lojas):
 
 
 def test_registro_tem_o_operador_e_a_origem_painel(op, lojas):
-    a, _ = lojas
-    op.put(_L(a) + "/nome", json={"nome": "Loja A Registro"})
-    linha = _um("SELECT papel || '|' || origem FROM registro_acoes WHERE loja_id = ? AND pessoa = ? "
-                "ORDER BY id DESC LIMIT 1", (a, NOME_OP))
-    assert linha == "operador|painel"
+    from app.registro_leitura import ler_registro
+    a, b = lojas
+    op.post(_L(a) + "/implantacao/itens/plano_contrato", json={"observacao": ""})
+    with banco.como_sistema("teste: ler o Registro"):
+        linha = next(i for i in ler_registro(a, 50) if i["pessoa"] == NOME_OP)
+        assert not [i for i in ler_registro(b, 50) if i["pessoa"] == NOME_OP]
+    assert linha["papel"] == "operador" and linha["origem"] == "painel"
 
 
 def test_sem_emoji_nas_respostas(op, lojas):

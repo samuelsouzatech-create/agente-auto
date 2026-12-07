@@ -1,0 +1,9 @@
+{
+  "codigo": "recusado",
+  "mensagem": "Confira os campos destacados.",
+  "campos": {
+    "nome": "Precisa ter entre 1 e 80 caracteres",
+    "cidade": "Não pode ficar vazia",
+    "fuso": "Escolha um da lista"
+  }
+}

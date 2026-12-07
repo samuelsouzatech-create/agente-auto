@@ -1,0 +1,35 @@
+{
+  "nome": "Loja Exemplo Boa Vista",
+  "assuntos": [
+    {
+      "slug": "identidade",
+      "titulo": "Identidade",
+      "a_confirmar": 6
+    },
+    {
+      "slug": "atendimento",
+      "titulo": "Atendimento",
+      "a_confirmar": 5
+    },
+    {
+      "slug": "handoff",
+      "titulo": "Passar ao vendedor",
+      "a_confirmar": 2
+    },
+    {
+      "slug": "financiamento",
+      "titulo": "Financiamento",
+      "a_confirmar": 3
+    },
+    {
+      "slug": "plano",
+      "titulo": "Plano e limites",
+      "a_confirmar": 20
+    },
+    {
+      "slug": "dados",
+      "titulo": "Dados",
+      "a_confirmar": 1
+    }
+  ]
+}

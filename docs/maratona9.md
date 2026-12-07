@@ -72,3 +72,44 @@ Listadas no `docs/operador_react.md` (seção 9). As construídas entram no diá
 - Busca de loja com Ctrl+K ou "/", setas e Enter; a loja no endereço (link direto, duas lojas em duas abas).
 - Visão geral com números de relance, gráfico das conversas de hoje por loja e filtro da tabela por situação e nome.
 - Saúde com vigia, backup e fila (o Streamlit não mostrava).
+
+## OP2 — Lojas, implantação guiada e configuração (branches `operador-2` e `operador-web-2`, tags `op2` e `opw2`)
+
+### agente-auto
+- `app/implantacao_guiada.py`: agrupa os itens do checklist de `app/implantacao` em 9 passos, na ordem do trabalho
+  (dados e horário, equipe, canais, números de teste, estoque, conhecimento, plano/limites/envios, base de clientes,
+  teste e contrato) mais a revisão final. Não cria regra: o que é feito e o "Colocar no ar" continuam em
+  `app/implantacao`. Teste: todo item do checklist está em exatamente um passo.
+- API do operador (contrato `operador.yaml` 0.2.0, 30 rotas novas, todas com dado falso de sucesso):
+  - Lojas: opções da nova loja, criar loja (nasce em teste), ficha, resumo, reiniciar a demo (senhas uma vez).
+  - Implantação: passos com o que falta e por quê, marcar/desmarcar item manual, colocar no ar (nome digitado).
+  - Configuração por assuntos (Identidade, Atendimento, Passar ao vendedor, Financiamento, Plano e limites, Dados):
+    os campos de `app/config_tela`, a mesma conversão e validação, salvar com a versão vista (conflito = nada
+    gravado), "a confirmar", última alteração e Desfazer com a prévia (`app/config_assunto`). Nome da loja e
+    passos do pós-venda.
+  - Equipe, canais e números de teste: as funções de `config_equipe`/`config_canais` do Streamlit; "Colar o
+    token" só grava no cofre e nunca volta; canal de outra loja recusado; "Descobrir o número do Telegram".
+- `tests/gerar_mocks_operador.py` (fora da suíte): gera os dados falsos com respostas REAIS da API numa loja
+  fictícia do banco de teste. O conferidor agora barra campo `token` e valor com cara de token, não a palavra
+  "token" num texto ("Colar o token" é o nome do botão pedido).
+- `tests/test_op2_api_operador.py`: 17 testes, duas lojas (a A nunca recebe nada da B), respostas conferidas com o
+  contrato, Registro unificado com o nome do operador, papel operador e origem painel.
+
+### leo-painel-web
+- Telas: Lojas (busca, filtro, ordem, "Nova loja" que abre a implantação), Implantação guiada (passos com barra
+  de andamento, cada passo com o formulário dele, revisão e "Colocar no ar" com o nome digitado), Resumo (ficha da
+  loja, números de hoje e do mês, gráfico, alertas, mudanças, sem resposta, reiniciar a demo) e Configuração por
+  abas (assuntos, Equipe, Canais e números de teste, Nome da loja; Plano traz os passos do pós-venda).
+- Componentes comuns: campo de configuração pelo tipo que a API manda, janela (Esc fecha; o foco vai ao primeiro
+  campo e não pula durante a digitação), confirmação digitando, "mostrado uma vez" com Copiar.
+
+### Paridade e lacunas explicadas
+- Estoque, Conhecimento e Base de clientes: na implantação, o passo leva à tela própria, que chega no OP3.
+- Campos do Instagram ficam na tela do Instagram (OP4). Envios, Remarketing e Pós-venda (prazos e textos) ficam em
+  Mensagens automáticas (OP3), como no Streamlit; "carência" continua "a decidir".
+- Trocar o nome da loja não vai para o Registro, igual ao Streamlit (`lojas_admin.renomear_loja` não registra).
+  Não mudei a regra (D2); fica como pergunta para o Samuel.
+
+### Energia
+- O script de manter acordado (PID 17752) parou depois das 14:23 sem aviso; religado às 14:39 (PID 2128). O log do
+  Windows mostra uma suspensão curta às 12:42–12:45, antes disso. Sinal de vida conferido em seguida.

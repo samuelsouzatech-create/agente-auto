@@ -1,0 +1,60 @@
+{
+  "passos": [
+    {
+      "id": 1,
+      "nome": "Agradecimento",
+      "prazo": "1 dia depois da venda",
+      "ligado": true,
+      "acao": "Mensagem ao cliente",
+      "agendados": 0
+    },
+    {
+      "id": 2,
+      "nome": "Acompanhamento",
+      "prazo": "7 dias depois da venda",
+      "ligado": true,
+      "acao": "Mensagem ao cliente",
+      "agendados": 0
+    },
+    {
+      "id": 3,
+      "nome": "Pedido de avaliação",
+      "prazo": "15 dias depois da venda",
+      "ligado": true,
+      "acao": "Mensagem ao cliente",
+      "agendados": 0
+    },
+    {
+      "id": 4,
+      "nome": "Conferir a transferência (aviso ao vendedor)",
+      "prazo": "20 dias depois da venda",
+      "ligado": true,
+      "acao": "Aviso ao vendedor",
+      "agendados": 0
+    },
+    {
+      "id": 5,
+      "nome": "Lembrete de revisão",
+      "prazo": "183 dias depois da venda",
+      "ligado": false,
+      "acao": "Mensagem ao cliente",
+      "agendados": 0
+    },
+    {
+      "id": 6,
+      "nome": "Oferta de troca (à vista)",
+      "prazo": "365 dias depois da venda",
+      "ligado": true,
+      "acao": "Mensagem ao cliente",
+      "agendados": 0
+    },
+    {
+      "id": 7,
+      "nome": "Oferta de troca (financiado)",
+      "prazo": "365 dias antes do fim do financiamento",
+      "ligado": true,
+      "acao": "Mensagem ao cliente",
+      "agendados": 0
+    }
+  ]
+}

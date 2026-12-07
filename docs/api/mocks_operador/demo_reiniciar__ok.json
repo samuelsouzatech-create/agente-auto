@@ -1,0 +1,20 @@
+{
+  "mensagem": "Demo reiniciada: a loja voltou ao estado inicial. Anote as senhas agora: elas não aparecem de novo.",
+  "pessoas": [
+    {
+      "nome": "Dono Exemplo",
+      "email": "dono@exemplo.com",
+      "senha": "senha-de-exemplo"
+    },
+    {
+      "nome": "Gestor Exemplo",
+      "email": "gestor@exemplo.com",
+      "senha": "senha-de-exemplo"
+    },
+    {
+      "nome": "Vendedor Exemplo",
+      "email": "vendedor@exemplo.com",
+      "senha": "senha-de-exemplo"
+    }
+  ]
+}

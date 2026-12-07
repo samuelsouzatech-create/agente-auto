@@ -1,22 +1,4 @@
 {
-  "saude__ok.json": {
-    "rota": "/saude",
-    "metodo": "get",
-    "status": "200",
-    "tipo": "resposta"
-  },
-  "auth_entrar__pedido.json": {
-    "rota": "/auth/entrar",
-    "metodo": "post",
-    "status": "",
-    "tipo": "pedido"
-  },
-  "auth_entrar__ok.json": {
-    "rota": "/auth/entrar",
-    "metodo": "post",
-    "status": "200",
-    "tipo": "resposta"
-  },
   "auth_entrar__credenciais_invalidas.json": {
     "rota": "/auth/entrar",
     "metodo": "post",
@@ -29,16 +11,28 @@
     "status": "429",
     "tipo": "resposta"
   },
-  "auth_eu__ok.json": {
-    "rota": "/auth/eu",
-    "metodo": "get",
+  "auth_entrar__ok.json": {
+    "rota": "/auth/entrar",
+    "metodo": "post",
     "status": "200",
     "tipo": "resposta"
+  },
+  "auth_entrar__pedido.json": {
+    "rota": "/auth/entrar",
+    "metodo": "post",
+    "status": "",
+    "tipo": "pedido"
   },
   "auth_eu__nao_autenticado.json": {
     "rota": "/auth/eu",
     "metodo": "get",
     "status": "401",
+    "tipo": "resposta"
+  },
+  "auth_eu__ok.json": {
+    "rota": "/auth/eu",
+    "metodo": "get",
+    "status": "200",
     "tipo": "resposta"
   },
   "auth_sair__csrf_invalido.json": {
@@ -47,8 +41,302 @@
     "status": "403",
     "tipo": "resposta"
   },
-  "visao_geral__ok.json": {
-    "rota": "/visao-geral",
+  "canais__ligado.json": {
+    "rota": "/lojas/{loja_id}/canais",
+    "metodo": "post",
+    "status": "201",
+    "tipo": "resposta"
+  },
+  "canais__ok.json": {
+    "rota": "/lojas/{loja_id}/canais",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "canais__pedido_novo.json": {
+    "rota": "/lojas/{loja_id}/canais",
+    "metodo": "post",
+    "status": "",
+    "tipo": "pedido"
+  },
+  "canais_ativo__desativado.json": {
+    "rota": "/lojas/{loja_id}/canais/{canal_id}/ativo",
+    "metodo": "put",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "canais_testar__ok.json": {
+    "rota": "/lojas/{loja_id}/canais/{canal_id}/testar",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "canais_token__guardado.json": {
+    "rota": "/lojas/{loja_id}/canais/{canal_id}/token",
+    "metodo": "put",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "canais_token__recusado.json": {
+    "rota": "/lojas/{loja_id}/canais/{canal_id}/token",
+    "metodo": "put",
+    "status": "422",
+    "tipo": "resposta"
+  },
+  "configuracao__ok.json": {
+    "rota": "/lojas/{loja_id}/configuracao",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "configuracao_assunto__atendimento.json": {
+    "rota": "/lojas/{loja_id}/configuracao/{slug}",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "configuracao_assunto__conflito.json": {
+    "rota": "/lojas/{loja_id}/configuracao/{slug}",
+    "metodo": "put",
+    "status": "409",
+    "tipo": "resposta"
+  },
+  "configuracao_assunto__dados.json": {
+    "rota": "/lojas/{loja_id}/configuracao/{slug}",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "configuracao_assunto__identidade.json": {
+    "rota": "/lojas/{loja_id}/configuracao/{slug}",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "configuracao_assunto__pedido_salvar.json": {
+    "rota": "/lojas/{loja_id}/configuracao/{slug}",
+    "metodo": "put",
+    "status": "",
+    "tipo": "pedido"
+  },
+  "configuracao_assunto__plano.json": {
+    "rota": "/lojas/{loja_id}/configuracao/{slug}",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "configuracao_assunto__recusado.json": {
+    "rota": "/lojas/{loja_id}/configuracao/{slug}",
+    "metodo": "put",
+    "status": "422",
+    "tipo": "resposta"
+  },
+  "configuracao_assunto__salvo.json": {
+    "rota": "/lojas/{loja_id}/configuracao/{slug}",
+    "metodo": "put",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "configuracao_desfazer__ok.json": {
+    "rota": "/lojas/{loja_id}/configuracao/{slug}/desfazer",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "demo_reiniciar__ok.json": {
+    "rota": "/lojas/{loja_id}/demo/reiniciar",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "demo_reiniciar__pedido.json": {
+    "rota": "/lojas/{loja_id}/demo/reiniciar",
+    "metodo": "post",
+    "status": "",
+    "tipo": "pedido"
+  },
+  "equipe__cadastrada.json": {
+    "rota": "/lojas/{loja_id}/equipe",
+    "metodo": "post",
+    "status": "201",
+    "tipo": "resposta"
+  },
+  "equipe__ok.json": {
+    "rota": "/lojas/{loja_id}/equipe",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "equipe__pedido_nova.json": {
+    "rota": "/lojas/{loja_id}/equipe",
+    "metodo": "post",
+    "status": "",
+    "tipo": "pedido"
+  },
+  "equipe_ativo__desativada.json": {
+    "rota": "/lojas/{loja_id}/equipe/{pessoa_id}/ativo",
+    "metodo": "put",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "equipe_link_senha__ok.json": {
+    "rota": "/lojas/{loja_id}/equipe/{pessoa_id}/link-senha",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "equipe_link_senha__sem_email.json": {
+    "rota": "/lojas/{loja_id}/equipe/{pessoa_id}/link-senha",
+    "metodo": "post",
+    "status": "422",
+    "tipo": "resposta"
+  },
+  "equipe_pessoa__conflito.json": {
+    "rota": "/lojas/{loja_id}/equipe/{pessoa_id}",
+    "metodo": "put",
+    "status": "409",
+    "tipo": "resposta"
+  },
+  "equipe_pessoa__salva.json": {
+    "rota": "/lojas/{loja_id}/equipe/{pessoa_id}",
+    "metodo": "put",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "equipe_telegram__ok.json": {
+    "rota": "/lojas/{loja_id}/equipe/{pessoa_id}/telegram",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "implantacao__ok.json": {
+    "rota": "/lojas/{loja_id}/implantacao",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "implantacao_item__desmarcado.json": {
+    "rota": "/lojas/{loja_id}/implantacao/itens/{item}",
+    "metodo": "delete",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "implantacao_item__marcado.json": {
+    "rota": "/lojas/{loja_id}/implantacao/itens/{item}",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "lojas__criada.json": {
+    "rota": "/lojas",
+    "metodo": "post",
+    "status": "201",
+    "tipo": "resposta"
+  },
+  "lojas__nova_invalida.json": {
+    "rota": "/lojas",
+    "metodo": "post",
+    "status": "422",
+    "tipo": "resposta"
+  },
+  "lojas__ok.json": {
+    "rota": "/lojas",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "lojas__pedido_nova.json": {
+    "rota": "/lojas",
+    "metodo": "post",
+    "status": "",
+    "tipo": "pedido"
+  },
+  "lojas_ficha__nao_encontrada.json": {
+    "rota": "/lojas/{loja_id}",
+    "metodo": "get",
+    "status": "404",
+    "tipo": "resposta"
+  },
+  "lojas_ficha__ok.json": {
+    "rota": "/lojas/{loja_id}",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "no_ar__incompleto.json": {
+    "rota": "/lojas/{loja_id}/no-ar",
+    "metodo": "post",
+    "status": "422",
+    "tipo": "resposta"
+  },
+  "no_ar__ok.json": {
+    "rota": "/lojas/{loja_id}/no-ar",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "no_ar__pedido.json": {
+    "rota": "/lojas/{loja_id}/no-ar",
+    "metodo": "post",
+    "status": "",
+    "tipo": "pedido"
+  },
+  "nome__salvo.json": {
+    "rota": "/lojas/{loja_id}/nome",
+    "metodo": "put",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "numeros_de_teste__cadastrado.json": {
+    "rota": "/lojas/{loja_id}/numeros-de-teste",
+    "metodo": "post",
+    "status": "201",
+    "tipo": "resposta"
+  },
+  "numeros_de_teste__desativado.json": {
+    "rota": "/lojas/{loja_id}/numeros-de-teste/{numero_id}",
+    "metodo": "delete",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "numeros_de_teste__pedido_novo.json": {
+    "rota": "/lojas/{loja_id}/numeros-de-teste",
+    "metodo": "post",
+    "status": "",
+    "tipo": "pedido"
+  },
+  "numeros_de_teste_telegram__ok.json": {
+    "rota": "/lojas/{loja_id}/numeros-de-teste/telegram",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "opcoes_nova_loja__ok.json": {
+    "rota": "/opcoes/nova-loja",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "regua__ok.json": {
+    "rota": "/lojas/{loja_id}/regua",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "regua_passo__desligado.json": {
+    "rota": "/lojas/{loja_id}/regua/{passo_id}",
+    "metodo": "put",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "resumo__ok.json": {
+    "rota": "/lojas/{loja_id}/resumo",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "saude__ok.json": {
+    "rota": "/saude",
     "metodo": "get",
     "status": "200",
     "tipo": "resposta"
@@ -59,8 +347,8 @@
     "status": "401",
     "tipo": "resposta"
   },
-  "lojas__ok.json": {
-    "rota": "/lojas",
+  "visao_geral__ok.json": {
+    "rota": "/visao-geral",
     "metodo": "get",
     "status": "200",
     "tipo": "resposta"

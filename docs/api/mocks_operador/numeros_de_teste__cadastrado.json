@@ -1,0 +1,36 @@
+{
+  "canais": [
+    {
+      "id": 1,
+      "tipo": "telegram",
+      "nome": "Telegram · final 0001",
+      "ativo": true,
+      "situacao": "Ativo",
+      "chave_texto": "não encontrada no servidor",
+      "ultima_mensagem": "nenhuma ainda",
+      "ouvindo": false,
+      "ouvindo_texto": "Bot parado: o serviço de bots ainda não ligou este canal."
+    }
+  ],
+  "tipos": [
+    {
+      "valor": "whatsapp",
+      "rotulo": "WhatsApp"
+    },
+    {
+      "valor": "telegram",
+      "rotulo": "Telegram"
+    },
+    {
+      "valor": "instagram",
+      "rotulo": "Instagram"
+    }
+  ],
+  "numeros_de_teste": [
+    {
+      "id": 1,
+      "texto": "Telegram · 123456789 · Celular do teste"
+    }
+  ],
+  "mensagem": "Número de teste cadastrado."
+}

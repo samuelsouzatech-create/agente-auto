@@ -1,0 +1,42 @@
+{
+  "loja_id": 2,
+  "nome": "Loja Exemplo Boa Vista",
+  "ativa": true,
+  "situacao": "em_teste",
+  "situacao_rotulo": "Em teste",
+  "segmento_rotulo": "Veículos",
+  "cidade": "",
+  "no_ar_desde": null,
+  "implantacao": {
+    "feitos": 2,
+    "total": 14,
+    "obrigatorios_faltando": 8,
+    "pode_colocar_no_ar": false
+  },
+  "equipe": {
+    "ativos": 2,
+    "recebem_avisos": 0
+  },
+  "canais": [
+    {
+      "nome": "Telegram · final 0001",
+      "ativo": true,
+      "chave_texto": "não encontrada no servidor"
+    }
+  ],
+  "numeros": {
+    "hoje": {
+      "conversas": 0,
+      "passados_ao_vendedor": 0,
+      "visitas_marcadas": 0,
+      "vendas_registradas": 0
+    },
+    "mes": {
+      "conversas": 0,
+      "passados_ao_vendedor": 0,
+      "visitas_marcadas": 0,
+      "vendas_registradas": 0
+    }
+  },
+  "demo": false
+}

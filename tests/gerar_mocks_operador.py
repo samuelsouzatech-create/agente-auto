@@ -51,6 +51,9 @@ def test_gerar(monkeypatch):
 
     def guardar(nome, rota, metodo, resposta, tipo="resposta"):
         assert resposta.status_code < 500, (nome, resposta.text)
+        esperado = {"conflito": 409, "recusado": 422, "incompleto": 422, "invalida": 422, "nao_encontrada": 404,
+                    "sem_email": 422}.get(nome.rsplit("__", 1)[-1])
+        assert esperado is None or resposta.status_code == esperado, (nome, resposta.status_code, resposta.text)
         (destino / f"{nome}.json").write_text(
             json.dumps(_limpar(resposta.json()), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         indice[f"{nome}.json"] = {"rota": rota, "metodo": metodo, "status": str(resposta.status_code), "tipo": tipo}
@@ -94,6 +97,11 @@ def test_gerar(monkeypatch):
     pedido("canais__pedido_novo", "/lojas/{loja_id}/canais", "post", canal)
     guardar("canais__ligado", "/lojas/{loja_id}/canais", "post", c.post(L + "/canais", json=canal, headers=h))
     canal_id = c.get(L + "/canais").json()["canais"][0]["id"]
+    from app import cofre
+    monkeypatch.setattr(cofre, "tem_chave", lambda: True)
+    monkeypatch.setattr(cofre, "guardar_token", lambda *a, **k: None)
+    guardar("canais_token__guardado", "/lojas/{loja_id}/canais/{canal_id}/token", "put",
+            c.put(f"{L}/canais/{canal_id}/token", json={"token": "7000000001:exemplo-que-nao-e-de-verdade"}, headers=h))
     guardar("canais_token__recusado", "/lojas/{loja_id}/canais/{canal_id}/token", "put",
             c.put(f"{L}/canais/{canal_id}/token", json={"token": "9999:outro"}, headers=h))
     guardar("canais_testar__ok", "/lojas/{loja_id}/canais/{canal_id}/testar", "post",
@@ -128,7 +136,8 @@ def test_gerar(monkeypatch):
     guardar("configuracao_assunto__salvo", "/lojas/{loja_id}/configuracao/{slug}", "put",
             c.put(L + "/configuracao/identidade", json=salvar, headers=h))
     guardar("configuracao_assunto__conflito", "/lojas/{loja_id}/configuracao/{slug}", "put",
-            c.put(L + "/configuracao/identidade", json=salvar, headers=h))
+            c.put(L + "/configuracao/identidade", headers=h,
+                  json={**salvar, "valores": {"nome_agente": "Bia"}, "confirmar": False}))
     versao = c.get(L + "/configuracao/identidade").json()["versao"]
     guardar("configuracao_assunto__recusado", "/lojas/{loja_id}/configuracao/{slug}", "put",
             c.put(L + "/configuracao/atendimento", headers=h,
@@ -156,6 +165,20 @@ def test_gerar(monkeypatch):
     guardar("lojas_ficha__ok", "/lojas/{loja_id}", "get", c.get(L))
     guardar("lojas_ficha__nao_encontrada", "/lojas/{loja_id}", "get", c.get(PREFIXO + "/lojas/999999"))
     guardar("resumo__ok", "/lojas/{loja_id}/resumo", "get", c.get(L + "/resumo"))
+
+    # sucesso do "Colocar no ar" e do "Reiniciar a demonstração" (regras de app/ trocadas só aqui)
+    from app import demo, implantacao, pessoas_de_teste
+    monkeypatch.setattr(demo, "reiniciar_demo", lambda loja_id: None)
+    monkeypatch.setattr(pessoas_de_teste, "criar_pessoas_de_teste", lambda loja_id, ator: [
+        {"papel": p, "nome": n, "email": f"{p}@exemplo.com", "senha": "senha-de-exemplo"}
+        for p, n in (("dono", "Dono Exemplo"), ("gestor", "Gestor Exemplo"), ("vendedor", "Vendedor Exemplo"))])
+    pedido("demo_reiniciar__pedido", "/lojas/{loja_id}/demo/reiniciar", "post", {"confirmar": True})
+    guardar("demo_reiniciar__ok", "/lojas/{loja_id}/demo/reiniciar", "post",
+            c.post(L + "/demo/reiniciar", json={"confirmar": True}, headers=h))
+    monkeypatch.setattr(implantacao, "faltando_para_o_ar", lambda loja_id: [])
+    pedido("no_ar__pedido", "/lojas/{loja_id}/no-ar", "post", {"nome_digitado": "Loja Exemplo Boa Vista"})
+    guardar("no_ar__ok", "/lojas/{loja_id}/no-ar", "post",
+            c.post(L + "/no-ar", json={"nome_digitado": "Loja Exemplo Boa Vista"}, headers=h))
 
     indice_arquivo.write_text(json.dumps(dict(sorted(indice.items())), ensure_ascii=False, indent=2) + "\n",
                               encoding="utf-8")

@@ -1,0 +1,67 @@
+{
+  "fusos": [
+    {
+      "valor": "America/Noronha",
+      "rotulo": "Fernando de Noronha"
+    },
+    {
+      "valor": "America/Recife",
+      "rotulo": "Recife (PE)"
+    },
+    {
+      "valor": "America/Fortaleza",
+      "rotulo": "Fortaleza (CE, MA, PI, RN, PB)"
+    },
+    {
+      "valor": "America/Maceio",
+      "rotulo": "Maceió (AL, SE)"
+    },
+    {
+      "valor": "America/Bahia",
+      "rotulo": "Salvador (BA)"
+    },
+    {
+      "valor": "America/Belem",
+      "rotulo": "Belém (PA, AP)"
+    },
+    {
+      "valor": "America/Araguaina",
+      "rotulo": "Palmas (TO)"
+    },
+    {
+      "valor": "America/Sao_Paulo",
+      "rotulo": "Brasília e São Paulo (DF, SP, RJ, MG, ES, GO e Sul)"
+    },
+    {
+      "valor": "America/Campo_Grande",
+      "rotulo": "Campo Grande (MS)"
+    },
+    {
+      "valor": "America/Cuiaba",
+      "rotulo": "Cuiabá (MT)"
+    },
+    {
+      "valor": "America/Porto_Velho",
+      "rotulo": "Porto Velho (RO)"
+    },
+    {
+      "valor": "America/Boa_Vista",
+      "rotulo": "Boa Vista (RR)"
+    },
+    {
+      "valor": "America/Manaus",
+      "rotulo": "Manaus (AM)"
+    },
+    {
+      "valor": "America/Rio_Branco",
+      "rotulo": "Rio Branco (AC)"
+    }
+  ],
+  "fuso_padrao": "America/Recife",
+  "segmentos": [
+    {
+      "valor": "veiculos",
+      "rotulo": "Veículos"
+    }
+  ]
+}

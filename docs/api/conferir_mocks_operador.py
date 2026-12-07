@@ -57,6 +57,19 @@ def horarios_sem_fuso(valor, caminho="$"):
     return ruins
 
 
+_CARA_DE_TOKEN = re.compile(r"\b\d{6,}:[A-Za-z0-9_-]{20,}|\bEAA[A-Za-z0-9]{20,}")
+
+
+def _tem_token(dado) -> bool:
+    """Campo chamado token, ou valor com cara de token (Telegram ou Meta). A PALAVRA "token" num texto da tela
+    ("Colar o token") pode: é o nome do botão que a especificação pede."""
+    if isinstance(dado, dict):
+        return any(str(k).lower() == "token" or _tem_token(v) for k, v in dado.items())
+    if isinstance(dado, list):
+        return any(_tem_token(v) for v in dado)
+    return isinstance(dado, str) and bool(_CARA_DE_TOKEN.search(dado))
+
+
 def conferir() -> list[str]:
     doc = carregar()
     erros = []
@@ -88,8 +101,8 @@ def conferir() -> list[str]:
         for e in validador(doc, schema).iter_errors(dado):
             erros.append(f"{nome}: {'/'.join(map(str, e.path)) or '$'}: {e.message}")
         erros += [f"{nome}: horário sem fuso em {c}" for c in horarios_sem_fuso(dado)]
-        if "token" in json.dumps(dado):
-            erros.append(f"{nome}: dado falso com 'token' (o token nunca sai da API)")
+        if _tem_token(dado):
+            erros.append(f"{nome}: dado falso com token (o token nunca sai da API)")
         if info["tipo"] == "resposta" and info["status"].startswith("2"):
             com_sucesso.add((info["rota"], info["metodo"]))
     for rota, metodos in doc["paths"].items():
