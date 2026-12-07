@@ -90,6 +90,7 @@ ROTULOS = {
     "pediu_tempo": "Pediu um tempo",
     "ja_comprou": "Já comprou",
     "teto_atingido": "Já recebeu o número máximo de contatos",
+    "experiencia": "Desligado durante o período de experiência",                # M9 (OP5)
     "bloqueado_pela_loja": "A loja marcou para não enviar",
     "com_vendedor": "Conversa com vendedor",
     "carencia": "Pausa depois do atendimento com vendedor ou da visita marcada",
@@ -642,6 +643,9 @@ def _decidir(loja, loja_id: int, lead_id: str, canal: str, agora: datetime, font
     if len(toques) >= _max_toques(loja):
         return nao("teto_atingido")
     toque = len(toques) + 1
+    from app.experiencia import envio_liberado
+    if not envio_liberado(loja, "remarketing", toque):   # M9 (OP5): na experiência, só o que a chave deixa
+        return nao("experiencia", toque=toque)
     abre = _abertura(loja, toque)              # RG3b: o 1º toque tem faixa própria (9-20, todo dia)
     recentes = sorted(fonte.enviados_30d())
     freio = _max_toques_30d(loja)

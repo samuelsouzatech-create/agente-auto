@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Léo — API do painel do operador
-  version: 0.4.0
+  version: 0.5.0
   description: |
     Contrato da API do OPERADOR (Maratona 9, decisões D2 e D4). Separada da API do painel do cliente
     (openapi.yaml): outro processo, outro prefixo, outro cookie. Só o operador (papel operador, sem loja) entra.
@@ -30,6 +30,7 @@ tags:
   - {name: Custos e preços}
   - {name: Ver como a loja}
   - {name: Instagram}
+  - {name: Experiência}
 security:
   - sessao: []
 paths:
@@ -1481,6 +1482,103 @@ paths:
           content: {application/json: {schema: {$ref: "#/components/schemas/PedidosDeExclusao"}}}
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/experiencia:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Experiência]
+      summary: "Período de experiência da loja: situação, contador de dias e o aviso do dia (null = nunca começou)"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/TelaDaExperiencia"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/experiencia/iniciar:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Experiência]
+      summary: "Começar a experiência hoje (loja no ar, sem modo sombra; dias = o padrão da loja se vazio)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/IniciarExperiencia"}}}
+      responses:
+        "200":
+          description: Feito (a tela da experiência, já atualizada).
+          content: {application/json: {schema: {$ref: "#/components/schemas/TelaDaExperiencia"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/experiencia/prorrogar:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Experiência]
+      summary: "Prorrogar N dias (vencida: conta a partir de hoje)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/ProrrogarExperiencia"}}}
+      responses:
+        "200":
+          description: Feito (a tela da experiência, já atualizada).
+          content: {application/json: {schema: {$ref: "#/components/schemas/TelaDaExperiencia"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/experiencia/converter:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Experiência]
+      summary: "Converter em cliente (tira as restrições da experiência)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      responses:
+        "200":
+          description: Feito (a tela da experiência, já atualizada).
+          content: {application/json: {schema: {$ref: "#/components/schemas/TelaDaExperiencia"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/experiencia/encerrar:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Experiência]
+      summary: "Encerrar: pausa os envios agora e desliga o atendimento no dia e hora da loja escolhidos"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/EncerrarExperiencia"}}}
+      responses:
+        "200":
+          description: Feito (a tela da experiência, já atualizada).
+          content: {application/json: {schema: {$ref: "#/components/schemas/TelaDaExperiencia"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/experiencia/relatorio:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Experiência]
+      summary: "Relatório do período: números reais do banco, com a fonte de cada um; 'não medido' quando não dá"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/RelatorioDaExperiencia"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
 components:
   securitySchemes:
     sessao: {type: apiKey, in: cookie, name: leo_operador}
@@ -1490,7 +1588,7 @@ components:
       name: slug
       in: path
       required: true
-      schema: {type: string, enum: [identidade, atendimento, handoff, financiamento, plano, dados, regras, instagram]}
+      schema: {type: string, enum: [identidade, atendimento, handoff, financiamento, plano, dados, regras, instagram, experiencia]}
     PessoaId: {name: pessoa_id, in: path, required: true, schema: {type: integer}}
     CanalId: {name: canal_id, in: path, required: true, schema: {type: integer}}
     Csrf:
@@ -1524,6 +1622,107 @@ components:
       description: Tentativas demais. Espere alguns minutos.
       content: {application/json: {schema: {$ref: "#/components/schemas/Erro"}}}
   schemas:
+    EstadoDaExperiencia:
+      type: string
+      enum: [em_andamento, vencida, convertida, encerrada]
+    ContadorDaExperiencia:
+      type: object
+      required: [estado, rotulo, texto, dia, dias, faltam]
+      additionalProperties: false
+      properties:
+        estado: {$ref: "#/components/schemas/EstadoDaExperiencia"}
+        rotulo: {type: string}
+        texto: {type: string}
+        dia: {type: integer}
+        dias: {type: integer}
+        faltam: {type: integer}
+    SituacaoDaExperiencia:
+      type: object
+      required: [estado, rotulo, texto, aviso, dia, dias, faltam, inicio, ultimo_dia, desliga_em,
+                 atendimento_desligado, pode_escolher]
+      additionalProperties: false
+      properties:
+        estado: {$ref: "#/components/schemas/EstadoDaExperiencia"}
+        rotulo: {type: string}
+        texto: {type: string}
+        aviso: {type: string}
+        dia: {type: integer}
+        dias: {type: integer}
+        faltam: {type: integer}
+        inicio: {type: string}
+        ultimo_dia: {type: string}
+        desliga_em: {type: [string, "null"]}
+        atendimento_desligado: {type: boolean}
+        pode_escolher: {type: boolean}
+    TelaDaExperiencia:
+      type: object
+      required: [situacao, dias_padrao, como_funciona, encerrar_explica]
+      additionalProperties: false
+      properties:
+        situacao:
+          oneOf:
+            - {type: "null"}
+            - {$ref: "#/components/schemas/SituacaoDaExperiencia"}
+        dias_padrao: {type: integer}
+        como_funciona: {type: string}
+        encerrar_explica: {type: string}
+    IniciarExperiencia:
+      type: object
+      properties:
+        dias: {type: [integer, "null"]}
+    ProrrogarExperiencia:
+      type: object
+      required: [dias]
+      properties:
+        dias: {type: integer}
+    EncerrarExperiencia:
+      type: object
+      required: [dia, hora]
+      properties:
+        dia: {type: string, description: "AAAA-MM-DD, dia da loja"}
+        hora: {type: string, description: "HH:MM, hora da loja"}
+    NumeroDoRelatorio:
+      type: object
+      required: [rotulo, valor, texto, medido, fonte]
+      additionalProperties: false
+      properties:
+        rotulo: {type: string}
+        valor: {type: [number, "null"]}
+        texto: {type: string}
+        medido: {type: boolean}
+        fonte: {type: string}
+    RelatorioDaExperiencia:
+      type: object
+      required: [loja, situacao, inicio, ultimo_dia, periodo, numeros, mais_procurados, mais_procurados_fonte,
+                 nao_medido]
+      additionalProperties: false
+      properties:
+        loja: {type: string}
+        situacao:
+          type: object
+          required: [estado, rotulo, texto, dias, dia]
+          additionalProperties: false
+          properties:
+            estado: {$ref: "#/components/schemas/EstadoDaExperiencia"}
+            rotulo: {type: string}
+            texto: {type: string}
+            dias: {type: integer}
+            dia: {type: integer}
+        inicio: {type: string}
+        ultimo_dia: {type: string}
+        periodo: {type: string}
+        numeros: {type: array, items: {$ref: "#/components/schemas/NumeroDoRelatorio"}}
+        mais_procurados:
+          type: array
+          items:
+            type: object
+            required: [item, clientes]
+            additionalProperties: false
+            properties:
+              item: {type: string}
+              clientes: {type: integer}
+        mais_procurados_fonte: {type: string}
+        nao_medido: {type: array, items: {type: string}}
     Erro:
       type: object
       required: [codigo, mensagem]
@@ -1625,6 +1824,11 @@ components:
         canais: {type: array, items: {$ref: "#/components/schemas/CanalDaLoja"}}
         alertas: {type: integer}
         alertas_vermelhos: {type: integer}
+        experiencia:
+          description: OP5. Contador da experiência; null = a loja não tem experiência.
+          oneOf:
+            - {type: "null"}
+            - {$ref: "#/components/schemas/ContadorDaExperiencia"}
     VisaoGeral:
       type: object
       required: [atualizado_em, saude, numeros, alertas, lojas]

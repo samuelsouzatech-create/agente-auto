@@ -187,6 +187,9 @@ def rodar_reativacao(agora: datetime | None = None, *, envio_real: bool | None =
                 continue
             if em_sombra(loja_id):          # L9: loja em sombra não manda nada
                 continue
+            from app.experiencia import envio_liberado
+            if not envio_liberado(loja, "reativacao"):      # M9 (OP5): desligada na experiência (padrão)
+                continue
             if not no_horario_de_envio(loja, agora):
                 continue
             real = real_para(loja, "reativacao", envio_real)

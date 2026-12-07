@@ -437,3 +437,83 @@ def test_gerar_op4(monkeypatch):
             c.get(f"{PREFIXO}/lojas/{loja}/configuracao/instagram"))
     indice_arquivo.write_text(json.dumps(dict(sorted(indice.items())), ensure_ascii=False, indent=2) + "\n",
                               encoding="utf-8")
+
+
+def test_gerar_op5(monkeypatch):
+    """OP5: período de experiência e o relatório (com dados de exemplo gravados no banco de teste)."""
+    from datetime import timedelta
+
+    from app.estado_loja import colocar_no_ar
+    from app.relogio import agora_utc, dia_local, para_banco
+    from app.lojas import carregar_loja
+    from banco import conectar
+
+    destino = Path(os.environ.get("MOCKS_DESTINO") or RAIZ / "docs" / "api" / "mocks_operador")
+    indice_arquivo = destino / "_indice.json"
+    indice = json.loads(indice_arquivo.read_text(encoding="utf-8"))
+    cliente_redis = fakeredis.FakeRedis(decode_responses=True)
+    monkeypatch.setattr(vg, "cliente_redis", lambda: cliente_redis)
+
+    autenticacao.criar_usuario_com_login(None, "Operador Exemplo", "operador", "operador@exemplo.com", SENHA)
+    loja = criar_loja("Loja Exemplo Boa Vista", "veiculos")
+    outra = criar_loja("Loja Exemplo Casa Forte", "veiculos")
+    em_teste = criar_loja("Loja Exemplo Graças", "veiculos")
+    for l in (loja, outra):
+        colocar_no_ar(l)
+
+    c = TestClient(criar_app(), base_url="https://testserver")
+    eu = c.post(PREFIXO + "/auth/entrar", json={"email": "operador@exemplo.com", "senha": SENHA}).json()
+    c.headers[CABECALHO_CSRF] = eu["csrf"]
+    L = f"{PREFIXO}/lojas/{loja}/experiencia"
+    R = "/lojas/{loja_id}/experiencia"
+
+    def guardar(nome, rota, metodo, resposta, esperado=200):
+        assert resposta.status_code == esperado, (nome, resposta.status_code, resposta.text)
+        (destino / f"{nome}.json").write_text(
+            json.dumps(_limpar(resposta.json()), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        indice[f"{nome}.json"] = {"rota": rota, "metodo": metodo, "status": str(resposta.status_code),
+                                  "tipo": "resposta" if esperado < 300 else "erro"}
+
+    guardar("experiencia__nenhuma", R, "get", c.get(L))
+    guardar("experiencia_iniciar__recusado", R + "/iniciar", "post",
+            c.post(f"{PREFIXO}/lojas/{em_teste}/experiencia/iniciar", json={}), 422)
+    guardar("experiencia_iniciar__ok", R + "/iniciar", "post", c.post(L + "/iniciar", json={}))
+    # 12 dias atrás: hoje é o dia 13 de 14 (aparece o aviso "Falta 1 dia").
+    agora = agora_utc()
+    inicio = dia_local(carregar_loja(loja), agora) - timedelta(days=12)
+    con = conectar()
+    con.execute("UPDATE experiencias SET inicio = ? WHERE loja_id = ?", (inicio.isoformat(), loja))
+    for i, (lead, nome) in enumerate((("5581999990001", "Carla"), ("5581999990002", "Rafael"),
+                                       ("5581999990003", "Bruna"))):
+        quando = agora - timedelta(days=10 - 3 * i, hours=2)
+        con.execute("INSERT INTO mensagens (lead_id, loja_id, canal, direcao, conteudo, criado_em) "
+                    "VALUES (?, ?, 'whatsapp', 'cliente', 'Oi, ainda tem o carro?', ?)", (lead, loja, para_banco(quando)))
+        con.execute("INSERT INTO mensagens (lead_id, loja_id, canal, direcao, conteudo, criado_em) "
+                    "VALUES (?, ?, 'whatsapp', 'leo', 'Tem sim.', ?)",
+                    (lead, loja, para_banco(quando + timedelta(seconds=35 + 10 * i))))
+    con.execute("INSERT INTO agendamentos (lead_id, loja_id, nome_cliente, tipo, data_hora, criado_em) VALUES "
+                "('5581999990001', ?, 'Carla', 'visita', '2026-12-20 10:00', ?)",
+                (loja, para_banco(agora - timedelta(days=9))))
+    con.execute("INSERT INTO handoffs (lead_id, loja_id, motivo, criado_em, assumido_em) VALUES "
+                "('5581999990002', ?, 'quer negociar', ?, ?)",
+                (loja, para_banco(agora - timedelta(days=7)), para_banco(agora - timedelta(days=7) + timedelta(minutes=4))))
+    con.execute("INSERT INTO uso_custos (loja_id, lead_id, canal, custo_llm, custo_meta, criado_em) VALUES "
+                "(?, '5581999990001', 'whatsapp', 0.42, 0, ?)", (loja, para_banco(agora - timedelta(days=8))))
+    con.commit()
+    con.close()
+    guardar("experiencia__ok", R, "get", c.get(L))
+    guardar("experiencia_relatorio__ok", R + "/relatorio", "get", c.get(L + "/relatorio"))
+    guardar("experiencia_prorrogar__ok", R + "/prorrogar", "post", c.post(L + "/prorrogar", json={"dias": 7}))
+    guardar("experiencia_prorrogar__recusado", R + "/prorrogar", "post", c.post(L + "/prorrogar", json={"dias": 0}), 422)
+    O = f"{PREFIXO}/lojas/{outra}/experiencia"
+    c.post(O + "/iniciar", json={"dias": 14})
+    guardar("experiencia_converter__ok", R + "/converter", "post", c.post(O + "/converter"))
+    c.post(O + "/iniciar", json={"dias": 14})
+    amanha = (dia_local(carregar_loja(outra), agora) + timedelta(days=1)).isoformat()
+    guardar("experiencia_encerrar__ok", R + "/encerrar", "post",
+            c.post(O + "/encerrar", json={"dia": amanha, "hora": "18:00"}))
+    guardar("configuracao_assunto__experiencia", "/lojas/{loja_id}/configuracao/{slug}", "get",
+            c.get(f"{PREFIXO}/lojas/{loja}/configuracao/experiencia"))
+    guardar("visao_geral__com_experiencia", "/visao-geral", "get", c.get(PREFIXO + "/visao-geral"))
+    indice_arquivo.write_text(json.dumps(dict(sorted(indice.items())), ensure_ascii=False, indent=2) + "\n",
+                              encoding="utf-8")

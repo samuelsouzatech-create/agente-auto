@@ -330,4 +330,11 @@ def rodar_ciclo(agora: datetime | None = None, *, vivo=None) -> dict:
     saida["parados"] = fechar_parados(agora)
     avisar_que_esta_vivo(vivo)
     saida["sumidos"] = vendedor_sumido.cuidar_dos_sumidos(agora, vivo=vivo)
+    avisar_que_esta_vivo(vivo)
+    from app import experiencia                                    # M9 (OP5): avisos da experiência ao operador
+    try:
+        saida["experiencia"] = experiencia.verificar_alertas(agora)
+    except Exception as erro:                                      # o aviso nunca trava o resto do relógio
+        print(f"[Alertas] Erro nos avisos da experiência: {type(erro).__name__}")
+        saida["experiencia"] = 0
     return saida

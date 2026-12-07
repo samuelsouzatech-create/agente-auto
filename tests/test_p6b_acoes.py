@@ -581,3 +581,46 @@ CENARIOS.update({
         lambda s: _demo.reiniciar_demo(s["id"], indexar=False),
         "SELECT COUNT(*) FROM vendas WHERE loja_id = 1"),
 })
+
+
+# ------------------------------------------------------------ M9 (OP5): período de experiência
+from datetime import datetime as _dt, timedelta as _td, timezone as _tz
+
+from app import experiencia as _exp
+
+
+def _prep_no_ar():
+    import banco
+    conexao = banco.conectar()
+    conexao.execute("INSERT INTO estado_lojas (loja_id, estado, no_ar_em) VALUES (1, 'no_ar', ?) "
+                    "ON CONFLICT (loja_id) DO UPDATE SET estado = 'no_ar'", ("2026-12-01 12:00:00",))
+    conexao.commit()
+    conexao.close()
+    return {}
+
+
+def _prep_experiencia():
+    import banco
+    _prep_no_ar()
+    conexao = banco.conectar()
+    conexao.execute("INSERT INTO experiencias (loja_id, inicio, dias) VALUES (1, '2026-12-01', 14)")
+    conexao.commit()
+    conexao.close()
+    return {}
+
+
+CENARIOS.update({
+    "experiencia_iniciar": (
+        _prep_no_ar, lambda s: _exp.iniciar(1),
+        "SELECT COUNT(*) FROM experiencias"),
+    "experiencia_prorrogar": (
+        _prep_experiencia, lambda s: _exp.prorrogar(1, 7),
+        "SELECT COALESCE(SUM(dias), 0) FROM experiencias"),
+    "experiencia_converter": (
+        _prep_experiencia, lambda s: _exp.converter(1),
+        "SELECT COUNT(*) FROM experiencias WHERE situacao = 'convertida'"),
+    "experiencia_encerrar": (
+        _prep_experiencia,
+        lambda s: _exp.encerrar(1, _dt.now(_tz.utc) + _td(hours=1)),
+        "SELECT COUNT(*) FROM experiencias WHERE situacao = 'encerrada'"),
+})

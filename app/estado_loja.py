@@ -223,6 +223,9 @@ def pode_responder(loja_id, tipo_de_canal: str, id_externo) -> bool:
     loja_id = exigir_loja(loja_id)
     if tipo_de_canal == CANAL_SIMULADOR:
         return True
+    from app.experiencia import atendimento_aberto      # M9 (OP5): experiência encerrada desliga o atendimento
+    if not atendimento_aberto(loja_id, str(id_externo or "").strip()):
+        return False
     if esta_no_ar(loja_id):
         return True
     numero = normalizar_id_externo(tipo_de_canal, id_externo)

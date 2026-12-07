@@ -232,8 +232,16 @@ def _c_atrasado(lj):                       # RG1: o 1º toque deveria ter saído
     return lj, L, "whatsapp", AGORA
 
 
+def _c_experiencia(lj):                    # M9 (OP5): na experiência, o 1º toque desligado pelo operador
+    _conversa(lj)
+    salvar_config(lj, {"experiencia.primeiro_toque": False}, "teste")
+    _sql("INSERT INTO experiencias (loja_id, inicio, dias) VALUES (?, '2026-01-01', 14)", (lj,))
+    return lj, L, "whatsapp", AGORA
+
+
 CENARIOS = {
     "elegivel": ("elegivel", _c_elegivel),
+    "experiencia": ("experiencia", _c_experiencia),             # M9 OP5
     "elegivel_telegram": ("elegivel", _c_elegivel_telegram),
     "loja_inativa": ("loja_inativa", _c_loja_inativa),
     "modulo_desligado": ("modulo_desligado", _c_modulo_desligado),

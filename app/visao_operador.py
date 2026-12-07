@@ -121,8 +121,9 @@ def _gasto_ia_hoje(agora: datetime) -> dict[int, float]:
     return {int(l["loja_id"]): float(l["ia"]) for l in linhas}
 
 
-def _loja(d: dict, alertas: list[dict], gasto_hoje: dict[int, float]) -> dict:
+def _loja(d: dict, alertas: list[dict], gasto_hoje: dict[int, float], experiencias: dict | None = None) -> dict:
     meus = [a for a in alertas if a.get("loja_id") == d["loja_id"]]
+    exp = (experiencias or {}).get(d["loja_id"])
     return {
         "loja_id": d["loja_id"], "nome": d["nome"], "ativa": bool(d["ativo"]),
         "situacao": d["estado"] if d["ativo"] else "desativada", "situacao_rotulo": d["estado_rotulo"],
@@ -132,6 +133,9 @@ def _loja(d: dict, alertas: list[dict], gasto_hoje: dict[int, float]) -> dict:
         "canais": [{"canal": c["canal"], "nome": nome_do_canal(c["canal"]), "situacao": c["situacao"]}
                    for c in d["canais"]],
         "alertas": len(meus), "alertas_vermelhos": sum(1 for a in meus if a["nivel"] == vg.VERMELHO),
+        # M9 (OP5): o contador da experiência (None = a loja não tem experiência)
+        "experiencia": None if exp is None else {k: exp[k] for k in ("estado", "rotulo", "texto", "dia", "dias",
+                                                                       "faltam")},
     }
 
 
@@ -143,8 +147,14 @@ def visao_geral(agora: datetime | None = None, cliente=None) -> dict:
     itens, s = _saude(agora, cliente, parados)
     alertas = [{"nivel": a["nivel"], "tipo": a["tipo"], "loja_id": a["loja_id"], "texto": a["texto"]}
                for a in vg.alertas(dados, s)]
+    from app import experiencia                 # M9 (OP5): 3 dias antes, 1 dia antes, último dia e vencida
+    experiencias = experiencia.para_o_painel(agora)
+    nomes = {d["loja_id"]: d["nome"] for d in dados}
+    alertas += [{"nivel": e["nivel_do_aviso"], "tipo": "experiencia", "loja_id": loja_id,
+                 "texto": f"{nomes.get(loja_id, 'Loja')}: {e['aviso']}"}
+                for loja_id, e in sorted(experiencias.items()) if e["nivel_do_aviso"] and loja_id in nomes]
     gasto_hoje = _gasto_ia_hoje(agora)
-    lojas = [_loja(d, alertas, gasto_hoje) for d in dados]
+    lojas = [_loja(d, alertas, gasto_hoje, experiencias) for d in dados]
     ativas = [l for l in lojas if l["ativa"]]
     numeros = {
         "lojas": len(ativas),

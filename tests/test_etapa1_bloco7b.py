@@ -348,7 +348,7 @@ def test_etapa1_final_duas_lojas_cada_uma_com_seus_avisos(loja_b, telegram):
 
 # ---------------------------------------------------------------- runner e páginas
 def test_rodar_ciclo_e_runner():
-    assert set(alertas.rodar_ciclo(TERCA_15H)) == {"handoffs", "gastos", "parados", "sumidos"}   # M7 (V1): + chamado parado; V3: + vendedor sumido
+    assert set(alertas.rodar_ciclo(TERCA_15H)) == {"handoffs", "gastos", "parados", "sumidos", "experiencia"}   # M7 (V1): + chamado parado; V3: + vendedor sumido; M9 OP5: + experiência
     assert runner.main(["--uma-vez", "--sem-trava"]) == 0
 
 
