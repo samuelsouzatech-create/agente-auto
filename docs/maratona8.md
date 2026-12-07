@@ -354,3 +354,62 @@ git push origin main
 ### Decisão anotada
 - `modulos.whatsapp` saiu da tela (nenhum código lia; o WhatsApp liga e desliga pelo canal da loja). A chave continua
   aceita nas configurações já gravadas.
+
+---
+
+## Fechamento (07/12/2026)
+
+- **Energia:** na tomada; script de manter acordado (tela ligada) pelo WMI, PID 16632; suspensão e hibernação na
+  tomada desligadas durante o trabalho e restauradas no fim (suspender 15 min, hibernar 3 h).
+- **agente-auto:** `git merge --no-ff origin/estoque-2` na `main`, commit **`e8c7a16`**, sem conflito. Suíte completa:
+  **3694 passaram, 0 falhas** (o esperado). `main` enviada; tag **`agente-maratona8`**.
+- **leo-painel-web:** `git merge --no-ff origin/painel-estoque` na `main`, commit **`1f43842`**. `npm ci`, `npm test`
+  (**103 passaram**) e `npm run build` ok. `main` enviada; tag **`painel-v1.7`**.
+- **Antes do Docker:** rodavam 10 peças com os perfis **demo** e **telegram** (api-painel, operador, porteiro, postgres,
+  redis, relogio, simulador, telegram, vigia, webhook). Banco na versão 29: 5 lojas, 361 mensagens, 38 carros,
+  73 clientes (Capibaribe: 5 carros, 0 mensagens).
+- **Backup cifrado:** **`backups\leo_2026-12-07_091002.dump.cifrado`**, conferido (`scripts/backup.py conferir`:
+  restaurado num banco temporário, todas as tabelas com as mesmas contagens, "Tudo igual").
+- **Docker:** `docker compose --profile demo --profile telegram up -d --build`. O `migrar` aplicou **30 e 31**
+  (schema v31, 07/12 09:18 UTC). Contagens depois: iguais às de antes (inclusive a Capibaribe).
+  - **Achado:** o porteiro não subiu ("Address already in use"). Causa: ele tem IP FIXO na rede interna
+    (172.28.0.10), mas esse IP não está fora da faixa que o Docker dá às outras peças; com a peça nova (backup), a
+    ordem mudou e o **telegram** pegou o .10 antes. Contorno (sem mexer em código): parar o telegram, subir o porteiro,
+    ligar o telegram de novo (ficou com o .12). **Pode voltar** em qualquer `up` que recrie as peças. Conserto sugerido
+    (próximo bloco, não feito aqui): no `docker-compose.yml`, `ip_range: 172.28.0.128/25` na rede `interna`, para as
+    peças sem IP fixo pegarem só da metade de cima.
+  - Resultado: **11 peças "healthy"** (as 10 + o telegram, que estava ligado): api-painel, backup, operador, porteiro,
+    postgres, redis, relogio, simulador, telegram, vigia, webhook. A peça backup ligou sem reclamar de variável e já
+    fez o backup do dia (09:18 UTC, ver a resposta b).
+- **Nomes do `.env.example` que faltam no `.env`** (só os nomes; todos OPCIONAIS, comentados no exemplo; a aplicação
+  não exige nenhum deles): `INSTAGRAM_API_URL`, `INSTAGRAM_API_VERSAO`, `INSTAGRAM_TOKEN_LOJA1` (têm padrão / token por
+  loja vem do cadastro), `LEO_DOMINIO`, `PORTEIRO_IP` (só no servidor), `LEO_BACKUP_HORA`, `LEO_BACKUP_COPIAS`,
+  `LEO_BACKUP_CONFERIR_DIA` (têm padrão: 03:00, 14, domingo), `LEO_BACKUP_NUVEM_*` (6 nomes; sem eles o backup fica na
+  pasta), `LEO_ERROS_DSN`, `LEO_ERROS_AMBIENTE` (sem eles o serviço de erros fica desligado).
+
+### Perguntas
+**a) Fila durável: o texto sai do Redis depois de confirmado? E sem confirmar?**
+- Confirmada a mensagem (o trabalho terminou, com ou sem erro comum), a entrada **é apagada na hora**: o texto do
+  cliente e a resposta guardada saem do Redis (`app/fila.confirmar`).
+- Sem confirmação (o webhook morreu no meio), o webhook retoma em até 1 minuto depois de ligar e confirma no fim.
+  Se nunca for retomada, **a entrada some sozinha em 3 dias** (`TTL_S`, prazo posto quando a mensagem entra; anotar a
+  etapa não renova o prazo). Fica só, no índice `fila:pendentes`, o nome da entrada (canal + número da mensagem na
+  Meta, sem texto), tirado na próxima conferência depois que a entrada vence. **Há prazo: nada a reportar.**
+- Exceção que também se resolve: mensagem juntada numa rajada de outra execução é confirmada pela dona da rajada.
+
+**b) Backup às 03:00 com o PC dormindo**
+- A peça de backup confere a cada minuto: "já passou das 03:00 de hoje e o backup de hoje ainda não deu certo?".
+  Então, **quando o PC acorda no mesmo dia (depois das 03:00), ela faz o backup atrasado em até 1 minuto** (foi o que
+  aconteceu hoje às 09:18 UTC, logo depois de ligar). Ela não espera o dia seguinte.
+- Se o PC acordar **antes das 03:00 do dia seguinte** (dormiu o dia todo), ela espera as 03:00 desse dia: o backup do
+  dia em que ele dormiu inteiro não é feito depois.
+- **O vigia** avisa "o backup do dia não rodou" só quando o último backup certo tem **mais de 26 h**. Ele repete no
+  máximo **1 aviso a cada 30 minutos** enquanto o problema continuar, e manda "voltou ao normal" quando o backup sai.
+  Na prática: PC acorda às 08:00 do mesmo dia → o backup sai em 1 minuto; pode chegar 1 aviso (se a conferência do
+  vigia vier antes do backup) e logo o "voltou ao normal". PC que dormiu o dia inteiro e acorda à 01:00 → cerca de 4
+  avisos (01:00, 01:30, 02:00, 02:30) até o backup das 03:00, e então "voltou ao normal". O vigia também dorme com o
+  PC: enquanto o PC dorme, ninguém avisa (para isso, o monitor de fora).
+- Falhou: nova tentativa a cada hora, até 3 no dia.
+
+- **Mapa do sistema** (`docs/mapa_do_sistema.md`): 2.4 (webhook reiniciou → fila durável), 2.5 (tirada a frase dos
+  "21 passos"), 6.3 (linha em branco entre a 30 e a 31) e 10 (próxima migração: `migracoes/032_<nome>.sql`).
