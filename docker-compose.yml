@@ -249,6 +249,10 @@ networks:
     ipam:
       config:
         - subnet: 172.28.0.0/24
+          # M9 OP0: as peças sem IP fixo pegam só da metade de cima (172.28.0.128 a .255). O IP fixo do
+          # porteiro (172.28.0.10) fica fora dessa faixa: nenhuma peça o pega antes dele (em 07/12/2026 o
+          # telegram pegou o .10 e o porteiro não subiu).
+          ip_range: 172.28.0.128/25
 
 volumes:
   leo_banco:
