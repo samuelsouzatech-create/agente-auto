@@ -71,6 +71,9 @@ CHAVES_DO_OPERADOR = frozenset({
     "handoff.assumido_reaviso_min", "handoff.assumido_gestor_min", "handoff.assumido_leo_volta_min",
     "instagram.limite_private_replies_h",
     "modo_sombra",                                   # L9: só o operador liga/desliga
+    # M9 (OP5, D7): período de experiência; o que fica ligado durante ele é escolha do operador, por loja
+    "experiencia.dias_padrao", "experiencia.cutucada", "experiencia.primeiro_toque",
+    "experiencia.demais_toques", "experiencia.reativacao", "experiencia.pos_venda",
 })
 
 # ---------------------------------------------------------------------
@@ -144,6 +147,9 @@ PADROES: dict = {
     "custos": {"teto_diario_llm": None},
     "envio_real": {"remarketing": False, "pos_venda": False, "reativacao": False},
     "dados": {"retencao_dias": None},            # a definir com o advogado
+    # M9 (OP5, D7): na experiência ficam ligados só a cutucada e o 1º toque (clientes reais, sem modo sombra)
+    "experiencia": {"dias_padrao": 14, "cutucada": True, "primeiro_toque": True, "demais_toques": False,
+                    "reativacao": False, "pos_venda": False},
 }
 
 
@@ -324,6 +330,9 @@ EDITAVEIS: dict[str, Callable] = {
     "handoff.assumido_gestor_min": _int(1, 480),                   # M7 (V3)
     "handoff.assumido_leo_volta_min": _int(1, 720),                # M7 (V3)
     "remarketing.cutucada_min": _int(1, 60),                       # RG3b
+    "experiencia.dias_padrao": _int(1, 90),                        # M9 (OP5)
+    "experiencia.cutucada": _bool, "experiencia.primeiro_toque": _bool, "experiencia.demais_toques": _bool,
+    "experiencia.reativacao": _bool, "experiencia.pos_venda": _bool,
     "remarketing.primeiro_toque_h": _int(1, 72),                   # RG3b: era _int(20, 720)
     "remarketing.faixa_inicio": _int(0, 23),                       # RG3b
     "remarketing.faixa_fim": _int(1, 24),                          # RG3b
