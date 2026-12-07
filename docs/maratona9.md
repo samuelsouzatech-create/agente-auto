@@ -159,6 +159,10 @@ Listadas no `docs/operador_react.md` (seção 9). As construídas entram no diá
 - `operador/src/testes/op3-telas.test.tsx`: 11 testes (corpo e CSRF de cada escrita, conflito, prévia antes de
   gravar, confirmação antes de apagar).
 
+### Suíte do OP3
+- agente-auto: `python -m pytest -q` -> **3759 passed**, 105 deselected (40 min).
+- leo-painel-web: `npm test` -> 134 passed; `npm run build` e `npm run build:operador` ok.
+
 ### Paridade com o Streamlit (OP3)
 | Tela do Streamlit | No painel novo | Observação |
 |---|---|---|
