@@ -111,8 +111,11 @@ def em_experiencia(loja_id, agora: datetime | None = None) -> bool:
 def envio_liberado(loja, tipo: str, toque: int | None = None) -> bool:
     """Durante a experiência (em andamento ou vencida), só sai o que a chave da loja deixa. Fora dela: tudo como
     antes (a regra de cada envio continua valendo)."""
-    if not em_experiencia(loja.id):
-        return True
+    return not em_experiencia(loja.id) or liberado_na_experiencia(loja, tipo, toque)
+
+
+def liberado_na_experiencia(loja, tipo: str, toque: int | None = None) -> bool:
+    """A chave da loja para este envio (vale só quando a loja está em experiência)."""
     if tipo == "remarketing":
         chave = "experiencia.primeiro_toque" if (toque or 1) <= 1 else "experiencia.demais_toques"
     else:

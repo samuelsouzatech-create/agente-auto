@@ -131,6 +131,12 @@
     "status": "200",
     "tipo": "resposta"
   },
+  "configuracao_assunto__experiencia.json": {
+    "rota": "/lojas/{loja_id}/configuracao/{slug}",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
   "configuracao_assunto__identidade.json": {
     "rota": "/lojas/{loja_id}/configuracao/{slug}",
     "metodo": "get",
@@ -398,6 +404,60 @@
   "estoque_vendido_na_loja__ok.json": {
     "rota": "/lojas/{loja_id}/estoque/{item_id}/vendido-na-loja",
     "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "experiencia__nenhuma.json": {
+    "rota": "/lojas/{loja_id}/experiencia",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "experiencia__ok.json": {
+    "rota": "/lojas/{loja_id}/experiencia",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "experiencia_converter__ok.json": {
+    "rota": "/lojas/{loja_id}/experiencia/converter",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "experiencia_encerrar__ok.json": {
+    "rota": "/lojas/{loja_id}/experiencia/encerrar",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "experiencia_iniciar__ok.json": {
+    "rota": "/lojas/{loja_id}/experiencia/iniciar",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "experiencia_iniciar__recusado.json": {
+    "rota": "/lojas/{loja_id}/experiencia/iniciar",
+    "metodo": "post",
+    "status": "422",
+    "tipo": "erro"
+  },
+  "experiencia_prorrogar__ok.json": {
+    "rota": "/lojas/{loja_id}/experiencia/prorrogar",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "experiencia_prorrogar__recusado.json": {
+    "rota": "/lojas/{loja_id}/experiencia/prorrogar",
+    "metodo": "post",
+    "status": "422",
+    "tipo": "erro"
+  },
+  "experiencia_relatorio__ok.json": {
+    "rota": "/lojas/{loja_id}/experiencia/relatorio",
+    "metodo": "get",
     "status": "200",
     "tipo": "resposta"
   },
@@ -711,6 +771,12 @@
     "rota": "/lojas/{loja_id}/ver-como/conversas/{lead_id}/venda",
     "metodo": "post",
     "status": "201",
+    "tipo": "resposta"
+  },
+  "visao_geral__com_experiencia.json": {
+    "rota": "/visao-geral",
+    "metodo": "get",
+    "status": "200",
     "tipo": "resposta"
   },
   "visao_geral__nao_autenticado.json": {

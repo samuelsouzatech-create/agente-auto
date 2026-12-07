@@ -6,7 +6,7 @@
   "versao": 3,
   "ultima_alteracao": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 18:51"
+    "quando": "hoje 19:24"
   },
   "a_confirmar": 4,
   "campos": [
@@ -99,7 +99,7 @@
   "pode_desfazer": true,
   "desfazer": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 18:51",
+    "quando": "hoje 19:24",
     "itens": [
       {
         "rotulo": "Nome do agente",

@@ -257,8 +257,8 @@ def test_relatorio_com_numeros_reais(em_exp):
     _sql("INSERT INTO handoffs (lead_id, loja_id, motivo, criado_em) VALUES ('L2', ?, 'x', ?)", (a, para_banco(dia(3))))
     _sql("INSERT INTO remarketing_cutucadas (loja_id, lead_id, canal, silencio_de, estado, criado_em) "
          "VALUES (?, 'L2', 'whatsapp', 'x', 'enviado', ?)", (a, para_banco(dia(3, 2))))
-    _sql("INSERT INTO uso_custos (loja_id, lead_id, canal, custo_llm, custo_meta, criado_em) VALUES (?, 'L1', "
-         "'whatsapp', 0.5, 0, ?)", (a, para_banco(dia(2))))
+    _sql("INSERT INTO uso_custos (loja_id, lead_id, canal, execucao_id, custo_llm, custo_meta, criado_em) VALUES (?, 'L1', "
+         "'whatsapp', 'e1', 0.5, 0, ?)", (a, para_banco(dia(2))))
     r = relatorio(a, dia(5))
     n = {x["rotulo"]: x for x in r["numeros"]}
     assert n["Conversas"]["valor"] == 2

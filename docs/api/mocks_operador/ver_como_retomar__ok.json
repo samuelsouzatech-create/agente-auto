@@ -13,14 +13,14 @@
   "marcados": [],
   "pausas": [
     {
-      "quando": "hoje 18:51",
+      "quando": "hoje 19:24",
       "acao": "Retomou",
       "quem": "Operador Exemplo",
       "papel": "operador",
       "motivo": ""
     },
     {
-      "quando": "hoje 18:51",
+      "quando": "hoje 19:24",
       "acao": "Pausou",
       "quem": "Operador Exemplo",
       "papel": "operador",

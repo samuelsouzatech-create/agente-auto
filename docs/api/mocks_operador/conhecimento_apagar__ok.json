@@ -4,7 +4,7 @@
     {
       "id": 1,
       "titulo": "Garantia",
-      "atualizado": "hoje 18:51",
+      "atualizado": "hoje 19:24",
       "versao": {
         "titulo": "Garantia",
         "texto": "Garantia de 6 meses."
@@ -13,11 +13,11 @@
   ],
   "ultima_alteracao": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 18:51"
+    "quando": "hoje 19:24"
   },
   "desfazer": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 18:51",
+    "quando": "hoje 19:24",
     "texto": "Traz de volta o documento apagado \"Documentos\""
   },
   "mensagem": "Documentos: apagado. Dá para trazer de volta com Desfazer.",

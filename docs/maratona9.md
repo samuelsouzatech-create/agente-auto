@@ -221,3 +221,51 @@ Listadas no `docs/operador_react.md` (seção 9). As construídas entram no diá
 
 ### Perguntas para o Samuel
 1. Quer um vínculo manual post -> item (para post sem o nome do item na legenda)? Hoje o vínculo é só a legenda.
+
+## OP5 — Período de experiência e relatório (branches `operador-5` e `operador-web-5`, tags `op5` e `opw5`)
+
+### agente-auto
+- **Migração 33** (`experiencias`): uma linha por loja (início no dia da loja, dias, situação em_andamento /
+  convertida / encerrada, hora de desligar). Tem `loja_id`: entrou na tranca (RLS `leo_por_loja` + chave para `lojas`).
+  "Vencida" não é gravada: é a experiência em andamento depois do último dia (conta com o relógio único).
+- **Chaves da loja (só o operador, `CHAVES_DO_OPERADOR`)**: `experiencia.dias_padrao` (14), `experiencia.cutucada`
+  (ligada), `experiencia.primeiro_toque` (ligado), `experiencia.demais_toques`, `experiencia.reativacao`,
+  `experiencia.pos_venda` (desligados). Grupo "Experiência" em `config_tela`; no painel novo é o assunto
+  `experiencia` (tela própria, sem Desfazer); no Streamlit aparece em "Outros ajustes".
+- **`app/experiencia.py`** (a regra): situação e contador; `envio_liberado` (cutucada, 1º toque, 2º/3º toques,
+  reativação, pós-venda); iniciar (loja no ar e sem modo sombra: clientes reais), prorrogar N dias (vencida conta de
+  hoje), converter, encerrar (pausa os envios na hora e desliga o atendimento na hora escolhida; conversa com resposta
+  do assistente ou da equipe nas últimas 2 h continua). Só o operador; cada escolha no Registro, na mesma transação.
+- **Onde liga**: cutucada (`jobs/cutucada.py`), toques (`elegibilidade._decidir`, motivo novo "Desligado durante o
+  período de experiência"; a experiência é lida uma vez por loja na fotografia, para não fazer uma consulta por
+  cliente), reativação e pós-venda (os dois trabalhos), atendimento (`estado_loja.pode_responder`, a mesma porta da
+  loja em teste: vale para WhatsApp, Telegram, Instagram e comentários).
+- **Avisos**: 3 dias antes, 1 dia antes, último dia e vencida. No painel (visão geral: contador na lista de lojas e
+  alerta amarelo/vermelho) e no Telegram do operador (`verificar_alertas` no ciclo de alertas do relógio; uma vez por
+  marco, com `avisos.avisar_uma_vez`; prorrogar gera marcos novos).
+- **Relatório (D8)**, `app/experiencia_relatorio.py`, só leitura: conversas, fora do horário, tempo médio de resposta,
+  visitas marcadas, chamados abertos/atendidos, clientes que voltaram depois da cutucada e do 1º toque (escreveram em
+  até 7 dias), itens mais procurados, custo de IA. Cada número com a fonte; "não medido" quando não há dado (ex.: tempo
+  de resposta sem nenhuma resposta). Fica dito o que não dá para medir: venda causada pelo assistente e visita sem
+  agendamento.
+- API (contrato 0.5.0): `GET /lojas/{id}/experiencia`, `POST .../iniciar|prorrogar|converter|encerrar`,
+  `GET .../relatorio`; `experiencia` (opcional) em cada loja da visão geral; alerta `experiencia`.
+- Testes: `tests/test_op5_experiencia.py` (24, relógio fixo, duas lojas): dias 1/11/13/14, vencida no 15, virada do
+  dia no fuso da loja, prorrogar antes e depois de vencer, converter, encerrar (pausa, hora, conversa viva de 30 min e
+  do vendedor seguem, parada de 5 h e cliente novo não, a outra loja não muda), hora no passado recusada, só operador,
+  loja em teste e modo sombra recusados, avisos uma vez por marco, visão geral, relatório com números conferidos e
+  "não medido", API com contrato e CSRF. Mais os cenários do Registro (`test_p6b`), o motivo novo (`test_s6`) e a
+  migração (`test_pg1`, `test_se3_tranca`).
+
+### leo-painel-web
+- Tela **Período de experiência** (menu da loja): contador com barra de dias, aviso do dia, Converter / Prorrogar /
+  Encerrar (cada um com janela de confirmação; encerrar pede dia e hora da loja), "O que fica ligado" (assunto
+  `experiencia`) e o **Relatório** com botão "Imprimir ou salvar em PDF" (o menu e os botões somem na impressão).
+- Visão geral: o contador aparece embaixo da situação de cada loja (vermelho quando vencida).
+- Conserto achado na paridade: a visão geral e a lista de lojas mostravam o gasto de IA como "US$", mas o valor já
+  vem em reais (como no Streamlit). Agora "R$".
+- Testes: `op5-experiencia.test.tsx` (5).
+
+### Perguntas para o Samuel
+1. Encerrar desliga também a resposta a comentários do Instagram (a mesma porta). Está certo assim?
+2. "Voltou depois da cutucada/1º toque" conta quem escreveu em até 7 dias. Quer outra janela?

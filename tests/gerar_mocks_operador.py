@@ -497,8 +497,8 @@ def test_gerar_op5(monkeypatch):
     con.execute("INSERT INTO handoffs (lead_id, loja_id, motivo, criado_em, assumido_em) VALUES "
                 "('5581999990002', ?, 'quer negociar', ?, ?)",
                 (loja, para_banco(agora - timedelta(days=7)), para_banco(agora - timedelta(days=7) + timedelta(minutes=4))))
-    con.execute("INSERT INTO uso_custos (loja_id, lead_id, canal, custo_llm, custo_meta, criado_em) VALUES "
-                "(?, '5581999990001', 'whatsapp', 0.42, 0, ?)", (loja, para_banco(agora - timedelta(days=8))))
+    con.execute("INSERT INTO uso_custos (loja_id, lead_id, canal, execucao_id, custo_llm, custo_meta, criado_em) VALUES "
+                "(?, '5581999990001', 'whatsapp', 'exemplo', 0.42, 0, ?)", (loja, para_banco(agora - timedelta(days=8))))
     con.commit()
     con.close()
     guardar("experiencia__ok", R, "get", c.get(L))
