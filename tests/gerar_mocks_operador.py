@@ -17,6 +17,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app import autenticacao
+from app import importar_estoque as imp
 from app import visao_geral as vg
 from app.api_operador.dependencias import CABECALHO_CSRF
 from app.api_operador.main import PREFIXO, criar_app
@@ -179,6 +180,194 @@ def test_gerar(monkeypatch):
     pedido("no_ar__pedido", "/lojas/{loja_id}/no-ar", "post", {"nome_digitado": "Loja Exemplo Boa Vista"})
     guardar("no_ar__ok", "/lojas/{loja_id}/no-ar", "post",
             c.post(L + "/no-ar", json={"nome_digitado": "Loja Exemplo Boa Vista"}, headers=h))
+
+    indice_arquivo.write_text(json.dumps(dict(sorted(indice.items())), ensure_ascii=False, indent=2) + "\n",
+                              encoding="utf-8")
+
+
+def test_gerar_op3(monkeypatch):
+    """OP3: estoque, conhecimento, recados, registro, mensagens automáticas, base, custos e ver como a loja."""
+    from datetime import timedelta
+
+    from app import conhecimento, envio_painel
+    from app.ator import como
+    from app.mensagens import salvar_mensagem
+    from app.recados import registrar_recado
+    from app.relogio import agora_utc, dia_local
+    from tests.test_s4c_estoque_conhecimento import IndiceFalso
+
+    destino = Path(os.environ.get("MOCKS_DESTINO") or RAIZ / "docs" / "api" / "mocks_operador")
+    indice_arquivo = destino / "_indice.json"
+    indice = json.loads(indice_arquivo.read_text(encoding="utf-8"))
+    falso = IndiceFalso()
+    monkeypatch.setattr(conhecimento, "_indice", lambda: falso)
+
+    async def envio(loja_id, canal, lead_id, texto):
+        return True
+    monkeypatch.setattr(envio_painel, "_despachar", envio)
+    cliente_redis = fakeredis.FakeRedis(decode_responses=True)
+    monkeypatch.setattr(vg, "cliente_redis", lambda: cliente_redis)
+
+    autenticacao.criar_usuario_com_login(None, "Operador Exemplo", "operador", "operador@exemplo.com", SENHA)
+    loja = criar_loja("Loja Exemplo Boa Vista", "veiculos")
+    c = TestClient(criar_app(), base_url="https://testserver")
+    eu = c.post(PREFIXO + "/auth/entrar", json={"email": "operador@exemplo.com", "senha": SENHA}).json()
+    c.headers[CABECALHO_CSRF] = eu["csrf"]
+    L = f"{PREFIXO}/lojas/{loja}"
+
+    def guardar(nome, rota, metodo, resposta, tipo="resposta"):
+        assert resposta.status_code < 500, (nome, resposta.text)
+        esperado = {"conflito": 409, "recusado": 422}.get(nome.rsplit("__", 1)[-1])
+        assert esperado is None or resposta.status_code == esperado, (nome, resposta.status_code, resposta.text)
+        assert esperado is not None or resposta.status_code < 300, (nome, resposta.status_code, resposta.text)
+        (destino / f"{nome}.json").write_text(
+            json.dumps(_limpar(resposta.json()), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        indice[f"{nome}.json"] = {"rota": rota, "metodo": metodo, "status": str(resposta.status_code), "tipo": tipo}
+
+    # estoque
+    valores = {"marca": "Chevrolet", "modelo": "Onix LT", "ano": 2021, "km": 45000, "cor": "Prata",
+               "cambio": "Manual", "preco": 69900}
+    guardar("estoque__cadastrado", "/lojas/{loja_id}/estoque", "post",
+            c.post(L + "/estoque", json={"valores": valores, "status": "disponivel", "fotos": ""}))
+    item = c.get(L + "/estoque").json()["itens"][0]
+    c.post(L + "/estoque", json={"valores": {**valores, "marca": "Toyota", "modelo": "Corolla XEi", "ano": 2020,
+                                             "preco": 112000, "cambio": "Automático"}, "status": "reservado"})
+    guardar("estoque_item__salvo", "/lojas/{loja_id}/estoque/{item_id}", "put",
+            c.put(f"{L}/estoque/{item['id']}", json={"valores": {**item["versao"], "preco": 67900},
+                                                     "status": "disponivel", "fotos": "", "versao": item["versao"]}))
+    guardar("estoque_item__conflito", "/lojas/{loja_id}/estoque/{item_id}", "put",
+            c.put(f"{L}/estoque/{item['id']}", json={"valores": {**item["versao"], "preco": 1},
+                                                     "status": "disponivel", "fotos": "", "versao": item["versao"]}))
+    guardar("estoque__ok", "/lojas/{loja_id}/estoque", "get", c.get(L + "/estoque"))
+    guardar("estoque_item__ok", "/lojas/{loja_id}/estoque/{item_id}", "get", c.get(f"{L}/estoque/{item['id']}"))
+    campos = c.get(f"{L}/estoque/{item['id']}").json()["campos_da_ficha"]
+    guardar("estoque_ficha__salva", "/lojas/{loja_id}/estoque/{item_id}/ficha", "put",
+            c.put(f"{L}/estoque/{item['id']}/ficha", json={"ficha": {campos[0]["campo"]: None} if campos else {}}))
+    guardar("estoque_desfazer__ok", "/lojas/{loja_id}/estoque/desfazer", "post", c.post(L + "/estoque/desfazer"))
+    guardar("estoque_fotos_previa__ok", "/lojas/{loja_id}/estoque/fotos-em-massa/previa", "post",
+            c.post(L + "/estoque/fotos-em-massa/previa", json={"nomes": ["chevrolet onix lt 2021-1.jpg", "foto.jpg"]}))
+    from tests.conftest import _foto_de_teste
+    guardar("estoque_fotos__enviadas", "/lojas/{loja_id}/estoque/fotos-em-massa", "post",
+            c.post(L + "/estoque/fotos-em-massa", files=[("arquivos", ("onix-1.jpg", _foto_de_teste(), "image/jpeg"))],
+                   data={"destinos": [str(item["id"])]}))
+    modelo = c.get(L + "/estoque/importacao/modelo?formato=csv").content
+    previa = c.post(L + "/estoque/importacao/previa", files={"arquivo": ("estoque.csv", modelo, "text/csv")})
+    guardar("estoque_importacao_previa__ok", "/lojas/{loja_id}/estoque/importacao/previa", "post", previa)
+    monkeypatch.setattr(imp, "_chamar_ia", lambda loja_id, prompt: json.dumps(
+        {"itens": [{"marca": "Fiat", "modelo": "Uno", "ano": "2015", "cor": "Azul", "preco": "25000"}]}))
+    guardar("estoque_importacao_texto__ok", "/lojas/{loja_id}/estoque/importacao/previa-texto", "post",
+            c.post(L + "/estoque/importacao/previa-texto", json={"texto": "Fiat Uno 2015 azul 25 mil"}))
+    linhas = [{"linha": l["linha"], "valores": l["valores"]} for l in previa.json()["linhas"]]
+    guardar("estoque_importacao_confirmar__ok", "/lojas/{loja_id}/estoque/importacao/confirmar", "post",
+            c.post(L + "/estoque/importacao/confirmar", json={"origem": "planilha", "linhas": linhas}))
+    guardar("estoque_importacao_desfazer__ok", "/lojas/{loja_id}/estoque/importacao/desfazer", "post",
+            c.post(L + "/estoque/importacao/desfazer"))
+    guardar("estoque_vendido_na_loja__ok", "/lojas/{loja_id}/estoque/{item_id}/vendido-na-loja", "post",
+            c.post(f"{L}/estoque/{item['id']}/vendido-na-loja", json={"motivo": "Venda no balcão"}))
+
+    # conhecimento
+    guardar("conhecimento__criado", "/lojas/{loja_id}/conhecimento", "post",
+            c.post(L + "/conhecimento", json={"titulo": "Garantia", "texto": "Garantia de 3 meses de motor e câmbio."}))
+    c.post(L + "/conhecimento", json={"titulo": "Documentos", "texto": "RG, CPF e comprovante de residência."})
+    doc = c.get(L + "/conhecimento").json()["documentos"][1]
+    guardar("conhecimento_documento__salvo", "/lojas/{loja_id}/conhecimento/{doc_id}", "put",
+            c.put(f"{L}/conhecimento/{doc['id']}", json={"titulo": "Garantia", "texto": "Garantia de 6 meses.",
+                                                        "versao": doc["versao"]}))
+    guardar("conhecimento_documento__conflito", "/lojas/{loja_id}/conhecimento/{doc_id}", "put",
+            c.put(f"{L}/conhecimento/{doc['id']}", json={"titulo": "Garantia", "texto": "Um ano.",
+                                                        "versao": doc["versao"]}))
+    outro = c.get(L + "/conhecimento").json()["documentos"][0]
+    guardar("conhecimento_apagar__ok", "/lojas/{loja_id}/conhecimento/{doc_id}/apagar", "post",
+            c.post(f"{L}/conhecimento/{outro['id']}/apagar", json={"versao": outro["versao"]}))
+    guardar("conhecimento_desfazer__ok", "/lojas/{loja_id}/conhecimento/desfazer", "post",
+            c.post(L + "/conhecimento/desfazer"))
+    guardar("conhecimento_consulta__ok", "/lojas/{loja_id}/conhecimento/atualizar-consulta", "post",
+            c.post(L + "/conhecimento/atualizar-consulta"))
+    guardar("conhecimento__ok", "/lojas/{loja_id}/conhecimento", "get", c.get(L + "/conhecimento"))
+
+    # recados
+    hoje = dia_local(__import__("app.lojas", fromlist=["carregar_loja"]).carregar_loja(loja), agora_utc())
+    with como("Dono Exemplo", "dono", "painel"):
+        r1 = registrar_recado(loja, "Dono Exemplo", "Revisão grátis para quem fechar esta semana.",
+                              hoje + timedelta(days=5), hoje=hoje)
+        registrar_recado(loja, "Dono Exemplo", "Loja fechada no feriado.", hoje + timedelta(days=2), hoje=hoje)
+    guardar("recados__ok", "/lojas/{loja_id}/recados", "get", c.get(L + "/recados"))
+    guardar("recados_desativar__ok", "/lojas/{loja_id}/recados/{recado_id}/desativar", "post",
+            c.post(f"{L}/recados/{r1['id']}/desativar"))
+
+    # ver como a loja
+    lead = "5581999990001"
+    salvar_mensagem(lead, "cliente", "Oi, o Onix ainda está disponível?", loja_id=loja, canal="telegram")
+    salvar_mensagem(lead, "agente", "Está sim! Quer agendar uma visita?", loja_id=loja, canal="telegram")
+    guardar("ver_como_conversas__ok", "/lojas/{loja_id}/ver-como/conversas", "get", c.get(L + "/ver-como/conversas"))
+    guardar("ver_como_conversa__ok", "/lojas/{loja_id}/ver-como/conversas/{lead_id}", "get",
+            c.get(f"{L}/ver-como/conversas/{lead}"))
+    guardar("ver_como_assumir__ok", "/lojas/{loja_id}/ver-como/conversas/{lead_id}/assumir", "post",
+            c.post(f"{L}/ver-como/conversas/{lead}/assumir"))
+    guardar("ver_como_responder__ok", "/lojas/{loja_id}/ver-como/conversas/{lead_id}/responder", "post",
+            c.post(f"{L}/ver-como/conversas/{lead}/responder", json={"texto": "Pode vir amanhã às 10h."}))
+    disponivel = c.get(f"{L}/ver-como/conversas/{lead}").json()["itens_para_venda"]
+    if disponivel:
+        guardar("ver_como_venda__ok", "/lojas/{loja_id}/ver-como/conversas/{lead_id}/venda", "post",
+                c.post(f"{L}/ver-como/conversas/{lead}/venda", json={
+                    "item_id": disponivel[0]["id"], "data_venda": hoje.isoformat(), "forma": "financiado",
+                    "meses": 48}))
+    guardar("ver_como_devolver__ok", "/lojas/{loja_id}/ver-como/conversas/{lead_id}/devolver", "post",
+            c.post(f"{L}/ver-como/conversas/{lead}/devolver"))
+    guardar("ver_como_leads__ok", "/lojas/{loja_id}/ver-como/leads", "get", c.get(L + "/ver-como/leads"))
+    guardar("ver_como_resultado__ok", "/lojas/{loja_id}/ver-como/resultado", "get", c.get(L + "/ver-como/resultado"))
+    guardar("ver_como_pausar__ok", "/lojas/{loja_id}/ver-como/pausar", "post",
+            c.post(L + "/ver-como/pausar", json={"motivo": "Feriado"}))
+    guardar("ver_como_retomar__ok", "/lojas/{loja_id}/ver-como/retomar", "post", c.post(L + "/ver-como/retomar"))
+    guardar("ver_como_bloquear__ok", "/lojas/{loja_id}/ver-como/bloqueios", "post",
+            c.post(L + "/ver-como/bloqueios", json={"lead_id": lead, "tipo": "todos", "todos": True}))
+    marcado = c.get(L + "/ver-como/acompanhamento").json()["marcados"]
+    guardar("ver_como_acompanhamento__ok", "/lojas/{loja_id}/ver-como/acompanhamento", "get",
+            c.get(L + "/ver-como/acompanhamento"))
+    if marcado:
+        guardar("ver_como_desbloquear__ok", "/lojas/{loja_id}/ver-como/bloqueios/{bloqueio_id}/desfazer", "post",
+                c.post(f"{L}/ver-como/bloqueios/{marcado[0]['id']}/desfazer"))
+
+    # mensagens automáticas
+    for aba in ("agora", "mes", "resultado", "base"):
+        guardar(f"mensagens_{aba}__ok", f"/lojas/{{loja_id}}/mensagens/{aba}", "get", c.get(f"{L}/mensagens/{aba}"))
+    guardar("configuracao_assunto__regras", "/lojas/{loja_id}/configuracao/{slug}", "get",
+            c.get(L + "/configuracao/regras"))
+
+    # base de clientes
+    csv = ("telefone,nome,carro,data_compra,pagamento,meses\n81999990002,Ana Exemplo,Onix,10/01/2024,financiado,48\n"
+           "81999990003,Bruno Exemplo,,,,\n123,Linha ruim,,,,\n").encode("utf-8")
+    guardar("clientes_previa__ok", "/lojas/{loja_id}/clientes/previa", "post",
+            c.post(L + "/clientes/previa", files={"arquivo": ("base.csv", csv, "text/csv")}))
+    guardar("clientes_importar__ok", "/lojas/{loja_id}/clientes/importar", "post",
+            c.post(L + "/clientes/importar", files={"arquivo": ("base.csv", csv, "text/csv")},
+                   data={"consentimento": "true"}))
+    guardar("mensagens_base_agendar__ok", "/lojas/{loja_id}/mensagens/base/agendar", "post",
+            c.post(L + "/mensagens/base/agendar"))
+    guardar("mensagens_reativacao__ok", "/lojas/{loja_id}/mensagens/reativacao", "post",
+            c.post(L + "/mensagens/reativacao", json={"meses": 6, "publico": "todos", "maximo": 50}))
+    guardar("mensagens_reativacao_cancelar__ok", "/lojas/{loja_id}/mensagens/reativacao", "delete",
+            c.delete(L + "/mensagens/reativacao"))
+    imp_id = c.get(L + "/clientes").json()["importacoes"][0]["id"]
+    guardar("clientes__ok", "/lojas/{loja_id}/clientes", "get", c.get(L + "/clientes"))
+    guardar("clientes_desfazer__ok", "/lojas/{loja_id}/clientes/importacoes/{importacao_id}/desfazer", "post",
+            c.post(f"{L}/clientes/importacoes/{imp_id}/desfazer", json={"confirmar": True}))
+
+    # registro e custos
+    guardar("registro_loja__ok", "/lojas/{loja_id}/registro", "get", c.get(L + "/registro"))
+    guardar("registro__ok", "/registro", "get", c.get(PREFIXO + "/registro"))
+    custos = c.get(PREFIXO + "/custos").json()
+    it = custos["itens_de_preco"][0]
+    guardar("custos_precos__salvo", "/custos/precos", "post",
+            c.post(PREFIXO + "/custos/precos", json={"item": it["valor"], "valor": 0.3, "moeda": it["moeda"],
+                                                    "vigente_desde": custos["hoje"]}))
+    preco = c.get(PREFIXO + "/custos").json()["precos"][0]
+    guardar("custos_recalcular__ok", "/custos/recalcular", "post",
+            c.post(PREFIXO + "/custos/recalcular", json={"ano": custos["mes"]["ano"], "mes": custos["mes"]["mes"]}))
+    guardar("custos__ok", "/custos", "get", c.get(PREFIXO + "/custos"))
+    guardar("custos_12_meses__ok", "/custos/12-meses", "get", c.get(PREFIXO + "/custos/12-meses"))
+    guardar("custos_precos__apagado", "/custos/precos/{preco_id}", "delete",
+            c.delete(f"{PREFIXO}/custos/precos/{preco['id']}"))
 
     indice_arquivo.write_text(json.dumps(dict(sorted(indice.items())), ensure_ascii=False, indent=2) + "\n",
                               encoding="utf-8")

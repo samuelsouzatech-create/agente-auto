@@ -14,7 +14,9 @@ from dotenv import load_dotenv
 from fastapi import FastAPI
 
 import banco
-from app.api_operador import erros, rotas_auth, rotas_config, rotas_equipe, rotas_implantacao, rotas_lojas, rotas_visao
+from app.api_operador import (erros, rotas_auth, rotas_config, rotas_conteudo, rotas_custos, rotas_equipe,
+                              rotas_estoque, rotas_implantacao, rotas_lojas, rotas_mensagens, rotas_ver_como,
+                              rotas_visao)
 
 PREFIXO = "/api/operador/v1"
 
@@ -45,7 +47,8 @@ def criar_app() -> FastAPI:
 
     app.include_router(rotas_auth.router, prefix=PREFIXO)
     app.include_router(rotas_visao.router, prefix=PREFIXO)
-    for modulo in (rotas_lojas, rotas_implantacao, rotas_config, rotas_equipe):     # OP2
+    for modulo in (rotas_lojas, rotas_implantacao, rotas_config, rotas_equipe,      # OP2
+                   rotas_estoque, rotas_conteudo, rotas_mensagens, rotas_custos, rotas_ver_como):   # OP3
         app.include_router(modulo.router, prefix=PREFIXO)
     from app.api_painel import logs
     logs.instalar()

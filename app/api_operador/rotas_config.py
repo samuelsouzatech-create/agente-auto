@@ -24,10 +24,16 @@ router = APIRouter(tags=["Configuração"])
 CONFLITO = ("Outra pessoa salvou a configuração desta loja enquanto você editava. Nada foi gravado. "
             "Carregue os valores atuais, confira e salve de novo.")
 SLUGS = {"identidade": "Identidade", "atendimento": "Atendimento", "handoff": "Handoff",
-         "financiamento": "Financiamento", "plano": config_tela.PLANO_E_LIMITES, "dados": "Dados"}
+         "financiamento": "Financiamento", "plano": config_tela.PLANO_E_LIMITES, "dados": "Dados",
+         "regras": config_tela.REGRAS_DAS_MENSAGENS}
+# "regras" (OP3) é a aba Regras de Mensagens automáticas (paginas/form_config.mostrar_campos): fora da lista de
+# assuntos da Configuração e, como lá, sem Desfazer (cada mudança fica no Registro).
+FORA_DA_CONFIGURACAO = {"regras"}
+NOTA_REGRAS = ("Envio de verdade desligado: o sistema faz tudo, menos enviar. Ligado: só envia se o envio também "
+               "estiver liberado no servidor. Mudou aqui, vale na próxima rodada do relógio.")
 TITULOS = {"Handoff": "Passar ao vendedor", config_tela.PLANO_E_LIMITES: "Plano e limites"}
 NOTA_DADOS = "Por quanto tempo as conversas ficam guardadas antes de serem apagadas."
-SEM_DESFAZER = {"dados"}
+SEM_DESFAZER = {"dados", "regras"}
 
 
 class Salvar(BaseModel):
@@ -57,6 +63,8 @@ def _assunto(slug: str) -> str:
 def _campos(slug: str) -> list:
     if slug == "dados":
         return [c for c in config_tela.campos_de_outros_ajustes() if c.grupo == "Dados"]
+    if slug == "regras":
+        return config_tela.campos_das_regras()
     return config_tela.campos_do_assunto(SLUGS[slug])
 
 
@@ -74,7 +82,7 @@ def _visao(loja, slug: str) -> dict:
     ultima = None if slug in SEM_DESFAZER else config_assunto.ultima_alteracao(loja.id, assunto)
     return {
         "slug": slug, "titulo": TITULOS.get(assunto, assunto),
-        "nota": NOTA_DADOS if slug == "dados" else config_tela.NOTAS_ASSUNTO.get(assunto, ""),
+        "nota": {"dados": NOTA_DADOS, "regras": NOTA_REGRAS}.get(slug) or config_tela.NOTAS_ASSUNTO.get(assunto, ""),
         "texto_confirmar": (config_tela.texto_confirmar(assunto) if slug not in SEM_DESFAZER
                             else "Valores confirmados com a loja ou no contrato (tira a marca 'a confirmar')"),
         "versao": int(loja.versao_config),
@@ -84,7 +92,7 @@ def _visao(loja, slug: str) -> dict:
             "chave": c.chave, "rotulo": c.rotulo, "tipo": c.tipo, "ajuda": c.ajuda,
             "padrao": config_tela.formatar(c, config_tela.padrao(c)),
             "opcoes": _opcoes(c), "valor": config_tela.para_tela(c, loja.get(c.chave)),
-            "a_confirmar": c.chave in faltam, "so_operador": c.dono == "operador",
+            "a_confirmar": c.chave in faltam, "so_operador": c.dono == "operador", "grupo": c.grupo,
         } for c in campos],
         "pode_desfazer": slug not in SEM_DESFAZER,
         "desfazer": ({"quem": desfazer["quem"], "quando": desfazer["quando"],
@@ -109,6 +117,8 @@ def assuntos(loja_id: int, sessao: dict = Depends(operador_logado)):
     faltam = set(pendentes(loja))
     saida = []
     for slug, assunto in SLUGS.items():
+        if slug in FORA_DA_CONFIGURACAO:
+            continue
         saida.append({"slug": slug, "titulo": TITULOS.get(assunto, assunto),
                       "a_confirmar": sum(1 for c in _campos(slug) if c.chave in faltam)})
     return {"nome": loja.nome, "assuntos": saida}
