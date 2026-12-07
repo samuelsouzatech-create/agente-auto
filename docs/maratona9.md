@@ -250,7 +250,7 @@ Listadas no `docs/operador_react.md` (seção 9). As construídas entram no diá
   agendamento.
 - API (contrato 0.5.0): `GET /lojas/{id}/experiencia`, `POST .../iniciar|prorrogar|converter|encerrar`,
   `GET .../relatorio`; `experiencia` (opcional) em cada loja da visão geral; alerta `experiencia`.
-- Testes: `tests/test_op5_experiencia.py` (24, relógio fixo, duas lojas): dias 1/11/13/14, vencida no 15, virada do
+- Testes: `tests/test_op5_experiencia.py` (21, relógio fixo, duas lojas): dias 1/11/13/14, vencida no 15, virada do
   dia no fuso da loja, prorrogar antes e depois de vencer, converter, encerrar (pausa, hora, conversa viva de 30 min e
   do vendedor seguem, parada de 5 h e cliente novo não, a outra loja não muda), hora no passado recusada, só operador,
   loja em teste e modo sombra recusados, avisos uma vez por marco, visão geral, relatório com números conferidos e
@@ -265,6 +265,10 @@ Listadas no `docs/operador_react.md` (seção 9). As construídas entram no diá
 - Conserto achado na paridade: a visão geral e a lista de lojas mostravam o gasto de IA como "US$", mas o valor já
   vem em reais (como no Streamlit). Agora "R$".
 - Testes: `op5-experiencia.test.tsx` (5).
+
+### Suíte do OP5
+- agente-auto: `python -m pytest -q` -> **3804 passed**, 105 deselected (26 min).
+- leo-painel-web: `npm test` -> 142 passed; `npm run build` e `npm run build:operador` ok.
 
 ### Perguntas para o Samuel
 1. Encerrar desliga também a resposta a comentários do Instagram (a mesma porta). Está certo assim?
