@@ -283,7 +283,7 @@ def test_api_do_operador_so_usa_o_modo_sistema_depois_da_sessao():
                     usos.append((arquivo.name, nome, linha.split(nome, 1)[1].split('"')[1]))
     assert sorted(usos) == [
         ("dependencias.py", "como_sistema(", "operador: achar a sessão pelo token"),
-        ("dependencias.py", "marcar_sistema_do_pedido(", "operador: {sessao["),
+        ("dependencias.py", "marcar_sistema_do_pedido(", "operador: {sessao['nome']}"),
         ("rotas_auth.py", "como_sistema(", "operador: entrar (achar a pessoa pelo e-mail)"),
     ]
 
@@ -350,9 +350,9 @@ def test_vigia_e_fila_na_saude(redis_falso):
 def test_gasto_de_ia_do_dia_por_loja(duas_lojas, redis_falso):
     a, b = duas_lojas
     agora = datetime.now(timezone.utc)
-    _exec("INSERT INTO uso_custos (loja_id, lead_id, custo_llm, criado_em) VALUES (?, 'x', 0.5, ?)",
+    _exec("INSERT INTO uso_custos (loja_id, lead_id, canal, execucao_id, custo_llm, criado_em) VALUES (?, 'x', 'whatsapp', 'e1', 0.5, ?)",
           (b, banco_texto(agora)))
-    _exec("INSERT INTO uso_custos (loja_id, lead_id, custo_llm, criado_em) VALUES (?, 'x', 9.0, ?)",
+    _exec("INSERT INTO uso_custos (loja_id, lead_id, canal, execucao_id, custo_llm, criado_em) VALUES (?, 'x', 'whatsapp', 'e2', 9.0, ?)",
           (b, banco_texto(agora - timedelta(days=40))))
     lojas = {l["loja_id"]: l for l in visao_operador.visao_geral(agora)["lojas"]}
     assert lojas[b]["gasto_ia_hoje"] == 0.5 and lojas[a]["gasto_ia_hoje"] == 0.0
