@@ -64,6 +64,10 @@ Listadas no `docs/operador_react.md` (seção 9). As construídas entram no diá
 - Pasta `operador/` com build separado (`npm run build:operador` -> `dist-operador/`); detalhes no `docs/diario.md`
   de lá. Telas: Entrar, moldura (menu, busca de loja Ctrl+K, troca de loja no endereço, Sair) e Visão geral.
 
+### Suíte do OP1
+- agente-auto: `python -m pytest -q` -> **3727 passed**, 105 deselected (27 min).
+- leo-painel-web: `npm test` -> 115 passed; `npm run build` e `npm run build:operador` ok.
+
 ### Ideias novas construídas (sem mudar regra)
 - Busca de loja com Ctrl+K ou "/", setas e Enter; a loja no endereço (link direto, duas lojas em duas abas).
 - Visão geral com números de relance, gráfico das conversas de hoje por loja e filtro da tabela por situação e nome.
