@@ -103,6 +103,10 @@ Listadas no `docs/operador_react.md` (seção 9). As construídas entram no diá
 - Componentes comuns: campo de configuração pelo tipo que a API manda, janela (Esc fecha; o foco vai ao primeiro
   campo e não pula durante a digitação), confirmação digitando, "mostrado uma vez" com Copiar.
 
+### Suíte do OP2
+- agente-auto: `python -m pytest -q` -> **3744 passed**, 105 deselected (24 min).
+- leo-painel-web: `npm test` -> 123 passed; `npm run build` e `npm run build:operador` ok.
+
 ### Paridade e lacunas explicadas
 - Estoque, Conhecimento e Base de clientes: na implantação, o passo leva à tela própria, que chega no OP3.
 - Campos do Instagram ficam na tela do Instagram (OP4). Envios, Remarketing e Pós-venda (prazos e textos) ficam em
