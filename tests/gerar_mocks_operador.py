@@ -377,3 +377,63 @@ def test_gerar_op3(monkeypatch):
 
     indice_arquivo.write_text(json.dumps(dict(sorted(indice.items())), ensure_ascii=False, indent=2) + "\n",
                               encoding="utf-8")
+
+
+def test_gerar_op4(monkeypatch):
+    """OP4: Instagram (com a Meta falsa do IG2; nada sai do computador)."""
+    import asyncio
+
+    from app import canais, comentarios_instagram as ci, lojas
+    from app.api.dados import registrar_pedido
+    from app.estado_loja import colocar_no_ar
+    from banco import conectar
+    from tests.test_ig2_comentarios import AGORA, MetaFalsa, _carro, _comentario
+
+    destino = Path(os.environ.get("MOCKS_DESTINO") or RAIZ / "docs" / "api" / "mocks_operador")
+    indice_arquivo = destino / "_indice.json"
+    indice = json.loads(indice_arquivo.read_text(encoding="utf-8"))
+    cliente_redis = fakeredis.FakeRedis(decode_responses=True)
+    monkeypatch.setattr(vg, "cliente_redis", lambda: cliente_redis)
+    falsa = MetaFalsa()
+    monkeypatch.setattr(ci, "FABRICA_DO_CANAL", falsa.canal)
+    monkeypatch.setenv("INSTAGRAM_TOKEN_EXEMPLO", "token-de-exemplo")
+
+    autenticacao.criar_usuario_com_login(None, "Operador Exemplo", "operador", "operador@exemplo.com", SENHA)
+    loja = criar_loja("Loja Exemplo Boa Vista", "veiculos")
+    colocar_no_ar(loja)
+    canais.cadastrar_canal(loja, "instagram", "17841400000000001", "INSTAGRAM_TOKEN_EXEMPLO")
+    lojas.salvar_config(loja, {"modulos.instagram": True, "instagram.responder_comentarios": True}, "exemplo")
+    _carro(loja, "Civic")
+    asyncio.run(ci.tratar_comentario(loja, _comentario(), agora=AGORA))
+    c2 = conectar()
+    c2.execute("INSERT INTO clientes_vinculados (loja_id, lead_principal, lead_vinculado, canal_vinculado) "
+               "VALUES (?, 'ig:123', '5581999990001', 'whatsapp')", (loja,))
+    c2.commit()
+    c2.close()
+    registrar_pedido(loja, "resumo-de-exemplo", "meta", 4)
+
+    c = TestClient(criar_app(), base_url="https://testserver")
+    eu = c.post(PREFIXO + "/auth/entrar", json={"email": "operador@exemplo.com", "senha": SENHA}).json()
+    c.headers[CABECALHO_CSRF] = eu["csrf"]
+    L = f"{PREFIXO}/lojas/{loja}/instagram"
+
+    def guardar(nome, rota, metodo, resposta):
+        assert resposta.status_code < 300, (nome, resposta.status_code, resposta.text)
+        (destino / f"{nome}.json").write_text(
+            json.dumps(_limpar(resposta.json()), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        indice[f"{nome}.json"] = {"rota": rota, "metodo": metodo, "status": str(resposta.status_code),
+                                  "tipo": "resposta"}
+
+    guardar("instagram__ok", "/lojas/{loja_id}/instagram", "get", c.get(L))
+    guardar("instagram_comentarios__ok", "/lojas/{loja_id}/instagram/comentarios", "get", c.get(L + "/comentarios"))
+    guardar("instagram_posts__ok", "/lojas/{loja_id}/instagram/posts", "get", c.get(L + "/posts"))
+    guardar("instagram_testar__ok", "/lojas/{loja_id}/instagram/posts/testar", "post",
+            c.post(L + "/posts/testar", json={"legenda": "Honda Civic 2019 automático, revisado."}))
+    guardar("instagram_juntados__ok", "/lojas/{loja_id}/instagram/clientes-juntados", "get",
+            c.get(L + "/clientes-juntados"))
+    guardar("instagram_exclusao__ok", "/lojas/{loja_id}/instagram/pedidos-de-exclusao", "get",
+            c.get(L + "/pedidos-de-exclusao"))
+    guardar("configuracao_assunto__instagram", "/lojas/{loja_id}/configuracao/{slug}", "get",
+            c.get(f"{PREFIXO}/lojas/{loja}/configuracao/instagram"))
+    indice_arquivo.write_text(json.dumps(dict(sorted(indice.items())), ensure_ascii=False, indent=2) + "\n",
+                              encoding="utf-8")

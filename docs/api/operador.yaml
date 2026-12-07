@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Léo — API do painel do operador
-  version: 0.3.0
+  version: 0.4.0
   description: |
     Contrato da API do OPERADOR (Maratona 9, decisões D2 e D4). Separada da API do painel do cliente
     (openapi.yaml): outro processo, outro prefixo, outro cookie. Só o operador (papel operador, sem loja) entra.
@@ -29,6 +29,7 @@ tags:
   - {name: Base de clientes}
   - {name: Custos e preços}
   - {name: Ver como a loja}
+  - {name: Instagram}
 security:
   - sessao: []
 paths:
@@ -1402,6 +1403,84 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/CsrfInvalido"}
         "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/instagram:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Instagram]
+      summary: "Situação da conta, do webhook e dos comentários"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/SituacaoDoInstagram"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/instagram/comentarios:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Instagram]
+      summary: "Comentários tratados (o texto do comentário nunca é guardado)"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/ComentariosDoInstagram"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/instagram/posts:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Instagram]
+      summary: "Posts lidos e o item do catálogo que cada legenda cita"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/PostsDoInstagram"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/instagram/posts/testar:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Instagram]
+      summary: "Testar uma legenda: qual item ela cita e o texto que iria (nada é enviado)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/LegendaParaTestar"}}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/PreviaDaLegenda"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/instagram/clientes-juntados:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Instagram]
+      summary: "Conversas do Instagram e do WhatsApp que são o mesmo cliente"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/ClientesJuntados"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/instagram/pedidos-de-exclusao:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Instagram]
+      summary: "Pedidos de exclusão de dados desta loja"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/PedidosDeExclusao"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
 components:
   securitySchemes:
     sessao: {type: apiKey, in: cookie, name: leo_operador}
@@ -1411,7 +1490,7 @@ components:
       name: slug
       in: path
       required: true
-      schema: {type: string, enum: [identidade, atendimento, handoff, financiamento, plano, dados, regras]}
+      schema: {type: string, enum: [identidade, atendimento, handoff, financiamento, plano, dados, regras, instagram]}
     PessoaId: {name: pessoa_id, in: path, required: true, schema: {type: integer}}
     CanalId: {name: canal_id, in: path, required: true, schema: {type: integer}}
     Csrf:
@@ -2556,3 +2635,112 @@ components:
         tipo: {type: string}
         passo: {type: [integer, "null"]}
         todos: {type: boolean, description: "true = Não procurar mais este cliente."}
+    SituacaoDoInstagram:
+      type: object
+      required: [modulo_ligado, comentarios_ligados, resposta_publica, conta, webhook_configurado, ultimo_comentario,
+                 respondidos_na_ultima_hora, limite_por_hora, semana, precisa_da_conta]
+      properties:
+        modulo_ligado: {type: boolean}
+        comentarios_ligados: {type: boolean}
+        resposta_publica: {type: boolean}
+        conta:
+          type: [object, "null"]
+          required: [id, nome, ativo, situacao, chave_texto, ultima_mensagem]
+          properties:
+            id: {type: integer}
+            nome: {type: string}
+            ativo: {type: boolean}
+            situacao: {type: string}
+            chave_texto: {type: string}
+            ultima_mensagem: {type: string}
+        webhook_configurado: {type: boolean, description: Só sim ou não; o valor nunca sai da API.}
+        ultimo_comentario: {type: string}
+        respondidos_na_ultima_hora: {type: integer}
+        limite_por_hora: {type: [integer, "null"]}
+        semana:
+          type: array
+          items:
+            type: object
+            required: [estado, total]
+            properties:
+              estado: {type: string}
+              total: {type: integer}
+        precisa_da_conta: {type: string}
+    ComentariosDoInstagram:
+      type: object
+      required: [comentarios, limite]
+      properties:
+        limite: {type: integer}
+        comentarios:
+          type: array
+          items:
+            type: object
+            required: [quando, cliente, lead_id, onde, situacao, respondido, mensagem, item, resposta_publica]
+            properties:
+              quando: {type: string}
+              cliente: {type: string}
+              lead_id: {type: string}
+              onde: {type: string}
+              situacao: {type: string}
+              respondido: {type: boolean}
+              mensagem: {type: string}
+              item: {type: [string, "null"]}
+              resposta_publica: {type: string}
+    PreviaDaLegenda:
+      type: object
+      required: [mensagem, caminho, item, item_disponivel]
+      properties:
+        mensagem: {type: string}
+        caminho: {type: string}
+        item: {type: [string, "null"]}
+        item_disponivel: {type: [boolean, "null"]}
+    PostsDoInstagram:
+      type: object
+      required: [posts, como_funciona]
+      properties:
+        como_funciona: {type: string}
+        posts:
+          type: array
+          items:
+            allOf:
+              - {$ref: "#/components/schemas/PreviaDaLegenda"}
+              - type: object
+                required: [legenda, lida, comentarios]
+                properties:
+                  legenda: {type: string}
+                  lida: {type: string}
+                  comentarios: {type: integer}
+    LegendaParaTestar:
+      type: object
+      properties:
+        legenda: {type: string}
+    ClientesJuntados:
+      type: object
+      required: [clientes]
+      properties:
+        clientes:
+          type: array
+          items:
+            type: object
+            required: [cliente, outra_conversa, canal, motivo, quando]
+            properties:
+              cliente: {type: string}
+              outra_conversa: {type: string}
+              canal: {type: string}
+              motivo: {type: string}
+              quando: {type: string}
+    PedidosDeExclusao:
+      type: object
+      required: [pedidos, como_funciona]
+      properties:
+        como_funciona: {type: string}
+        pedidos:
+          type: array
+          items:
+            type: object
+            required: [quando, codigo, origem, apagados]
+            properties:
+              quando: {type: string}
+              codigo: {type: string}
+              origem: {type: string}
+              apagados: {type: integer}

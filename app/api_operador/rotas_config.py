@@ -3,7 +3,7 @@ Configuração por assuntos (OP2): os mesmos campos de app/config_tela, a mesma 
 mudancas_da_tela), a mesma gravação (lojas.salvar_config, com a versão vista: conflito = nada gravado), o mesmo
 histórico e Desfazer (app/config_assunto). Mais: nome da loja (lojas_admin.renomear_loja) e os passos do
 pós-venda (app/regua). "Dados" = prazo de guarda das conversas (saiu de "Outros ajustes"; como lá, sem Desfazer).
-Os campos do Instagram ficam na tela própria do Instagram (OP4).
+Os campos do Instagram ("instagram") ficam na tela própria do Instagram (OP4), como "Outros ajustes": sem Desfazer.
 """
 from __future__ import annotations
 
@@ -25,15 +25,15 @@ CONFLITO = ("Outra pessoa salvou a configuração desta loja enquanto você edit
             "Carregue os valores atuais, confira e salve de novo.")
 SLUGS = {"identidade": "Identidade", "atendimento": "Atendimento", "handoff": "Handoff",
          "financiamento": "Financiamento", "plano": config_tela.PLANO_E_LIMITES, "dados": "Dados",
-         "regras": config_tela.REGRAS_DAS_MENSAGENS}
+         "regras": config_tela.REGRAS_DAS_MENSAGENS, "instagram": "Instagram"}
 # "regras" (OP3) é a aba Regras de Mensagens automáticas (paginas/form_config.mostrar_campos): fora da lista de
 # assuntos da Configuração e, como lá, sem Desfazer (cada mudança fica no Registro).
-FORA_DA_CONFIGURACAO = {"regras"}
+FORA_DA_CONFIGURACAO = {"regras", "instagram"}     # OP4: "instagram" fica na tela do Instagram
 NOTA_REGRAS = ("Envio de verdade desligado: o sistema faz tudo, menos enviar. Ligado: só envia se o envio também "
                "estiver liberado no servidor. Mudou aqui, vale na próxima rodada do relógio.")
 TITULOS = {"Handoff": "Passar ao vendedor", config_tela.PLANO_E_LIMITES: "Plano e limites"}
 NOTA_DADOS = "Por quanto tempo as conversas ficam guardadas antes de serem apagadas."
-SEM_DESFAZER = {"dados", "regras"}
+SEM_DESFAZER = {"dados", "regras", "instagram"}
 
 
 class Salvar(BaseModel):
@@ -61,8 +61,8 @@ def _assunto(slug: str) -> str:
 
 
 def _campos(slug: str) -> list:
-    if slug == "dados":
-        return [c for c in config_tela.campos_de_outros_ajustes() if c.grupo == "Dados"]
+    if slug in ("dados", "instagram"):
+        return [c for c in config_tela.campos_de_outros_ajustes() if c.grupo == SLUGS[slug]]
     if slug == "regras":
         return config_tela.campos_das_regras()
     return config_tela.campos_do_assunto(SLUGS[slug])
