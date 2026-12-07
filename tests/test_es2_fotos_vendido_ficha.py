@@ -303,3 +303,40 @@ def test_tranca_precos_estoque_por_loja():
     # a lista completa (toda tabela com loja_id) é conferida em test_se3_tranca; aqui, a regra da 31
     regra = _ler("SELECT qual FROM pg_policies WHERE tablename = 'precos_estoque'")
     assert regra and "leo_pode_ver" in regra[0]["qual"]
+
+
+def test_bancada_grava_a_ficha_do_roteiro_com_ator_valido(monkeypatch):
+    """A bancada grava a ficha do roteiro pelo mesmo caminho do painel (o ator precisa ser válido)."""
+    from app import estoque as est
+    from app.ator import ator_atual as atual
+    from scripts import rodar_bancada as rb
+    gravadas = []
+    monkeypatch.setattr(rb, "_id_do_carro", lambda modelo: 7)
+    monkeypatch.setattr(est, "salvar_ficha", lambda cid, dados, loja_id: gravadas.append((cid, dados, loja_id, atual())))
+    rb._aplicar_fichas({"Civic": {"laudo_cautelar": "sim"}})
+    assert gravadas and gravadas[0][:3] == (7, {"laudo_cautelar": "sim"}, rb.LOJA_ID)
+    assert gravadas[0][3] is not None
+    rb._aplicar_fichas(None)                     # roteiro sem ficha: nada
+    assert len(gravadas) == 1
+
+
+def test_consultar_estoque_traz_a_ficha_com_poucos_carros_e_so_o_aviso_com_muitos(loja_a, loja_b):
+    """A bancada mostrou: o assistente pergunta do laudo pelo consultar_estoque. Com até 3 carros a ficha vem
+    junto (e a guarda reconhece a linha); com mais, só o aviso. A ficha da loja A não aparece na B."""
+    from segmentos.veiculos.consultar_estoque import FICHA_JUNTO_ATE, consultar_estoque
+    from segmentos.veiculos.ficha import assunto_na_ficha
+    civic = _carro(loja_a, modelo="Civic EXL")
+    _carro(loja_b, modelo="Civic EXL")
+    assert "Laudo" not in consultar_estoque.func(modelo="Civic", loja_id=loja_a)
+    with como("Dona", "cliente", "api", loja_a):
+        estoque.salvar_ficha(civic, {"laudo_cautelar": True, "ipva_pago": True}, loja_id=loja_a)
+    um = consultar_estoque.func(modelo="Civic", loja_id=loja_a)
+    assert "Laudo cautelar: sim" in um and "IPVA: pago" in um
+    assert assunto_na_ficha("laudo", _ficha_lida(um)) and assunto_na_ficha("IPVA", _ficha_lida(um))
+    assert "Laudo" not in consultar_estoque.func(modelo="Civic", loja_id=loja_b)
+    for i in range(FICHA_JUNTO_ATE):
+        _carro(loja_a, modelo=f"Onix {i}")
+    muitos = consultar_estoque.func(marca="Chevrolet", loja_id=loja_a)
+    assert "Laudo" not in muitos and "detalhes_veiculo" in muitos
+    sem_ficha = consultar_estoque.func(modelo="Onix", loja_id=loja_a)
+    assert "detalhes_veiculo" not in sem_ficha

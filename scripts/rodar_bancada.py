@@ -1072,7 +1072,7 @@ def _aplicar_fichas(fichas: dict | None) -> None:
         return
     from app import estoque
     from app.ator import como
-    with como("Bancada", "operador", "bancada", LOJA_ID):
+    with como("Bancada", "operador", "painel", LOJA_ID):
         for modelo, dados in fichas.items():
             estoque.salvar_ficha(_id_do_carro(modelo), dict(dados), loja_id=LOJA_ID)
 

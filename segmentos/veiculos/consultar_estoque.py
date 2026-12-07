@@ -4,6 +4,8 @@ from segmentos.veiculos.categorias import categoria_do_modelo, categoria_pedida
 from banco import conectar
 from tools.utils import formatar_brl
 
+FICHA_JUNTO_ATE = 3   # ES2 (Maratona 8): até quantos carros a ficha da loja vem junto na consulta
+
 
 @tool
 def consultar_estoque(marca: str = "", modelo: str = "", cor: str = "",
@@ -67,7 +69,11 @@ def consultar_estoque(marca: str = "", modelo: str = "", cor: str = "",
     if not carros:
         return "Nenhum carro disponível encontrado com esses critérios."
 
-    linhas = []
+    # ES2 (Maratona 8): com poucos carros, a ficha preenchida pela loja vem junto (laudo, IPVA, versão...);
+    # com mais, só o aviso de que ela existe. O que não está na ficha, o assistente não sabe.
+    from app.estoque import ler_ficha
+    from segmentos.veiculos.ficha import linhas_para_o_assistente
+    linhas, tem_ficha = [], False
     for c in carros:
         km_formatado = f"{c['km']:,}".replace(",", ".")
         linhas.append(
@@ -75,4 +81,10 @@ def consultar_estoque(marca: str = "", modelo: str = "", cor: str = "",
             f"{c['cor']}, {c['cambio']}, {km_formatado} km, "
             f"{formatar_brl(c['preco'])}"
         )
+        da_ficha = linhas_para_o_assistente(ler_ficha(dict(c), loja_id=loja_id))
+        if da_ficha and len(carros) <= FICHA_JUNTO_ATE:
+            linhas.extend("  " + linha for linha in da_ficha)
+        tem_ficha = tem_ficha or bool(da_ficha)
+    if tem_ficha and len(carros) > FICHA_JUNTO_ATE:
+        linhas.append("Há ficha da loja (laudo, IPVA, versão, opcionais): use detalhes_veiculo com o ID do carro.")
     return "Carros disponíveis:\n" + "\n".join(linhas)
