@@ -337,7 +337,7 @@ git push origin main
 ### Migrações que o `estoque-2` traz (aplicar no banco de uso DEPOIS do merge e COM backup)
 - **30** `importacoes_estoque` + `estoque.codigo_loja` / `estoque.final_placa` (ES1).
 - **31** `estoque.ficha`, `estoque.vendido_na_loja_em/_motivo/_por` e `precos_estoque` (ES2).
-- Antes: backup do banco (`scripts/backup_diario` ou o backup manual de sempre). Depois: reconstruir as peças do Docker.
+- Antes: backup do banco (`python scripts/backup.py`, o backup manual de sempre). Depois: reconstruir as peças do Docker.
 - Próxima migração livre: **32**.
 
 ### Nomes novos no `.env.example` (sem valor; tudo desligado por padrão)
