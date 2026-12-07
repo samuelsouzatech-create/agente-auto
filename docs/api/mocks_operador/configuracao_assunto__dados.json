@@ -1,0 +1,25 @@
+{
+  "slug": "dados",
+  "titulo": "Dados",
+  "nota": "Por quanto tempo as conversas ficam guardadas antes de serem apagadas.",
+  "texto_confirmar": "Valores confirmados com a loja ou no contrato (tira a marca 'a confirmar')",
+  "versao": 1,
+  "ultima_alteracao": null,
+  "a_confirmar": 1,
+  "campos": [
+    {
+      "chave": "dados.retencao_dias",
+      "rotulo": "Guardar conversas por quantos dias",
+      "tipo": "inteiro_opcional",
+      "ajuda": "Desligado até o prazo ser definido em contrato. Preenchido (30 a 3650), o relógio apaga as conversas e os dados de clientes sem nenhuma mensagem há mais dias que isso; vendas, resultados e custos ficam, sem o nome do cliente.",
+      "padrao": "vazio",
+      "opcoes": [],
+      "valor": "",
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Dados"
+    }
+  ],
+  "pode_desfazer": false,
+  "desfazer": null
+}

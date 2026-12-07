@@ -1,0 +1,108 @@
+{
+  "linhas": [
+    {
+      "linha": 2,
+      "situacao": "novo",
+      "nome": "Chevrolet Onix LT 1.0 2021",
+      "valores": {
+        "codigo_loja": "A101",
+        "marca": "Chevrolet",
+        "modelo": "Onix LT 1.0",
+        "ano": 2021,
+        "km": 45000,
+        "cor": "Prata",
+        "cambio": "Manual",
+        "preco": 69900.0,
+        "final_placa": "3"
+      },
+      "marcados": [],
+      "erros": {},
+      "motivo": null,
+      "mudancas": {}
+    },
+    {
+      "linha": 3,
+      "situacao": "novo",
+      "nome": "Toyota Corolla XEi 2020",
+      "valores": {
+        "codigo_loja": "A102",
+        "marca": "Toyota",
+        "modelo": "Corolla XEi",
+        "ano": 2020,
+        "km": 62000,
+        "cor": "Branco",
+        "cambio": "Automático",
+        "preco": 112000.0,
+        "final_placa": "8"
+      },
+      "marcados": [],
+      "erros": {},
+      "motivo": null,
+      "mudancas": {}
+    }
+  ],
+  "resumo": {
+    "novo": 2,
+    "alterado": 0,
+    "igual": 0,
+    "incompleto": 0,
+    "erro": 0
+  },
+  "colunas": [
+    {
+      "coluna": "codigo",
+      "campo": "codigo_loja",
+      "rotulo": "Código da loja",
+      "obrigatorio": false
+    },
+    {
+      "coluna": "marca",
+      "campo": "marca",
+      "rotulo": "Marca",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "modelo",
+      "campo": "modelo",
+      "rotulo": "Modelo",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "ano",
+      "campo": "ano",
+      "rotulo": "Ano",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "km",
+      "campo": "km",
+      "rotulo": "Km",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "cor",
+      "campo": "cor",
+      "rotulo": "Cor",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "cambio",
+      "campo": "cambio",
+      "rotulo": "Câmbio",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "preco",
+      "campo": "preco",
+      "rotulo": "Preço",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "final_placa",
+      "campo": "final_placa",
+      "rotulo": "Final da placa",
+      "obrigatorio": false
+    }
+  ],
+  "colunas_ignoradas": []
+}

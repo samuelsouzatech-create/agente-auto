@@ -1,0 +1,123 @@
+{
+  "id": 1,
+  "titulo": "Chevrolet Onix LT 2021",
+  "situacao": "indisponivel",
+  "rotulo_situacao": "Indisponível",
+  "preco_texto": "R$ 69.900,00",
+  "vendido": false,
+  "fotos": 1,
+  "versao": {
+    "marca": "Chevrolet",
+    "modelo": "Onix LT",
+    "ano": 2021,
+    "km": 45000,
+    "cor": "Prata",
+    "cambio": "Manual",
+    "preco": 69900.0,
+    "status": "indisponivel",
+    "fotos": "deposito:loja-2/GxXgDFRMOBgPIuLamXeO-YRzHkhnjQ-L.jpg"
+  },
+  "campos_da_ficha": [
+    {
+      "campo": "versao",
+      "rotulo": "Versão",
+      "tipo": "texto",
+      "opcoes": null
+    },
+    {
+      "campo": "motor",
+      "rotulo": "Motor",
+      "tipo": "texto",
+      "opcoes": null
+    },
+    {
+      "campo": "combustivel",
+      "rotulo": "Combustível",
+      "tipo": "opcao",
+      "opcoes": [
+        "Flex",
+        "Gasolina",
+        "Etanol",
+        "Diesel",
+        "Híbrido",
+        "Elétrico"
+      ]
+    },
+    {
+      "campo": "portas",
+      "rotulo": "Portas",
+      "tipo": "inteiro",
+      "opcoes": null
+    },
+    {
+      "campo": "opcionais",
+      "rotulo": "Opcionais",
+      "tipo": "texto_longo",
+      "opcoes": null
+    },
+    {
+      "campo": "final_placa",
+      "rotulo": "Final da placa",
+      "tipo": "texto",
+      "opcoes": null
+    },
+    {
+      "campo": "laudo_cautelar",
+      "rotulo": "Laudo cautelar",
+      "tipo": "sim_nao",
+      "opcoes": null
+    },
+    {
+      "campo": "ipva_pago",
+      "rotulo": "IPVA pago",
+      "tipo": "sim_nao",
+      "opcoes": null
+    },
+    {
+      "campo": "observacoes",
+      "rotulo": "Observações",
+      "tipo": "texto_longo",
+      "opcoes": null
+    }
+  ],
+  "ficha": {
+    "versao": null,
+    "motor": null,
+    "combustivel": null,
+    "portas": null,
+    "opcionais": null,
+    "final_placa": null,
+    "laudo_cautelar": null,
+    "ipva_pago": null,
+    "observacoes": null
+  },
+  "historico_de_preco": [
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "antes": "R$ 67.900,00",
+      "depois": "R$ 69.900,00"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "antes": "R$ 69.900,00",
+      "depois": "R$ 67.900,00"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "antes": null,
+      "depois": "R$ 69.900,00"
+    }
+  ],
+  "vendido_na_loja": {
+    "motivo": "Venda no balcão",
+    "quem": "Operador Exemplo",
+    "quando": "hoje 19:24"
+  },
+  "fotos_do_deposito": [
+    "GxXgDFRMOBgPIuLamXeO-YRzHkhnjQ-L.jpg"
+  ],
+  "mensagem": "Marcado como vendido na loja: o assistente não oferece mais este item."
+}

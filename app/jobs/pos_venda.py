@@ -370,6 +370,9 @@ def rodar_pos_venda(agora: datetime | None = None, *, envio_real: bool | None = 
                 continue
             if em_sombra(loja_id):          # L9: loja em sombra não manda nada
                 continue
+            from app.experiencia import envio_liberado
+            if not envio_liberado(loja, "pos_venda"):       # M9 (OP5): desligado na experiência (padrão)
+                continue
             real = real_para(loja, "pos_venda", envio_real)
             fila = regua.vencidas(loja_id, agora, max_por_loja + bloqueios.total_ativos(loja_id))
         except Exception as erro:          # uma loja com problema não trava as outras

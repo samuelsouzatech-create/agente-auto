@@ -168,3 +168,12 @@ ACOES_RELEVANTES.update({
 ACOES_RELEVANTES.update({
     "reiniciar_demo": "app.demo.reiniciar_demo",
 })
+
+
+# M9 (OP5, D7): período de experiência (só o operador escolhe; cada escolha deixa rastro).
+ACOES_RELEVANTES.update({
+    "experiencia_iniciar": "app.experiencia.iniciar",
+    "experiencia_prorrogar": "app.experiencia.prorrogar",
+    "experiencia_converter": "app.experiencia.converter",
+    "experiencia_encerrar": "app.experiencia.encerrar",
+})

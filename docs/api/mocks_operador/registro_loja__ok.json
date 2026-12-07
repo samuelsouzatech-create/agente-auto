@@ -1,0 +1,298 @@
+{
+  "linhas": [
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Desfez importação",
+      "detalhe": "compras apagadas: 1, contatos apagados: 2"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Cancelou fila de reativação",
+      "detalhe": "cancelados: 1"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Montou fila de reativação",
+      "detalhe": "ignorados: {'tem_pos_venda': 1}, lote: 2026-12-07 22:24:09, maximo: 50, meses: 6, na fila: 1, publico: todos"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Importou a base",
+      "detalhe": "arquivo: base.csv, compras novas: 1, consentimento: True, contatos atualizados: 0, contatos novos: 2, recusadas: 1"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Desfez bloqueio",
+      "detalhe": "Cliente: Cliente sem nome (…0001) · ativo: False"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Bloqueou envio",
+      "detalhe": "Cliente: Cliente sem nome (…0001) · tipo: todos"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Devolveu ao assistente",
+      "detalhe": "Cliente: Cliente sem nome (…0001) · estado: encerrado"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Retomou os envios",
+      "detalhe": "—"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Pausou os envios",
+      "detalhe": "Motivo: Feriado"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Registrou venda",
+      "detalhe": "Cliente: Cliente sem nome (…0001) · Chevrolet Onix LT 2021, venda em 07/12/2026, financiado em 48 meses"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Assumiu conversa",
+      "detalhe": "Cliente: Cliente sem nome (…0001) · estado: humano_assumiu, vendedor: Operador Exemplo"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Desativou recado",
+      "detalhe": "ativo: False, texto: Revisão grátis para quem fechar esta semana, valido ate: 2026-12-12"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Criou texto do conhecimento",
+      "detalhe": "Documentos · criado"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Apagou texto do conhecimento",
+      "detalhe": "Documentos · apagado"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Mudou texto do conhecimento",
+      "detalhe": "Garantia · texto alterado"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Criou texto do conhecimento",
+      "detalhe": "Documentos · criado"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Criou texto do conhecimento",
+      "detalhe": "Garantia · criado"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "vendido_na_loja",
+      "detalhe": "carro: Chevrolet Onix LT 2021, motivo: Venda no balcão, status: indisponivel"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Desfez importação",
+      "detalhe": "apagados: 2, indisponiveis: 0, mantidos: 0, voltaram: 0"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "apagar_carro",
+      "detalhe": "carro: 4"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "apagar_carro",
+      "detalhe": "carro: 3"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "importar_estoque",
+      "detalhe": "alterados: 0, ignorados: 0, novos: 2, origem: planilha"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Cadastrou carro",
+      "detalhe": "Toyota Corolla XEi 2020 · Disponível · R$ 112.000,00"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Cadastrou carro",
+      "detalhe": "Chevrolet Onix LT 1.0 2021 · Disponível · R$ 69.900,00"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Mudou carro",
+      "detalhe": "Chevrolet Onix LT 2021 · Fotos alteradas"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Mudou carro",
+      "detalhe": "Chevrolet Onix LT 2021 · Preço: R$ 67.900,00 → R$ 69.900,00"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Mudou carro",
+      "detalhe": "Chevrolet Onix LT 2021 · Preço: R$ 69.900,00 → R$ 67.900,00"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Cadastrou carro",
+      "detalhe": "Toyota Corolla XEi 2020 · Reservado · R$ 112.000,00"
+    },
+    {
+      "quando": "hoje 19:24",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Cadastrou carro",
+      "detalhe": "Chevrolet Onix LT 2021 · Disponível · R$ 69.900,00"
+    }
+  ],
+  "pessoas": [
+    "Operador Exemplo"
+  ],
+  "acoes": [
+    {
+      "valor": "apagar_carro",
+      "rotulo": "apagar_carro"
+    },
+    {
+      "valor": "apagar_documento",
+      "rotulo": "Apagou texto do conhecimento"
+    },
+    {
+      "valor": "assumir_conversa",
+      "rotulo": "Assumiu conversa"
+    },
+    {
+      "valor": "bloquear_envio",
+      "rotulo": "Bloqueou envio"
+    },
+    {
+      "valor": "cadastrar_carro",
+      "rotulo": "Cadastrou carro"
+    },
+    {
+      "valor": "cancelar_fila_reativacao",
+      "rotulo": "Cancelou fila de reativação"
+    },
+    {
+      "valor": "criar_documento",
+      "rotulo": "Criou texto do conhecimento"
+    },
+    {
+      "valor": "desativar_recado",
+      "rotulo": "Desativou recado"
+    },
+    {
+      "valor": "desfazer_bloqueio",
+      "rotulo": "Desfez bloqueio"
+    },
+    {
+      "valor": "desfazer_importacao",
+      "rotulo": "Desfez importação"
+    },
+    {
+      "valor": "devolver_ao_agente",
+      "rotulo": "Devolveu ao assistente"
+    },
+    {
+      "valor": "importar_estoque",
+      "rotulo": "importar_estoque"
+    },
+    {
+      "valor": "importar_base",
+      "rotulo": "Importou a base"
+    },
+    {
+      "valor": "montar_fila_reativacao",
+      "rotulo": "Montou fila de reativação"
+    },
+    {
+      "valor": "alterar_carro",
+      "rotulo": "Mudou carro"
+    },
+    {
+      "valor": "alterar_documento",
+      "rotulo": "Mudou texto do conhecimento"
+    },
+    {
+      "valor": "pausar_envios",
+      "rotulo": "Pausou os envios"
+    },
+    {
+      "valor": "registrar_venda",
+      "rotulo": "Registrou venda"
+    },
+    {
+      "valor": "retomar_envios",
+      "rotulo": "Retomou os envios"
+    },
+    {
+      "valor": "vendido_na_loja",
+      "rotulo": "vendido_na_loja"
+    }
+  ],
+  "periodo_padrao": {
+    "inicio": "2026-11-08",
+    "fim": "2026-12-07"
+  },
+  "no_limite": false,
+  "limite": 200
+}

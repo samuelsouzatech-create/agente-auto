@@ -1,0 +1,34 @@
+{
+  "nota": "Políticas que o assistente consulta: financiamento, troca, garantia, test-drive, horário. Escreva como explicaria a um vendedor novo. O texto salvo vale na próxima mensagem do cliente.",
+  "documentos": [
+    {
+      "id": 2,
+      "titulo": "Documentos",
+      "atualizado": "hoje 19:24",
+      "versao": {
+        "titulo": "Documentos",
+        "texto": "RG, CPF e comprovante de residência."
+      }
+    },
+    {
+      "id": 1,
+      "titulo": "Garantia",
+      "atualizado": "hoje 19:24",
+      "versao": {
+        "titulo": "Garantia",
+        "texto": "Garantia de 6 meses."
+      }
+    }
+  ],
+  "ultima_alteracao": {
+    "quem": "Operador Exemplo",
+    "quando": "hoje 19:24"
+  },
+  "desfazer": {
+    "quem": "Operador Exemplo",
+    "quando": "hoje 19:24",
+    "texto": "Documento \"Garantia\": volta ao texto anterior"
+  },
+  "mensagem": "Garantia: alterações salvas.",
+  "consulta_atualizada": true
+}

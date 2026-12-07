@@ -1,0 +1,66 @@
+{
+  "situacao": {
+    "rotulo": "Em teste",
+    "pode_agir": true,
+    "texto": "Loja Em teste: você pode agir por ela. Tudo o que fizer aqui fica no Registro como feito pelo operador.",
+    "agente": "Léo"
+  },
+  "conversa": {
+    "lead_id": "5581999990001",
+    "nome": "Cliente sem nome (…0001)",
+    "origem": "Telegram",
+    "estado": "ativo",
+    "estado_rotulo": "Léo atendendo",
+    "vendedor": null,
+    "ultima": "hoje 19:24"
+  },
+  "mensagens": [
+    {
+      "de": "cliente",
+      "autor": "",
+      "texto": "Oi, o Onix ainda está disponível?",
+      "quando": "hoje 19:24"
+    },
+    {
+      "de": "agente",
+      "autor": "",
+      "texto": "Está sim! Quer agendar uma visita?",
+      "quando": "hoje 19:24"
+    }
+  ],
+  "cartao": {
+    "nome": "Cliente sem nome (…0001)",
+    "etapa": "Novo",
+    "proximo_passo": "Atendendo",
+    "campos": [
+      {
+        "rotulo": "Origem",
+        "valor": "Telegram"
+      }
+    ],
+    "compras": []
+  },
+  "pode_responder": false,
+  "por_que_nao_responde": "Para escrever ao cliente, assuma a conversa. O Léo fica em silêncio enquanto isso.",
+  "itens_para_venda": [
+    {
+      "id": 1,
+      "nome": "Chevrolet Onix LT 2021"
+    },
+    {
+      "id": 2,
+      "nome": "Toyota Corolla XEi 2020"
+    }
+  ],
+  "formas": [
+    {
+      "valor": "avista",
+      "rotulo": "À vista"
+    },
+    {
+      "valor": "financiado",
+      "rotulo": "Financiado"
+    }
+  ],
+  "hoje": "2026-12-07"
+}

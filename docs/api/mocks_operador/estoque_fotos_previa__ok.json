@@ -1,0 +1,26 @@
+{
+  "arquivos": [
+    {
+      "arquivo": "chevrolet onix lt 2021-1.jpg",
+      "item_id": 1,
+      "item": "Chevrolet Onix LT 2021",
+      "mensagem": null
+    },
+    {
+      "arquivo": "foto.jpg",
+      "item_id": null,
+      "item": null,
+      "mensagem": "Não achamos o carro pelo nome do arquivo. Escolha o carro."
+    }
+  ],
+  "itens": [
+    {
+      "item_id": 1,
+      "item": "Chevrolet Onix LT 2021"
+    },
+    {
+      "item_id": 2,
+      "item": "Toyota Corolla XEi 2020"
+    }
+  ]
+}

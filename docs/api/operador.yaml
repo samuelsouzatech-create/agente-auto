@@ -1,0 +1,2950 @@
+openapi: 3.1.0
+info:
+  title: Léo — API do painel do operador
+  version: 0.5.0
+  description: |
+    Contrato da API do OPERADOR (Maratona 9, decisões D2 e D4). Separada da API do painel do cliente
+    (openapi.yaml): outro processo, outro prefixo, outro cookie. Só o operador (papel operador, sem loja) entra.
+    Regras: a API só chama as funções de app/ que o Streamlit do operador chama (mesmas validações, mesmo
+    Registro, ator = o operador que entrou). Diferente da API do cliente, aqui a loja vem no endereço
+    (/lojas/{loja_id}/...): o operador vê todas as lojas. Toda rota que escreve exige o cabeçalho X-CSRF-Token.
+    Exposta só em 127.0.0.1 (porteiro, porta 8503); no servidor, só por túnel SSH.
+    Como o contrato do cliente, só cresce: campo novo opcional, rota nova. Quem muda o contrato muda os dados
+    falsos de docs/api/mocks_operador/, e docs/api/conferir_mocks_operador.py precisa passar.
+servers:
+  - url: /api/operador/v1
+tags:
+  - {name: Acesso}
+  - {name: Saúde}
+  - {name: Visão geral}
+  - {name: Lojas}
+  - {name: Implantação}
+  - {name: Configuração}
+  - {name: Equipe e canais}
+  - {name: Estoque}
+  - {name: Conhecimento}
+  - {name: Recados}
+  - {name: Registro}
+  - {name: Mensagens automáticas}
+  - {name: Base de clientes}
+  - {name: Custos e preços}
+  - {name: Ver como a loja}
+  - {name: Instagram}
+  - {name: Experiência}
+security:
+  - sessao: []
+paths:
+  /saude:
+    get:
+      tags: [Saúde]
+      summary: A API responde (saúde do Docker; sem login e sem banco)
+      security: []
+      responses:
+        "200":
+          description: Respondendo.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Saude"}
+  /auth/entrar:
+    post:
+      tags: [Acesso]
+      summary: Entrar com e-mail e senha (só operador)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/Entrada"}
+      responses:
+        "200":
+          description: Entrou. O cookie leo_operador (HttpOnly, Secure, SameSite=Strict, caminho /api/operador) vem junto.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Eu"}
+        "401": {$ref: "#/components/responses/CredenciaisInvalidas"}
+        "422": {$ref: "#/components/responses/Invalido"}
+        "429": {$ref: "#/components/responses/MuitasTentativas"}
+  /auth/sair:
+    post:
+      tags: [Acesso]
+      summary: Sair (a sessão deixa de valer na hora)
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      responses:
+        "204": {description: Saiu.}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+  /auth/eu:
+    get:
+      tags: [Acesso]
+      summary: Quem entrou (e o código CSRF da sessão)
+      responses:
+        "200":
+          description: A sessão em dia.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Eu"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+  /visao-geral:
+    get:
+      tags: [Visão geral]
+      summary: Saúde, números de relance, alertas e todas as lojas
+      description: As contas são as de app/visao_geral (a mesma Visão geral do Streamlit) mais vigia, backup e fila.
+      responses:
+        "200":
+          description: A visão geral de agora.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/VisaoGeral"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+  /lojas:
+    get:
+      tags: [Visão geral]
+      summary: Lista curta das lojas (seletor e busca de loja)
+      responses:
+        "200":
+          description: Todas as lojas, na ordem de criação.
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ListaDeLojas"}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+    post:
+      tags: [Lojas]
+      summary: Criar loja (nasce em teste)
+      parameters: [{$ref: "#/components/parameters/Csrf"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/NovaLoja"}}}
+      responses:
+        "201":
+          description: Criada.
+          content: {application/json: {schema: {$ref: "#/components/schemas/LojaCriada"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /opcoes/nova-loja:
+    get:
+      tags: [Lojas]
+      summary: Fusos e segmentos para criar uma loja
+      responses:
+        "200":
+          description: As opções.
+          content: {application/json: {schema: {$ref: "#/components/schemas/OpcoesNovaLoja"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+  /lojas/{loja_id}:
+    parameters: [{$ref: "#/components/parameters/LojaId"}]
+    get:
+      tags: [Lojas]
+      summary: Ficha da loja (situação, implantação, equipe, canais, números)
+      responses:
+        "200":
+          description: A ficha.
+          content: {application/json: {schema: {$ref: "#/components/schemas/FichaDaLoja"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/resumo:
+    parameters: [{$ref: "#/components/parameters/LojaId"}]
+    get:
+      tags: [Lojas]
+      summary: Resumo da loja (números de hoje e do mês, alertas, mudanças, sem resposta)
+      responses:
+        "200":
+          description: O resumo.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Resumo"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/demo/reiniciar:
+    parameters: [{$ref: "#/components/parameters/LojaId"}]
+    post:
+      tags: [Lojas]
+      summary: Reiniciar a loja de demonstração (as senhas novas aparecem uma vez)
+      parameters: [{$ref: "#/components/parameters/Csrf"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/Confirmacao"}}}
+      responses:
+        "200":
+          description: Reiniciada.
+          content: {application/json: {schema: {$ref: "#/components/schemas/DemoReiniciada"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/implantacao:
+    parameters: [{$ref: "#/components/parameters/LojaId"}]
+    get:
+      tags: [Implantação]
+      summary: Implantação guiada (passos do checklist, o que falta e por quê)
+      responses:
+        "200":
+          description: Os passos.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Implantacao"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/implantacao/itens/{item}:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {name: item, in: path, required: true, schema: {type: string}}
+    post:
+      tags: [Implantação]
+      summary: Marcar um item manual como feito
+      parameters: [{$ref: "#/components/parameters/Csrf"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/Marcar"}}}
+      responses:
+        "200":
+          description: Marcado.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Implantacao"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+    delete:
+      tags: [Implantação]
+      summary: Desmarcar um item manual
+      parameters: [{$ref: "#/components/parameters/Csrf"}]
+      responses:
+        "200":
+          description: Desmarcado.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Implantacao"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/no-ar:
+    parameters: [{$ref: "#/components/parameters/LojaId"}]
+    post:
+      tags: [Implantação]
+      summary: Colocar a loja no ar (nome digitado e todos os obrigatórios feitos; não tem volta)
+      parameters: [{$ref: "#/components/parameters/Csrf"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/NoAr"}}}
+      responses:
+        "200":
+          description: No ar.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Implantacao"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/configuracao:
+    parameters: [{$ref: "#/components/parameters/LojaId"}]
+    get:
+      tags: [Configuração]
+      summary: Os assuntos da configuração
+      responses:
+        "200":
+          description: Os assuntos.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Assuntos"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/configuracao/{slug}:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {$ref: "#/components/parameters/Slug"}
+    get:
+      tags: [Configuração]
+      summary: Um assunto (campos, valores, a confirmar, última alteração e o que o Desfazer faria)
+      responses:
+        "200":
+          description: O assunto.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Assunto"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+    put:
+      tags: [Configuração]
+      summary: Salvar o assunto (versão vista; conflito = nada gravado)
+      parameters: [{$ref: "#/components/parameters/Csrf"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/SalvarAssunto"}}}
+      responses:
+        "200":
+          description: Salvo (ou nada mudou).
+          content: {application/json: {schema: {$ref: "#/components/schemas/Assunto"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "409": {$ref: "#/components/responses/Conflito"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/configuracao/{slug}/desfazer:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {$ref: "#/components/parameters/Slug"}
+    post:
+      tags: [Configuração]
+      summary: Desfazer a última alteração do assunto
+      parameters: [{$ref: "#/components/parameters/Csrf"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/Versao"}}}
+      responses:
+        "200":
+          description: Desfeito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Assunto"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "409": {$ref: "#/components/responses/Conflito"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/nome:
+    parameters: [{$ref: "#/components/parameters/LojaId"}]
+    put:
+      tags: [Configuração]
+      summary: Trocar o nome da loja
+      parameters: [{$ref: "#/components/parameters/Csrf"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/NomeDaLoja"}}}
+      responses:
+        "200":
+          description: Salvo.
+          content: {application/json: {schema: {$ref: "#/components/schemas/NomeSalvo"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/regua:
+    parameters: [{$ref: "#/components/parameters/LojaId"}]
+    get:
+      tags: [Configuração]
+      summary: Passos do pós-venda (ligado, prazo, quantos agendados)
+      responses:
+        "200":
+          description: Os passos.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Regua"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+  /lojas/{loja_id}/regua/{passo_id}:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {name: passo_id, in: path, required: true, schema: {type: integer}}
+    put:
+      tags: [Configuração]
+      summary: Ligar ou desligar um passo (desligar cancela os agendados dele)
+      parameters: [{$ref: "#/components/parameters/Csrf"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/Ligado"}}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Regua"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/equipe:
+    parameters: [{$ref: "#/components/parameters/LojaId"}]
+    get:
+      tags: [Equipe e canais]
+      summary: A equipe da loja
+      responses:
+        "200":
+          description: A equipe.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Equipe"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+    post:
+      tags: [Equipe e canais]
+      summary: Cadastrar pessoa
+      parameters: [{$ref: "#/components/parameters/Csrf"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/Pessoa"}}}
+      responses:
+        "201":
+          description: Cadastrada.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Equipe"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/equipe/{pessoa_id}:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {$ref: "#/components/parameters/PessoaId"}
+    put:
+      tags: [Equipe e canais]
+      summary: Salvar o cadastro (com a versão vista; conflito = nada gravado)
+      parameters: [{$ref: "#/components/parameters/Csrf"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/PessoaEditada"}}}
+      responses:
+        "200":
+          description: Salvo.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Equipe"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "409": {$ref: "#/components/responses/Conflito"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/equipe/{pessoa_id}/ativo:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {$ref: "#/components/parameters/PessoaId"}
+    put:
+      tags: [Equipe e canais]
+      summary: Desativar ou reativar a pessoa (nada é apagado)
+      parameters: [{$ref: "#/components/parameters/Csrf"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/Ativo"}}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Equipe"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/equipe/{pessoa_id}/link-senha:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {$ref: "#/components/parameters/PessoaId"}
+    post:
+      tags: [Equipe e canais]
+      summary: Gerar o link de senha (mostrado uma vez)
+      parameters: [{$ref: "#/components/parameters/Csrf"}]
+      responses:
+        "200":
+          description: O link.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Link"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/equipe/{pessoa_id}/telegram:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {$ref: "#/components/parameters/PessoaId"}
+    post:
+      tags: [Equipe e canais]
+      summary: Descobrir o número do Telegram da pessoa (link do bot de avisos)
+      parameters: [{$ref: "#/components/parameters/Csrf"}]
+      responses:
+        "200":
+          description: O link.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Link"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/canais:
+    parameters: [{$ref: "#/components/parameters/LojaId"}]
+    get:
+      tags: [Equipe e canais]
+      summary: Canais e números de teste
+      responses:
+        "200":
+          description: Os canais.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Canais"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+    post:
+      tags: [Equipe e canais]
+      summary: Ligar um canal (canal de outra loja é recusado)
+      parameters: [{$ref: "#/components/parameters/Csrf"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/CanalNovo"}}}
+      responses:
+        "201":
+          description: Ligado.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Canais"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/canais/{canal_id}/token:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {$ref: "#/components/parameters/CanalId"}
+    put:
+      tags: [Equipe e canais]
+      summary: Colar o token (só grava no cofre; nunca volta para a tela)
+      parameters: [{$ref: "#/components/parameters/Csrf"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/Token"}}}
+      responses:
+        "200":
+          description: Guardado.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Canais"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/canais/{canal_id}/testar:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {$ref: "#/components/parameters/CanalId"}
+    post:
+      tags: [Equipe e canais]
+      summary: Testar a conexão do canal
+      parameters: [{$ref: "#/components/parameters/Csrf"}]
+      responses:
+        "200":
+          description: O resultado.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Teste"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/canais/{canal_id}/ativo:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {$ref: "#/components/parameters/CanalId"}
+    put:
+      tags: [Equipe e canais]
+      summary: Desativar ou reativar o canal
+      parameters: [{$ref: "#/components/parameters/Csrf"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/Ativo"}}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Canais"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/numeros-de-teste:
+    parameters: [{$ref: "#/components/parameters/LojaId"}]
+    post:
+      tags: [Equipe e canais]
+      summary: Cadastrar número de teste
+      parameters: [{$ref: "#/components/parameters/Csrf"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/NumeroDeTeste"}}}
+      responses:
+        "201":
+          description: Cadastrado.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Canais"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/numeros-de-teste/{numero_id}:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {name: numero_id, in: path, required: true, schema: {type: integer}}
+    delete:
+      tags: [Equipe e canais]
+      summary: Desativar número de teste
+      parameters: [{$ref: "#/components/parameters/Csrf"}]
+      responses:
+        "200":
+          description: Desativado.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Canais"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/numeros-de-teste/telegram:
+    parameters: [{$ref: "#/components/parameters/LojaId"}]
+    post:
+      tags: [Equipe e canais]
+      summary: Descobrir o número do Telegram de quem vai testar (link do bot de avisos)
+      parameters: [{$ref: "#/components/parameters/Csrf"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/NomeOpcional"}}}
+      responses:
+        "200":
+          description: O link.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Link"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/estoque:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Estoque]
+      summary: "Itens do estoque (o formulário vem do ramo da loja)"
+      parameters:
+        - {name: vendidos, in: query, required: false, schema: {type: boolean}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Estoque"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+    post:
+      tags: [Estoque]
+      summary: "Cadastrar item"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/ItemNovo"}}}
+      responses:
+        "201":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/DetalheDoItem"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/estoque/{item_id}:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {name: item_id, in: path, required: true, schema: {type: integer}}
+    get:
+      tags: [Estoque]
+      summary: "Um item: ficha do ramo, histórico de preço, vendido na loja, fotos"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/DetalheDoItem"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+    put:
+      tags: [Estoque]
+      summary: "Salvar item (versão vista; conflito = nada gravado)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/ItemEditado"}}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/DetalheDoItem"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "409": {$ref: "#/components/responses/Conflito"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/estoque/desfazer:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Estoque]
+      summary: "Desfazer a última alteração do estoque"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Estoque"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/estoque/{item_id}/ficha:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {name: item_id, in: path, required: true, schema: {type: integer}}
+    put:
+      tags: [Estoque]
+      summary: "Salvar a ficha do ramo"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/FichaDoItem"}}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/DetalheDoItem"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/estoque/{item_id}/vendido-na-loja:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {name: item_id, in: path, required: true, schema: {type: integer}}
+    post:
+      tags: [Estoque]
+      summary: "Vendido na loja (balcão; não é venda registrada)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/MotivoOpcional"}}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/DetalheDoItem"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/estoque/{item_id}/fotos/{nome}:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {name: item_id, in: path, required: true, schema: {type: integer}}
+      - {name: nome, in: path, required: true, schema: {type: string}}
+    get:
+      tags: [Estoque]
+      summary: "Uma foto do item (do depósito)"
+      responses:
+        "200":
+          description: Feito.
+          content: {image/jpeg: {schema: {type: string, format: binary}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/estoque/fotos-em-massa/previa:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Estoque]
+      summary: "Fotos em massa: de qual item é cada arquivo (nada gravado)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/NomesDeArquivos"}}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/PreviaDasFotos"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/estoque/fotos-em-massa:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Estoque]
+      summary: "Fotos em massa: enviar"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {multipart/form-data: {schema: {$ref: "#/components/schemas/EnvioDeFotos"}}}
+      responses:
+        "201":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/FotosEnviadas"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/estoque/importacao/modelo:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Estoque]
+      summary: "Planilha modelo (CSV ou Excel)"
+      parameters:
+        - {name: formato, in: query, required: false, schema: {type: string}}
+      responses:
+        "200":
+          description: Feito.
+          content: {text/csv: {schema: {type: string, format: binary}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/estoque/importacao/previa:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Estoque]
+      summary: "Prévia da planilha (nada gravado)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {multipart/form-data: {schema: {$ref: "#/components/schemas/Planilha"}}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/PreviaDaImportacao"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/estoque/importacao/previa-texto:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Estoque]
+      summary: "Prévia do texto colado (lido pela IA; nada gravado)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/TextoColado"}}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/PreviaDaImportacao"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/estoque/importacao/confirmar:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Estoque]
+      summary: "Gravar os novos e alterados da prévia"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/ConfirmarImportacao"}}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Estoque"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/estoque/importacao/desfazer:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Estoque]
+      summary: "Desfazer a última importação"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Estoque"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/conhecimento:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Conhecimento]
+      summary: "Documentos que o assistente consulta"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Conhecimento"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+    post:
+      tags: [Conhecimento]
+      summary: "Novo documento"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/DocumentoNovo"}}}
+      responses:
+        "201":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Conhecimento"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/conhecimento/{doc_id}:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {name: doc_id, in: path, required: true, schema: {type: integer}}
+    put:
+      tags: [Conhecimento]
+      summary: "Salvar documento (versão vista)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/DocumentoEditado"}}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Conhecimento"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "409": {$ref: "#/components/responses/Conflito"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/conhecimento/{doc_id}/apagar:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {name: doc_id, in: path, required: true, schema: {type: integer}}
+    post:
+      tags: [Conhecimento]
+      summary: "Apagar documento (volta com Desfazer)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/VersaoVista"}}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Conhecimento"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "409": {$ref: "#/components/responses/Conflito"}
+  /lojas/{loja_id}/conhecimento/desfazer:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Conhecimento]
+      summary: "Desfazer a última alteração"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Conhecimento"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/conhecimento/atualizar-consulta:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Conhecimento]
+      summary: "Atualizar a consulta do assistente"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Conhecimento"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/recados:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Recados]
+      summary: "Recados do dono"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Recados"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/recados/{recado_id}/desativar:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {name: recado_id, in: path, required: true, schema: {type: integer}}
+    post:
+      tags: [Recados]
+      summary: "Desativar recado"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Recados"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/registro:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Registro]
+      summary: "Registro da loja (filtros por pessoa, ação e período)"
+      parameters:
+        - {name: pessoa, in: query, required: false, schema: {type: string}}
+        - {name: acao, in: query, required: false, schema: {type: string}}
+        - {name: inicio, in: query, required: false, schema: {type: string}}
+        - {name: fim, in: query, required: false, schema: {type: string}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Registro"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /registro:
+    get:
+      tags: [Registro]
+      summary: "Registro de todas as lojas"
+      parameters:
+        - {name: pessoa, in: query, required: false, schema: {type: string}}
+        - {name: acao, in: query, required: false, schema: {type: string}}
+        - {name: inicio, in: query, required: false, schema: {type: string}}
+        - {name: fim, in: query, required: false, schema: {type: string}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Registro"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/mensagens/agora:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Mensagens automáticas]
+      summary: "Agora: por que cada cliente recebe ou não a retomada hoje"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/MensagensAgora"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/mensagens/mes:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Mensagens automáticas]
+      summary: "No mês: o que ficou gravado"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/MensagensNoMes"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/mensagens/resultado:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Mensagens automáticas]
+      summary: "Resultado do mês, o que saiu e quem pausou"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/MensagensResultado"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/mensagens/base:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Mensagens automáticas]
+      summary: "Base da loja: pós-venda da base e reativação"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/MensagensBase"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/mensagens/base/agendar:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Mensagens automáticas]
+      summary: "Agendar o pós-venda da base"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/MensagensBase"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/mensagens/reativacao:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Mensagens automáticas]
+      summary: "Montar a fila de reativação"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/FilaDeReativacao"}}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/MensagensBase"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+    delete:
+      tags: [Mensagens automáticas]
+      summary: "Cancelar a fila de reativação"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/MensagensBase"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/clientes:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Base de clientes]
+      summary: "Base de clientes e importações feitas"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/BaseDeClientes"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/clientes/modelo:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Base de clientes]
+      summary: "Planilha modelo (CSV)"
+      responses:
+        "200":
+          description: Feito.
+          content: {text/csv: {schema: {type: string, format: binary}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/clientes/previa:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Base de clientes]
+      summary: "Prévia da planilha (nada gravado)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {multipart/form-data: {schema: {$ref: "#/components/schemas/Planilha"}}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/PreviaDaBase"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/clientes/importar:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Base de clientes]
+      summary: "Importar (com ou sem a declaração de autorização)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {multipart/form-data: {schema: {$ref: "#/components/schemas/PlanilhaDaBase"}}}
+      responses:
+        "201":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/BaseDeClientes"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/clientes/importacoes/{importacao_id}/desfazer:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {name: importacao_id, in: path, required: true, schema: {type: integer}}
+    post:
+      tags: [Base de clientes]
+      summary: "Desfazer uma importação (com confirmação)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/Confirmacao"}}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/BaseDeClientes"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /custos:
+    get:
+      tags: [Custos e preços]
+      summary: "Custo por loja no mês, implantação e preços"
+      parameters:
+        - {name: ano, in: query, required: false, schema: {type: integer}}
+        - {name: mes, in: query, required: false, schema: {type: integer}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Custos"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /custos/12-meses:
+    get:
+      tags: [Custos e preços]
+      summary: "Últimos 12 meses (todas ou uma loja)"
+      parameters:
+        - {name: loja, in: query, required: false, schema: {type: integer}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/DozeMeses"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+  /custos/recalcular:
+    post:
+      tags: [Custos e preços]
+      summary: "Recalcular o mês"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/MesDoAno"}}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Custos"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /custos/precos:
+    post:
+      tags: [Custos e preços]
+      summary: "Cadastrar preço (já recalcula)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/PrecoNovo"}}}
+      responses:
+        "201":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Custos"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /custos/precos/{preco_id}:
+    parameters:
+      - {name: preco_id, in: path, required: true, schema: {type: integer}}
+    delete:
+      tags: [Custos e preços]
+      summary: "Apagar preço cadastrado errado (já recalcula)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Custos"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/ver-como/conversas:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Ver como a loja]
+      summary: "Atender: as conversas da loja"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/ConversasDaLoja"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/ver-como/conversas/{lead_id}:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {name: lead_id, in: path, required: true, schema: {type: string}}
+    get:
+      tags: [Ver como a loja]
+      summary: "Uma conversa: mensagens, cartão do cliente e o que dá para fazer"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/ConversaAberta"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/ver-como/conversas/{lead_id}/assumir:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {name: lead_id, in: path, required: true, schema: {type: string}}
+    post:
+      tags: [Ver como a loja]
+      summary: "Assumir a conversa (loja em teste)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/ConversaAberta"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/ver-como/conversas/{lead_id}/devolver:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {name: lead_id, in: path, required: true, schema: {type: string}}
+    post:
+      tags: [Ver como a loja]
+      summary: "Devolver ao assistente"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/ConversaAberta"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/ver-como/conversas/{lead_id}/responder:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {name: lead_id, in: path, required: true, schema: {type: string}}
+    post:
+      tags: [Ver como a loja]
+      summary: "Responder pelo número da loja"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/RespostaAoCliente"}}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/ConversaAberta"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/ver-como/conversas/{lead_id}/venda:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {name: lead_id, in: path, required: true, schema: {type: string}}
+    post:
+      tags: [Ver como a loja]
+      summary: "Registrar venda (o único caminho de venda)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/VendaNova"}}}
+      responses:
+        "201":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/ConversaAberta"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/ver-como/leads:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Ver como a loja]
+      summary: "Leads por etapa"
+      parameters:
+        - {name: dias, in: query, required: false, schema: {type: integer}}
+        - {name: busca, in: query, required: false, schema: {type: string}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/LeadsDaLoja"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/ver-como/resultado:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Ver como a loja]
+      summary: "Resultado do período"
+      parameters:
+        - {name: inicio, in: query, required: false, schema: {type: string}}
+        - {name: fim, in: query, required: false, schema: {type: string}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/ResultadoDaLoja"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/ver-como/acompanhamento:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Ver como a loja]
+      summary: "Acompanhamento: pausa, fila e marcados para não enviar"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Acompanhamento"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/ver-como/pausar:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Ver como a loja]
+      summary: "Pausar os envios (liberado com a loja em qualquer estado)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/MotivoOpcional"}}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Acompanhamento"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/ver-como/retomar:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Ver como a loja]
+      summary: "Retomar os envios"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Acompanhamento"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/ver-como/bloqueios:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Ver como a loja]
+      summary: "Não enviar uma mensagem ou não procurar mais um cliente"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/BloqueioNovo"}}}
+      responses:
+        "201":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Acompanhamento"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/ver-como/bloqueios/{bloqueio_id}/desfazer:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {name: bloqueio_id, in: path, required: true, schema: {type: integer}}
+    post:
+      tags: [Ver como a loja]
+      summary: "Desfazer a marcação"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Acompanhamento"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/instagram:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Instagram]
+      summary: "Situação da conta, do webhook e dos comentários"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/SituacaoDoInstagram"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/instagram/comentarios:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Instagram]
+      summary: "Comentários tratados (o texto do comentário nunca é guardado)"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/ComentariosDoInstagram"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/instagram/posts:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Instagram]
+      summary: "Posts lidos e o item do catálogo que cada legenda cita"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/PostsDoInstagram"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/instagram/posts/testar:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Instagram]
+      summary: "Testar uma legenda: qual item ela cita e o texto que iria (nada é enviado)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/LegendaParaTestar"}}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/PreviaDaLegenda"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/instagram/clientes-juntados:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Instagram]
+      summary: "Conversas do Instagram e do WhatsApp que são o mesmo cliente"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/ClientesJuntados"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/instagram/pedidos-de-exclusao:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Instagram]
+      summary: "Pedidos de exclusão de dados desta loja"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/PedidosDeExclusao"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/experiencia:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Experiência]
+      summary: "Período de experiência da loja: situação, contador de dias e o aviso do dia (null = nunca começou)"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/TelaDaExperiencia"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/experiencia/iniciar:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Experiência]
+      summary: "Começar a experiência hoje (loja no ar, sem modo sombra; dias = o padrão da loja se vazio)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/IniciarExperiencia"}}}
+      responses:
+        "200":
+          description: Feito (a tela da experiência, já atualizada).
+          content: {application/json: {schema: {$ref: "#/components/schemas/TelaDaExperiencia"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/experiencia/prorrogar:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Experiência]
+      summary: "Prorrogar N dias (vencida: conta a partir de hoje)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/ProrrogarExperiencia"}}}
+      responses:
+        "200":
+          description: Feito (a tela da experiência, já atualizada).
+          content: {application/json: {schema: {$ref: "#/components/schemas/TelaDaExperiencia"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/experiencia/converter:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Experiência]
+      summary: "Converter em cliente (tira as restrições da experiência)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      responses:
+        "200":
+          description: Feito (a tela da experiência, já atualizada).
+          content: {application/json: {schema: {$ref: "#/components/schemas/TelaDaExperiencia"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/experiencia/encerrar:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    post:
+      tags: [Experiência]
+      summary: "Encerrar: pausa os envios agora e desliga o atendimento no dia e hora da loja escolhidos"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/EncerrarExperiencia"}}}
+      responses:
+        "200":
+          description: Feito (a tela da experiência, já atualizada).
+          content: {application/json: {schema: {$ref: "#/components/schemas/TelaDaExperiencia"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /lojas/{loja_id}/experiencia/relatorio:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+    get:
+      tags: [Experiência]
+      summary: "Relatório do período: números reais do banco, com a fonte de cada um; 'não medido' quando não dá"
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/RelatorioDaExperiencia"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+components:
+  securitySchemes:
+    sessao: {type: apiKey, in: cookie, name: leo_operador}
+  parameters:
+    LojaId: {name: loja_id, in: path, required: true, schema: {type: integer}}
+    Slug:
+      name: slug
+      in: path
+      required: true
+      schema: {type: string, enum: [identidade, atendimento, handoff, financiamento, plano, dados, regras, instagram, experiencia]}
+    PessoaId: {name: pessoa_id, in: path, required: true, schema: {type: integer}}
+    CanalId: {name: canal_id, in: path, required: true, schema: {type: integer}}
+    Csrf:
+      name: X-CSRF-Token
+      in: header
+      required: true
+      schema: {type: string}
+  responses:
+    NaoEncontrado:
+      description: A loja (ou a pessoa, o canal, o assunto) não existe.
+      content: {application/json: {schema: {$ref: "#/components/schemas/Erro"}}}
+    Recusado:
+      description: Uma regra de app/ disse não; a mensagem é a da própria função (a mesma do Streamlit).
+      content: {application/json: {schema: {$ref: "#/components/schemas/Erro"}}}
+    Conflito:
+      description: Outra pessoa mudou isto enquanto você editava; nada foi gravado.
+      content: {application/json: {schema: {$ref: "#/components/schemas/Erro"}}}
+    NaoAutenticado:
+      description: Sem sessão válida.
+      content: {application/json: {schema: {$ref: "#/components/schemas/Erro"}}}
+    CredenciaisInvalidas:
+      description: E-mail ou senha não conferem (a mesma resposta para qualquer falha).
+      content: {application/json: {schema: {$ref: "#/components/schemas/Erro"}}}
+    CsrfInvalido:
+      description: Falta o X-CSRF-Token ou ele não confere.
+      content: {application/json: {schema: {$ref: "#/components/schemas/Erro"}}}
+    Invalido:
+      description: Campos inválidos.
+      content: {application/json: {schema: {$ref: "#/components/schemas/Erro"}}}
+    MuitasTentativas:
+      description: Tentativas demais. Espere alguns minutos.
+      content: {application/json: {schema: {$ref: "#/components/schemas/Erro"}}}
+  schemas:
+    EstadoDaExperiencia:
+      type: string
+      enum: [em_andamento, vencida, convertida, encerrada]
+    ContadorDaExperiencia:
+      type: object
+      required: [estado, rotulo, texto, dia, dias, faltam]
+      additionalProperties: false
+      properties:
+        estado: {$ref: "#/components/schemas/EstadoDaExperiencia"}
+        rotulo: {type: string}
+        texto: {type: string}
+        dia: {type: integer}
+        dias: {type: integer}
+        faltam: {type: integer}
+    SituacaoDaExperiencia:
+      type: object
+      required: [estado, rotulo, texto, aviso, dia, dias, faltam, inicio, ultimo_dia, desliga_em,
+                 atendimento_desligado, pode_escolher]
+      additionalProperties: false
+      properties:
+        estado: {$ref: "#/components/schemas/EstadoDaExperiencia"}
+        rotulo: {type: string}
+        texto: {type: string}
+        aviso: {type: string}
+        dia: {type: integer}
+        dias: {type: integer}
+        faltam: {type: integer}
+        inicio: {type: string}
+        ultimo_dia: {type: string}
+        desliga_em: {type: [string, "null"]}
+        atendimento_desligado: {type: boolean}
+        pode_escolher: {type: boolean}
+    TelaDaExperiencia:
+      type: object
+      required: [situacao, dias_padrao, como_funciona, encerrar_explica]
+      additionalProperties: false
+      properties:
+        situacao:
+          oneOf:
+            - {type: "null"}
+            - {$ref: "#/components/schemas/SituacaoDaExperiencia"}
+        dias_padrao: {type: integer}
+        como_funciona: {type: string}
+        encerrar_explica: {type: string}
+    IniciarExperiencia:
+      type: object
+      properties:
+        dias: {type: [integer, "null"]}
+    ProrrogarExperiencia:
+      type: object
+      required: [dias]
+      properties:
+        dias: {type: integer}
+    EncerrarExperiencia:
+      type: object
+      required: [dia, hora]
+      properties:
+        dia: {type: string, description: "AAAA-MM-DD, dia da loja"}
+        hora: {type: string, description: "HH:MM, hora da loja"}
+    NumeroDoRelatorio:
+      type: object
+      required: [rotulo, valor, texto, medido, fonte]
+      additionalProperties: false
+      properties:
+        rotulo: {type: string}
+        valor: {type: [number, "null"]}
+        texto: {type: string}
+        medido: {type: boolean}
+        fonte: {type: string}
+    RelatorioDaExperiencia:
+      type: object
+      required: [loja, situacao, inicio, ultimo_dia, periodo, numeros, mais_procurados, mais_procurados_fonte,
+                 nao_medido]
+      additionalProperties: false
+      properties:
+        loja: {type: string}
+        situacao:
+          type: object
+          required: [estado, rotulo, texto, dias, dia]
+          additionalProperties: false
+          properties:
+            estado: {$ref: "#/components/schemas/EstadoDaExperiencia"}
+            rotulo: {type: string}
+            texto: {type: string}
+            dias: {type: integer}
+            dia: {type: integer}
+        inicio: {type: string}
+        ultimo_dia: {type: string}
+        periodo: {type: string}
+        numeros: {type: array, items: {$ref: "#/components/schemas/NumeroDoRelatorio"}}
+        mais_procurados:
+          type: array
+          items:
+            type: object
+            required: [item, clientes]
+            additionalProperties: false
+            properties:
+              item: {type: string}
+              clientes: {type: integer}
+        mais_procurados_fonte: {type: string}
+        nao_medido: {type: array, items: {type: string}}
+    Erro:
+      type: object
+      required: [codigo, mensagem]
+      additionalProperties: false
+      properties:
+        codigo:
+          type: string
+          enum: [nao_autenticado, credenciais_invalidas, sem_permissao, csrf_invalido, invalido,
+                 muitas_tentativas, nao_encontrado, conflito, recusado, erro_interno]
+        mensagem: {type: string}
+        campos:
+          type: object
+          additionalProperties: {type: string}
+    Saude:
+      type: object
+      required: [ok]
+      properties:
+        ok: {type: boolean}
+    Entrada:
+      type: object
+      required: [email, senha]
+      properties:
+        email: {type: string, maxLength: 254}
+        senha: {type: string, maxLength: 128}
+    Eu:
+      type: object
+      required: [nome, email, papel, csrf, expira_em]
+      additionalProperties: false
+      properties:
+        nome: {type: string}
+        email: {type: string}
+        papel: {type: string, enum: [operador]}
+        csrf: {type: string}
+        expira_em: {type: string, format: date-time, description: ISO com fuso.}
+    Nivel:
+      type: string
+      enum: [verde, amarelo, vermelho, desconhecido, sem_dados]
+    ItemDeSaude:
+      type: object
+      required: [chave, nome, nivel, texto, detalhes]
+      additionalProperties: false
+      properties:
+        chave: {type: string, description: "banco, redis, relogio, webhook, ia, vigia, backup ou fila"}
+        nome: {type: string}
+        nivel: {$ref: "#/components/schemas/Nivel"}
+        texto: {type: string}
+        detalhes: {type: array, items: {type: string}}
+    Numeros:
+      type: object
+      required: [lojas, no_ar, em_teste, conversas_hoje, esperando, gasto_ia_hoje, gasto_ia_mes]
+      additionalProperties: false
+      properties:
+        lojas: {type: integer, description: Lojas ativas.}
+        no_ar: {type: integer}
+        em_teste: {type: integer}
+        conversas_hoje: {type: integer}
+        esperando: {type: integer, description: Clientes esperando um vendedor agora.}
+        gasto_ia_hoje: {type: number, description: Dólares, dia de Brasília.}
+        gasto_ia_mes: {type: number, description: Dólares, mês de Brasília.}
+    Alerta:
+      type: object
+      required: [nivel, tipo, loja_id, texto]
+      additionalProperties: false
+      properties:
+        nivel: {$ref: "#/components/schemas/Nivel"}
+        tipo: {type: string}
+        loja_id: {type: [integer, "null"], description: null = alerta do servidor (sem loja).}
+        texto: {type: string}
+    Situacao:
+      type: string
+      description: em_teste, no_ar ou desativada (a experiência entra no OP5, campo novo).
+      enum: [em_teste, no_ar, desativada]
+    CanalDaLoja:
+      type: object
+      required: [canal, nome, situacao]
+      additionalProperties: false
+      properties:
+        canal: {type: string}
+        nome: {type: string}
+        situacao: {type: string, enum: [ok, poucos dados, parado]}
+    LojaDaVisao:
+      type: object
+      required: [loja_id, nome, ativa, situacao, situacao_rotulo, conversas_hoje, esperando, esperando_vermelho,
+                 envios_mes, limite_mes, gasto_ia_hoje, gasto_ia_mes, canais, alertas, alertas_vermelhos]
+      additionalProperties: false
+      properties:
+        loja_id: {type: integer}
+        nome: {type: string}
+        ativa: {type: boolean}
+        situacao: {$ref: "#/components/schemas/Situacao"}
+        situacao_rotulo: {type: string}
+        conversas_hoje: {type: integer}
+        esperando: {type: integer}
+        esperando_vermelho: {type: integer}
+        envios_mes: {type: integer}
+        limite_mes: {type: [integer, "null"]}
+        gasto_ia_hoje: {type: number}
+        gasto_ia_mes: {type: number}
+        canais: {type: array, items: {$ref: "#/components/schemas/CanalDaLoja"}}
+        alertas: {type: integer}
+        alertas_vermelhos: {type: integer}
+        experiencia:
+          description: OP5. Contador da experiência; null = a loja não tem experiência.
+          oneOf:
+            - {type: "null"}
+            - {$ref: "#/components/schemas/ContadorDaExperiencia"}
+    VisaoGeral:
+      type: object
+      required: [atualizado_em, saude, numeros, alertas, lojas]
+      additionalProperties: false
+      properties:
+        atualizado_em: {type: string, format: date-time}
+        saude: {type: array, items: {$ref: "#/components/schemas/ItemDeSaude"}}
+        numeros: {$ref: "#/components/schemas/Numeros"}
+        alertas: {type: array, items: {$ref: "#/components/schemas/Alerta"}}
+        lojas: {type: array, items: {$ref: "#/components/schemas/LojaDaVisao"}}
+    LojaCurta:
+      type: object
+      required: [loja_id, nome, ativa, situacao, situacao_rotulo]
+      additionalProperties: false
+      properties:
+        loja_id: {type: integer}
+        nome: {type: string}
+        ativa: {type: boolean}
+        situacao: {$ref: "#/components/schemas/Situacao"}
+        situacao_rotulo: {type: string}
+    ListaDeLojas:
+      type: object
+      required: [lojas]
+      additionalProperties: false
+      properties:
+        lojas: {type: array, items: {$ref: "#/components/schemas/LojaCurta"}}
+    Mensagem:
+      type: object
+      description: Texto curto do que aconteceu (para a faixa verde da tela).
+      properties:
+        mensagem: {type: string}
+    OpcaoSimples:
+      type: object
+      required: [valor, rotulo]
+      additionalProperties: false
+      properties:
+        valor: {type: string}
+        rotulo: {type: string}
+    OpcoesNovaLoja:
+      type: object
+      required: [fusos, fuso_padrao, segmentos]
+      additionalProperties: false
+      properties:
+        fusos: {type: array, items: {$ref: "#/components/schemas/OpcaoSimples"}}
+        fuso_padrao: {type: string}
+        segmentos: {type: array, items: {$ref: "#/components/schemas/OpcaoSimples"}}
+    NovaLoja:
+      type: object
+      required: [nome, cidade, fuso, segmento]
+      properties:
+        nome: {type: string, maxLength: 80}
+        cidade: {type: string}
+        fuso: {type: string}
+        segmento: {type: string}
+    LojaCriada:
+      type: object
+      required: [loja_id]
+      additionalProperties: false
+      properties:
+        loja_id: {type: integer}
+    NumerosDoPeriodo:
+      type: object
+      required: [conversas, passados_ao_vendedor, visitas_marcadas, vendas_registradas]
+      additionalProperties: false
+      properties:
+        conversas: {type: integer}
+        passados_ao_vendedor: {type: integer}
+        visitas_marcadas: {type: integer}
+        vendas_registradas: {type: integer}
+    HojeEMes:
+      type: object
+      required: [hoje, mes]
+      additionalProperties: false
+      properties:
+        hoje: {$ref: "#/components/schemas/NumerosDoPeriodo"}
+        mes: {$ref: "#/components/schemas/NumerosDoPeriodo"}
+    QuemQuando:
+      type: [object, "null"]
+      required: [quem, quando]
+      properties:
+        quem: {type: string}
+        quando: {type: string, description: Texto pronto no fuso da loja.}
+    ChaveGeral:
+      type: object
+      required: [texto, tudo_ligado]
+      additionalProperties: false
+      properties:
+        texto: {type: string}
+        tudo_ligado: {type: boolean}
+    FichaDaLoja:
+      type: object
+      required: [loja_id, nome, ativa, situacao, situacao_rotulo, segmento_rotulo, cidade, no_ar_desde, implantacao,
+                 equipe, canais, numeros, demo]
+      additionalProperties: false
+      properties:
+        loja_id: {type: integer}
+        nome: {type: string}
+        ativa: {type: boolean}
+        situacao: {$ref: "#/components/schemas/Situacao"}
+        situacao_rotulo: {type: string}
+        segmento_rotulo: {type: string}
+        cidade: {type: string}
+        no_ar_desde: {type: [string, "null"]}
+        implantacao:
+          type: object
+          required: [feitos, total, obrigatorios_faltando, pode_colocar_no_ar]
+          additionalProperties: false
+          properties:
+            feitos: {type: integer}
+            total: {type: integer}
+            obrigatorios_faltando: {type: integer}
+            pode_colocar_no_ar: {type: boolean}
+        equipe:
+          type: object
+          required: [ativos, recebem_avisos]
+          additionalProperties: false
+          properties:
+            ativos: {type: integer}
+            recebem_avisos: {type: integer}
+        canais:
+          type: array
+          items:
+            type: object
+            required: [nome, ativo, chave_texto]
+            additionalProperties: false
+            properties:
+              nome: {type: string}
+              ativo: {type: boolean}
+              chave_texto: {type: string}
+        numeros: {$ref: "#/components/schemas/HojeEMes"}
+        demo: {type: boolean}
+    Resumo:
+      type: object
+      required: [situacao, situacao_rotulo, chave_geral, numeros, alertas, ultimas_mudancas, sem_resposta, demo]
+      additionalProperties: false
+      properties:
+        situacao: {$ref: "#/components/schemas/Situacao"}
+        situacao_rotulo: {type: string}
+        chave_geral: {$ref: "#/components/schemas/ChaveGeral"}
+        numeros: {$ref: "#/components/schemas/HojeEMes"}
+        alertas:
+          type: array
+          items:
+            type: object
+            required: [nivel, texto]
+            additionalProperties: false
+            properties:
+              nivel: {$ref: "#/components/schemas/Nivel"}
+              texto: {type: string}
+        ultimas_mudancas:
+          type: array
+          items:
+            type: object
+            required: [quando, pessoa, o_que]
+            additionalProperties: false
+            properties:
+              quando: {type: string}
+              pessoa: {type: string}
+              o_que: {type: string}
+        sem_resposta:
+          type: array
+          items:
+            type: object
+            required: [quando, canal, cliente]
+            additionalProperties: false
+            properties:
+              quando: {type: string}
+              canal: {type: string}
+              cliente: {type: string}
+        demo: {type: boolean}
+    Confirmacao:
+      type: object
+      required: [confirmar]
+      properties:
+        confirmar: {type: boolean}
+    DemoReiniciada:
+      type: object
+      required: [mensagem, pessoas]
+      additionalProperties: false
+      properties:
+        mensagem: {type: string}
+        pessoas:
+          type: array
+          items:
+            type: object
+            required: [nome, email, senha]
+            additionalProperties: false
+            properties:
+              nome: {type: string}
+              email: {type: string}
+              senha: {type: [string, "null"], description: Aparece só nesta resposta; null = a pessoa já existia.}
+    ItemDoChecklist:
+      type: object
+      required: [chave, rotulo, manual, nivel, nivel_rotulo, ajuda, feito, detalhe, marcado_por, marcado_em, observacao]
+      additionalProperties: false
+      properties:
+        chave: {type: string}
+        rotulo: {type: string}
+        manual: {type: boolean, description: true = o operador marca; false = o sistema confere sozinho.}
+        nivel: {type: string, enum: [obrigatorio, recomendado, opcional]}
+        nivel_rotulo: {type: string}
+        ajuda: {type: string}
+        feito: {type: boolean}
+        detalhe: {type: string, description: O que falta e por quê (dos itens conferidos sozinhos).}
+        marcado_por: {type: [string, "null"]}
+        marcado_em: {type: [string, "null"]}
+        observacao: {type: [string, "null"]}
+    PassoDaImplantacao:
+      type: object
+      required: [chave, titulo, descricao, onde, completo, tudo_feito, itens]
+      additionalProperties: false
+      properties:
+        chave: {type: string}
+        titulo: {type: string}
+        descricao: {type: string}
+        onde: {type: string, description: "Tela do painel onde o passo é feito (ex.: configuracao/equipe)."}
+        completo: {type: boolean, description: Todos os obrigatórios do passo feitos.}
+        tudo_feito: {type: boolean}
+        itens: {type: array, items: {$ref: "#/components/schemas/ItemDoChecklist"}}
+    Implantacao:
+      type: object
+      required: [no_ar, chave_geral, passos, revisao, faltando, pode_colocar_no_ar, proximo, feitos, total]
+      properties:
+        no_ar: {type: boolean}
+        chave_geral: {$ref: "#/components/schemas/ChaveGeral"}
+        passos: {type: array, items: {$ref: "#/components/schemas/PassoDaImplantacao"}}
+        revisao:
+          type: object
+          required: [chave, titulo, descricao, onde]
+          additionalProperties: false
+          properties:
+            chave: {type: string}
+            titulo: {type: string}
+            descricao: {type: string}
+            onde: {type: string}
+        faltando: {type: array, items: {type: string}, description: Os obrigatórios que faltam para o ar.}
+        pode_colocar_no_ar: {type: boolean}
+        proximo: {type: string, description: Chave do primeiro passo incompleto (ou revisao).}
+        feitos: {type: integer}
+        total: {type: integer}
+        mensagem: {type: string}
+    Marcar:
+      type: object
+      properties:
+        observacao: {type: string, maxLength: 200}
+    NoAr:
+      type: object
+      required: [nome_digitado]
+      properties:
+        nome_digitado: {type: string}
+    Assuntos:
+      type: object
+      required: [nome, assuntos]
+      additionalProperties: false
+      properties:
+        nome: {type: string}
+        assuntos:
+          type: array
+          items:
+            type: object
+            required: [slug, titulo, a_confirmar]
+            additionalProperties: false
+            properties:
+              slug: {type: string}
+              titulo: {type: string}
+              a_confirmar: {type: integer}
+    CampoDeConfig:
+      type: object
+      required: [chave, rotulo, tipo, ajuda, padrao, opcoes, valor, a_confirmar, so_operador]
+      additionalProperties: false
+      properties:
+        chave: {type: string}
+        rotulo: {type: string}
+        tipo:
+          type: string
+          description: O tipo decide o componente da tela.
+          enum: [texto, texto_longo, inteiro, decimal, percentual, sim_nao, horario, dias, opcao, lista_numeros,
+                 lista_palavras, todos_ou_lista, inteiro_opcional, decimal_opcional, semana]
+        ajuda: {type: string}
+        padrao: {type: string, description: O valor padrão do produto, em texto.}
+        opcoes: {type: array, items: {$ref: "#/components/schemas/OpcaoSimples"}}
+        valor: {description: "Valor como a tela mostra (texto, número, sim/não ou lista de dias)."}
+        a_confirmar: {type: boolean}
+        so_operador: {type: boolean}
+        grupo: {type: string, description: Grupo do campo (para separar o formulário em blocos).}
+    Assunto:
+      type: object
+      required: [slug, titulo, nota, texto_confirmar, versao, ultima_alteracao, a_confirmar, campos, pode_desfazer, desfazer]
+      properties:
+        slug: {type: string}
+        titulo: {type: string}
+        nota: {type: string}
+        texto_confirmar: {type: string}
+        versao: {type: integer, description: Versão da configuração mostrada (volta no salvar e no desfazer).}
+        ultima_alteracao: {$ref: "#/components/schemas/QuemQuando"}
+        a_confirmar: {type: integer}
+        campos: {type: array, items: {$ref: "#/components/schemas/CampoDeConfig"}}
+        pode_desfazer: {type: boolean}
+        desfazer:
+          type: [object, "null"]
+          required: [quem, quando, itens]
+          properties:
+            quem: {type: string}
+            quando: {type: string}
+            itens:
+              type: array
+              items:
+                type: object
+                required: [rotulo, agora, volta_para]
+                additionalProperties: false
+                properties:
+                  rotulo: {type: string}
+                  agora: {type: string}
+                  volta_para: {type: string}
+        mensagem: {type: string}
+    SalvarAssunto:
+      type: object
+      required: [valores, confirmar, versao]
+      properties:
+        valores: {type: object, description: "chave -> valor como a tela mostra (só os campos do assunto)."}
+        confirmar: {type: boolean}
+        versao: {type: integer}
+    Versao:
+      type: object
+      required: [versao]
+      properties:
+        versao: {type: integer}
+    NomeDaLoja:
+      type: object
+      required: [nome]
+      properties:
+        nome: {type: string, maxLength: 80}
+    NomeSalvo:
+      type: object
+      required: [nome, mensagem]
+      additionalProperties: false
+      properties:
+        nome: {type: string}
+        mensagem: {type: string}
+    Regua:
+      type: object
+      required: [passos]
+      properties:
+        passos:
+          type: array
+          items:
+            type: object
+            required: [id, nome, prazo, ligado, acao, agendados]
+            additionalProperties: false
+            properties:
+              id: {type: integer}
+              nome: {type: string}
+              prazo: {type: string}
+              ligado: {type: boolean}
+              acao: {type: string}
+              agendados: {type: integer}
+        mensagem: {type: string}
+    Ligado:
+      type: object
+      required: [ligado]
+      properties:
+        ligado: {type: boolean}
+    Ativo:
+      type: object
+      required: [ativo]
+      properties:
+        ativo: {type: boolean}
+    PessoaDaEquipe:
+      type: object
+      required: [id, nome, papel, rotulo_papel, telegram, whatsapp, whatsapp_texto, ativo, recebe_avisos, versao]
+      additionalProperties: false
+      properties:
+        id: {type: integer}
+        nome: {type: string}
+        papel: {type: string}
+        rotulo_papel: {type: string}
+        telegram: {type: string}
+        whatsapp: {type: string}
+        whatsapp_texto: {type: string}
+        ativo: {type: boolean}
+        recebe_avisos: {type: boolean}
+        versao: {type: object, description: O cadastro como a tela viu (volta no salvar).}
+    Equipe:
+      type: object
+      required: [pessoas, resumo, papeis, ultima_alteracao]
+      properties:
+        pessoas: {type: array, items: {$ref: "#/components/schemas/PessoaDaEquipe"}}
+        resumo:
+          type: object
+          required: [ativos, recebem_avisos]
+          properties:
+            ativos: {type: integer}
+            recebem_avisos: {type: integer}
+        papeis: {type: array, items: {$ref: "#/components/schemas/OpcaoSimples"}}
+        ultima_alteracao: {$ref: "#/components/schemas/QuemQuando"}
+        mensagem: {type: string}
+    Pessoa:
+      type: object
+      required: [nome, papel]
+      properties:
+        nome: {type: string}
+        papel: {type: string}
+        telegram: {type: string}
+        whatsapp: {type: string}
+    PessoaEditada:
+      allOf:
+        - {$ref: "#/components/schemas/Pessoa"}
+        - type: object
+          required: [versao]
+          properties:
+            versao: {type: object}
+    Link:
+      type: object
+      required: [link, texto]
+      additionalProperties: false
+      properties:
+        link: {type: string}
+        texto: {type: string}
+    CanalDaLojaCompleto:
+      type: object
+      required: [id, tipo, nome, ativo, situacao, chave_texto, ultima_mensagem, ouvindo, ouvindo_texto]
+      additionalProperties: false
+      properties:
+        id: {type: integer}
+        tipo: {type: string}
+        nome: {type: string}
+        ativo: {type: boolean}
+        situacao: {type: string}
+        chave_texto: {type: string}
+        ultima_mensagem: {type: string}
+        ouvindo: {type: [boolean, "null"], description: "Telegram: o robô está ouvindo? null nos outros canais."}
+        ouvindo_texto: {type: string}
+    Canais:
+      type: object
+      required: [canais, tipos, numeros_de_teste]
+      properties:
+        canais: {type: array, items: {$ref: "#/components/schemas/CanalDaLojaCompleto"}}
+        tipos: {type: array, items: {$ref: "#/components/schemas/OpcaoSimples"}}
+        numeros_de_teste:
+          type: array
+          items:
+            type: object
+            required: [id, texto]
+            additionalProperties: false
+            properties:
+              id: {type: integer}
+              texto: {type: string}
+        mensagem: {type: string}
+    CanalNovo:
+      type: object
+      required: [tipo, identificador]
+      properties:
+        tipo: {type: string}
+        identificador: {type: string}
+        nome_chave: {type: string}
+    Token:
+      type: object
+      required: [token]
+      properties:
+        token: {type: string, maxLength: 1000}
+    Teste:
+      type: object
+      required: [ok, texto]
+      additionalProperties: false
+      properties:
+        ok: {type: boolean}
+        texto: {type: string}
+    NumeroDeTeste:
+      type: object
+      required: [canal, numero]
+      properties:
+        canal: {type: string}
+        numero: {type: string}
+        nome: {type: string}
+    NomeOpcional:
+      type: object
+      properties:
+        nome: {type: string}
+    QuemQuandoTexto:
+      type: [object, "null"]
+      required: [quem, quando, texto]
+      properties:
+        quem: {type: string}
+        quando: {type: string}
+        texto: {type: string}
+    CampoDoItem:
+      type: object
+      required: [campo, rotulo, tipo, opcoes, obrigatorio]
+      properties:
+        campo: {type: string}
+        rotulo: {type: string}
+        tipo: {type: string, enum: [texto, inteiro, dinheiro, opcao]}
+        opcoes: {type: array, items: {type: string}}
+        obrigatorio: {type: boolean}
+    CadastroDoItem:
+      type: object
+      description: O formulário do item vem do pacote do ramo da loja (decisão D6).
+      required: [singular, plural, vazio, campos, situacoes, ajuda_fotos]
+      properties:
+        singular: {type: string}
+        plural: {type: string}
+        vazio: {type: object, additionalProperties: true}
+        campos: {type: array, items: {$ref: "#/components/schemas/CampoDoItem"}}
+        situacoes: {type: array, items: {$ref: "#/components/schemas/OpcaoSimples"}}
+        ajuda_fotos: {type: string}
+    ItemDoEstoque:
+      type: object
+      required: [id, titulo, situacao, rotulo_situacao, preco_texto, vendido, fotos, versao]
+      properties:
+        id: {type: integer}
+        titulo: {type: string}
+        situacao: {type: string}
+        rotulo_situacao: {type: string}
+        preco_texto: {type: string}
+        vendido: {type: boolean}
+        fotos: {type: integer}
+        versao: {type: object, additionalProperties: true, description: Os valores como a tela viu (volta no salvar).}
+    Estoque:
+      type: object
+      required: [nota, fonte, cadastro, itens, ultima_alteracao, desfazer, ultima_importacao]
+      properties:
+        nota: {type: string}
+        fonte: {type: string}
+        cadastro: {$ref: "#/components/schemas/CadastroDoItem"}
+        itens: {type: array, items: {$ref: "#/components/schemas/ItemDoEstoque"}}
+        ultima_alteracao: {$ref: "#/components/schemas/QuemQuando"}
+        desfazer: {$ref: "#/components/schemas/QuemQuandoTexto"}
+        ultima_importacao:
+          type: [object, "null"]
+          required: [quem, origem, quando, resumo]
+          properties:
+            quem: {type: string}
+            origem: {type: string}
+            quando: {type: [string, "null"]}
+            resumo: {type: object, additionalProperties: true}
+        mensagem: {type: string}
+    DetalheDoItem:
+      allOf:
+        - {$ref: "#/components/schemas/ItemDoEstoque"}
+        - type: object
+          required: [campos_da_ficha, ficha, historico_de_preco, vendido_na_loja, fotos_do_deposito]
+          properties:
+            campos_da_ficha: {type: array, items: {type: object, additionalProperties: true}}
+            ficha: {type: object, additionalProperties: true}
+            historico_de_preco:
+              type: array
+              items:
+                type: object
+                required: [quando, quem, antes, depois]
+                properties:
+                  quando: {type: [string, "null"]}
+                  quem: {type: string}
+                  antes: {type: [string, "null"]}
+                  depois: {type: string}
+            vendido_na_loja:
+              type: [object, "null"]
+              required: [motivo, quem, quando]
+              properties:
+                motivo: {type: string}
+                quem: {type: string}
+                quando: {type: [string, "null"]}
+            fotos_do_deposito: {type: array, items: {type: string}}
+            mensagem: {type: string}
+    ItemNovo:
+      type: object
+      properties:
+        valores: {type: object, additionalProperties: true, description: "campo do ramo -> valor"}
+        status: {type: string}
+        fotos: {type: string, description: Links separados por vírgula (são baixados para o depósito).}
+    ItemEditado:
+      allOf:
+        - {$ref: "#/components/schemas/ItemNovo"}
+        - {type: object, required: [versao], properties: {versao: {type: object, additionalProperties: true}}}
+    FichaDoItem:
+      type: object
+      properties:
+        ficha: {type: object, additionalProperties: true}
+    MotivoOpcional:
+      type: object
+      properties:
+        motivo: {type: string}
+    TextoColado:
+      type: object
+      properties:
+        texto: {type: string}
+    PreviaDaImportacao:
+      type: object
+      required: [linhas, resumo, colunas, colunas_ignoradas]
+      properties:
+        linhas:
+          type: array
+          items:
+            type: object
+            required: [linha, situacao, nome, valores, marcados, erros, motivo, mudancas]
+            properties:
+              linha: {type: integer}
+              situacao: {type: string, enum: [novo, alterado, igual, incompleto, erro]}
+              nome: {type: string}
+              valores: {type: object, additionalProperties: true}
+              marcados: {type: array, items: {type: string}}
+              erros: {type: object, additionalProperties: true}
+              motivo: {type: [string, "null"]}
+              mudancas: {type: object, additionalProperties: true}
+        resumo: {type: object, additionalProperties: true}
+        colunas: {type: array, items: {type: object, additionalProperties: true}}
+        colunas_ignoradas: {type: array, items: {type: string}}
+    ConfirmarImportacao:
+      type: object
+      required: [linhas]
+      properties:
+        origem: {type: string, enum: [planilha, texto]}
+        linhas:
+          type: array
+          items:
+            type: object
+            properties:
+              linha: {type: integer}
+              valores: {type: object, additionalProperties: true}
+    NomesDeArquivos:
+      type: object
+      properties:
+        nomes: {type: array, items: {type: string}}
+    PreviaDasFotos:
+      type: object
+      required: [arquivos, itens]
+      properties:
+        arquivos:
+          type: array
+          items:
+            type: object
+            required: [arquivo, item_id, item, mensagem]
+            properties:
+              arquivo: {type: string}
+              item_id: {type: [integer, "null"]}
+              item: {type: [string, "null"]}
+              mensagem: {type: [string, "null"]}
+        itens:
+          type: array
+          items:
+            type: object
+            required: [item_id, item]
+            properties:
+              item_id: {type: integer}
+              item: {type: string}
+    FotosEnviadas:
+      type: object
+      required: [enviadas, itens, recusadas, mensagem]
+      properties:
+        enviadas: {type: integer}
+        itens: {type: integer}
+        recusadas:
+          type: array
+          items:
+            type: object
+            required: [arquivo, mensagem]
+            properties:
+              arquivo: {type: string}
+              mensagem: {type: string}
+        mensagem: {type: string}
+    EnvioDeFotos:
+      type: object
+      required: [arquivos, destinos]
+      properties:
+        arquivos: {type: array, items: {type: string, format: binary}}
+        destinos: {type: array, items: {type: integer}, description: "O item de cada arquivo, na mesma ordem (0 = não enviar)."}
+    Planilha:
+      type: object
+      required: [arquivo]
+      properties:
+        arquivo: {type: string, format: binary}
+    PlanilhaDaBase:
+      type: object
+      required: [arquivo]
+      properties:
+        arquivo: {type: string, format: binary}
+        consentimento: {type: boolean}
+    Conhecimento:
+      type: object
+      required: [nota, documentos, ultima_alteracao, desfazer]
+      properties:
+        nota: {type: string}
+        documentos:
+          type: array
+          items:
+            type: object
+            required: [id, titulo, atualizado, versao]
+            properties:
+              id: {type: integer}
+              titulo: {type: string}
+              atualizado: {type: string}
+              versao: {type: object, additionalProperties: true}
+        ultima_alteracao: {$ref: "#/components/schemas/QuemQuando"}
+        desfazer: {$ref: "#/components/schemas/QuemQuandoTexto"}
+        mensagem: {type: string}
+        consulta_atualizada: {type: boolean, description: "false = o texto gravou, mas a consulta do assistente não (use Atualizar a consulta)."}
+    DocumentoNovo:
+      type: object
+      properties:
+        titulo: {type: string}
+        texto: {type: string}
+    DocumentoEditado:
+      allOf:
+        - {$ref: "#/components/schemas/DocumentoNovo"}
+        - {type: object, required: [versao], properties: {versao: {type: object, additionalProperties: true}}}
+    VersaoVista:
+      type: object
+      required: [versao]
+      properties:
+        versao: {type: object, additionalProperties: true}
+    Recados:
+      type: object
+      required: [recados]
+      properties:
+        recados:
+          type: array
+          items:
+            type: object
+            required: [id, texto, situacao, validade, autor, criado_em, pode_desativar]
+            properties:
+              id: {type: integer}
+              texto: {type: string}
+              situacao: {type: string}
+              validade: {type: string}
+              autor: {type: string}
+              criado_em: {type: [string, "null"]}
+              pode_desativar: {type: boolean}
+        mensagem: {type: string}
+    Registro:
+      type: object
+      required: [linhas, pessoas, acoes, periodo_padrao, no_limite, limite]
+      properties:
+        linhas:
+          type: array
+          items:
+            type: object
+            required: [quando, quem, papel, o_que, detalhe]
+            properties:
+              quando: {type: string}
+              loja: {type: string}
+              quem: {type: string}
+              papel: {type: string}
+              o_que: {type: string}
+              detalhe: {type: string}
+        pessoas: {type: array, items: {type: string}}
+        acoes: {type: array, items: {$ref: "#/components/schemas/OpcaoSimples"}}
+        periodo_padrao:
+          type: object
+          required: [inicio, fim]
+          properties:
+            inicio: {type: string, format: date}
+            fim: {type: string, format: date}
+        no_limite: {type: boolean}
+        limite: {type: integer}
+    MensagensAgora:
+      type: object
+      required: [chave_geral, podem_agora, modo, limite, reativacao_hoje, resumo, itens]
+      properties:
+        chave_geral: {$ref: "#/components/schemas/ChaveGeral"}
+        podem_agora: {type: integer}
+        modo: {type: string}
+        limite: {type: object, required: [usados, limite, texto], properties: {usados: {type: integer}, limite: {type: [integer, "null"]}, texto: {type: [string, "null"]}}}
+        reativacao_hoje: {type: object, required: [usados, limite], properties: {usados: {type: integer}, limite: {type: [integer, "null"]}}}
+        resumo: {type: array, items: {type: object, required: [situacao, clientes], properties: {situacao: {type: [string, "null"]}, clientes: {type: integer}}}}
+        itens:
+          type: array
+          items: {type: object, required: [cliente, canal, situacao, pode, proximo_contato, toque], properties: {cliente: {type: [string, "null"]}, canal: {type: [string, "null"]}, situacao: {type: [string, "null"]}, pode: {type: boolean}, proximo_contato: {type: [string, "null"]}, toque: {type: [string, "null"]}}}
+    MensagensNoMes:
+      type: object
+      required: [aviso, totais, linhas]
+      properties:
+        aviso: {type: string}
+        totais: {type: array, items: {type: object, required: [tipo, rotulo, total], properties: {tipo: {type: [string, "null"]}, rotulo: {type: [string, "null"]}, total: {type: integer}}}}
+        linhas: {type: array, items: {type: object, required: [mensagem, resultado, motivo, quantas], properties: {mensagem: {type: [string, "null"]}, resultado: {type: [string, "null"]}, motivo: {type: [string, "null"]}, quantas: {type: integer}}}}
+    MensagensResultado:
+      type: object
+      required: [total, por_tipo, historico, pausas]
+      properties:
+        total: {type: object, required: [enviadas, responderam, agendaram, custo], properties: {enviadas: {type: integer}, responderam: {type: integer}, agendaram: {type: integer}, custo: {type: [string, "null"]}}}
+        por_tipo: {type: array, items: {type: object, required: [tipo, enviadas, responderam, agendaram, custo], properties: {tipo: {type: [string, "null"]}, enviadas: {type: integer}, responderam: {type: integer}, agendaram: {type: integer}, custo: {type: [string, "null"]}}}}
+        historico:
+          type: array
+          items: {type: object, required: [quando, tipo, cliente, situacao, motivo, detalhe, mensagem], properties: {quando: {type: [string, "null"]}, tipo: {type: [string, "null"]}, cliente: {type: [string, "null"]}, situacao: {type: [string, "null"]}, motivo: {type: [string, "null"]}, detalhe: {type: [string, "null"]}, mensagem: {type: [string, "null"]}}}
+        pausas: {type: array, items: {$ref: "#/components/schemas/LinhaDePausa"}}
+    LinhaDePausa:
+      type: object
+      required: [quando, acao, quem, papel, motivo]
+      properties:
+        quando: {type: [string, "null"]}
+        acao: {type: string}
+        quem: {type: string}
+        papel: {type: string}
+        motivo: {type: string}
+    MensagensBase:
+      type: object
+      required: [pos_venda, reativacao, opcoes, ultimos]
+      properties:
+        pos_venda: {type: object, required: [pendentes, agendados], properties: {pendentes: {type: integer}, agendados: {type: integer}}}
+        reativacao: {type: object, required: [na_fila, enviados, bloqueados, cancelados], properties: {na_fila: {type: integer}, enviados: {type: integer}, bloqueados: {type: integer}, cancelados: {type: integer}}}
+        opcoes: {type: object, required: [meses, meses_padrao, publicos, maximo], properties: {meses: {type: array, items: {type: integer}}, meses_padrao: {type: integer}, publicos: {type: array, items: {$ref: "#/components/schemas/OpcaoSimples"}}, maximo: {type: integer}}}
+        ultimos: {type: array, items: {type: object, required: [telefone, situacao, motivo, mensagem, atualizado], properties: {telefone: {type: [string, "null"]}, situacao: {type: [string, "null"]}, motivo: {type: [string, "null"]}, mensagem: {type: [string, "null"]}, atualizado: {type: [string, "null"]}}}}
+        mensagem: {type: string}
+    FilaDeReativacao:
+      type: object
+      properties:
+        meses: {type: integer}
+        publico: {type: string}
+        maximo: {type: integer}
+    BaseDeClientes:
+      type: object
+      required: [resumo, aviso_nada_enviado, aviso_consentimento, rotulo_consentimento, importacoes]
+      properties:
+        resumo: {type: object, required: [contatos, com_consentimento, compras], properties: {contatos: {type: integer}, com_consentimento: {type: integer}, compras: {type: integer}}}
+        aviso_nada_enviado: {type: string}
+        aviso_consentimento: {type: string}
+        rotulo_consentimento: {type: string}
+        importacoes:
+          type: array
+          items:
+            type: object
+            required: [id, quando, arquivo, quem, contatos_novos, contatos_atualizados, compras, recusadas, autorizacao, desfeita]
+            properties:
+              id: {type: integer}
+              quando: {type: [string, "null"]}
+              desfeita: {type: [string, "null"]}
+              autorizacao: {type: boolean}
+              arquivo: {type: string}
+              quem: {type: string}
+              contatos_novos: {type: integer}
+              contatos_atualizados: {type: integer}
+              compras: {type: integer}
+              recusadas: {type: integer}
+        mensagem: {type: string}
+    PreviaDaBase:
+      type: object
+      required: [colunas, total_linhas, contatos, compras, linhas, mais_linhas, recusadas, avisos]
+      properties:
+        colunas: {type: array, items: {type: object, required: [campo, coluna], properties: {campo: {type: [string, "null"]}, coluna: {type: [string, "null"]}}}}
+        total_linhas: {type: integer}
+        contatos: {type: integer}
+        compras: {type: integer}
+        linhas: {type: array, items: {type: object, required: [linha, nome, telefone, compra, data, pagamento, meses], properties: {linha: {type: integer}, nome: {type: [string, "null"]}, telefone: {type: [string, "null"]}, compra: {type: [string, "null"]}, data: {type: [string, "null"]}, pagamento: {type: [string, "null"]}, meses: {type: [string, "null"]}}}}
+        mais_linhas: {type: integer}
+        recusadas: {type: array, items: {type: object, required: [linha, motivo], properties: {linha: {type: integer}, motivo: {type: [string, "null"]}}}}
+        avisos: {type: array, items: {type: object, required: [linha, aviso], properties: {linha: {type: integer}, aviso: {type: [string, "null"]}}}}
+    NumerosDeCusto:
+      type: object
+      required: [conversas, custo_ia, custo_meta, custo_total, custo_por_conversa, custo_ia_texto, custo_meta_texto,
+                 custo_total_texto, custo_por_conversa_texto]
+      properties:
+        conversas: {type: integer}
+        custo_ia: {type: number}
+        custo_meta: {type: number}
+        custo_total: {type: number}
+        custo_por_conversa: {type: number}
+        custo_ia_texto: {type: string}
+        custo_meta_texto: {type: string}
+        custo_total_texto: {type: string}
+        custo_por_conversa_texto: {type: string}
+    Custos:
+      type: object
+      required: [faltando, meses, mes, lojas, total, implantacao, precos, itens_de_preco, moedas, hoje, lojas_para_escolher]
+      properties:
+        faltando: {type: array, items: {type: string}}
+        meses: {type: array, items: {type: object, required: [ano, mes, nome], properties: {ano: {type: integer}, mes: {type: integer}, nome: {type: [string, "null"]}}}}
+        mes: {type: object, required: [ano, mes, nome], properties: {ano: {type: integer}, mes: {type: integer}, nome: {type: [string, "null"]}}}
+        lojas:
+          type: array
+          items:
+            allOf:
+              - {$ref: "#/components/schemas/NumerosDeCusto"}
+              - {type: object, required: [loja_id, loja, situacao, incompletas], properties: {loja_id: {type: integer}, loja: {type: [string, "null"]}, situacao: {type: [string, "null"]}, incompletas: {type: integer}}}
+        total: {$ref: "#/components/schemas/NumerosDeCusto"}
+        implantacao:
+          type: array
+          items:
+            allOf:
+              - {$ref: "#/components/schemas/NumerosDeCusto"}
+              - {type: object, required: [loja, situacao], properties: {loja: {type: [string, "null"]}, situacao: {type: [string, "null"]}}}
+        precos:
+          type: array
+          items: {type: object, required: [id, item, unidade, valor, vale_desde, situacao, rotulo_para_apagar], properties: {id: {type: integer}, item: {type: [string, "null"]}, unidade: {type: [string, "null"]}, valor: {type: [string, "null"]}, vale_desde: {type: [string, "null"]}, situacao: {type: [string, "null"]}, rotulo_para_apagar: {type: [string, "null"]}}}
+        itens_de_preco: {type: array, items: {type: object, required: [valor, rotulo, moeda], properties: {valor: {type: [string, "null"]}, rotulo: {type: [string, "null"]}, moeda: {type: [string, "null"]}}}}
+        moedas: {type: array, items: {type: string}}
+        hoje: {type: string, format: date}
+        lojas_para_escolher: {type: array, items: {$ref: "#/components/schemas/OpcaoSimples"}}
+        mensagem: {type: string}
+    DozeMeses:
+      type: object
+      required: [meses]
+      properties:
+        meses:
+          type: array
+          items:
+            allOf:
+              - {$ref: "#/components/schemas/NumerosDeCusto"}
+              - {type: object, required: [nome, ano, mes], properties: {nome: {type: [string, "null"]}, ano: {type: integer}, mes: {type: integer}}}
+    MesDoAno:
+      type: object
+      required: [ano, mes]
+      properties:
+        ano: {type: integer}
+        mes: {type: integer}
+    PrecoNovo:
+      type: object
+      required: [item, valor, vigente_desde]
+      properties:
+        item: {type: string}
+        valor: {type: number}
+        moeda: {type: string}
+        vigente_desde: {type: string, format: date}
+    SituacaoDoVerComo:
+      type: object
+      required: [rotulo, pode_agir, texto, agente]
+      properties:
+        rotulo: {type: string}
+        pode_agir: {type: boolean}
+        texto: {type: string}
+        agente: {type: string}
+    ConversaNaLista:
+      type: object
+      required: [lead_id, nome, origem, estado, estado_rotulo, vendedor, ultima]
+      properties:
+        lead_id: {type: string}
+        nome: {type: string}
+        origem: {type: string}
+        estado: {type: string}
+        estado_rotulo: {type: string}
+        vendedor: {type: [string, "null"]}
+        ultima: {type: string}
+    ConversasDaLoja:
+      type: object
+      required: [situacao, numeros, conversas]
+      properties:
+        situacao: {$ref: "#/components/schemas/SituacaoDoVerComo"}
+        numeros: {type: object, required: [esperando, com_vendedor, conversas], properties: {esperando: {type: integer}, com_vendedor: {type: integer}, conversas: {type: integer}}}
+        conversas: {type: array, items: {$ref: "#/components/schemas/ConversaNaLista"}}
+    ConversaAberta:
+      type: object
+      required: [situacao, conversa, mensagens, cartao, pode_responder, por_que_nao_responde, itens_para_venda, formas, hoje]
+      properties:
+        situacao: {$ref: "#/components/schemas/SituacaoDoVerComo"}
+        conversa: {$ref: "#/components/schemas/ConversaNaLista"}
+        mensagens:
+          type: array
+          items:
+            type: object
+            required: [de, autor, texto, quando]
+            properties:
+              de: {type: string}
+              autor: {type: string}
+              texto: {type: string}
+              quando: {type: [string, "null"]}
+        cartao: {type: object, required: [nome, etapa, proximo_passo, campos, compras], properties: {nome: {type: [string, "null"]}, etapa: {type: [string, "null"]}, proximo_passo: {type: [string, "null"]}, campos: {type: array, items: {type: object, required: [rotulo, valor], properties: {rotulo: {type: string}, valor: {type: string}}}}, compras: {type: array, items: {type: string}}}}
+        pode_responder: {type: boolean}
+        por_que_nao_responde: {type: string}
+        itens_para_venda: {type: array, items: {type: object, required: [id, nome], properties: {id: {type: integer}, nome: {type: [string, "null"]}}}}
+        formas: {type: array, items: {$ref: "#/components/schemas/OpcaoSimples"}}
+        hoje: {type: string, format: date}
+        mensagem: {type: string}
+    RespostaAoCliente:
+      type: object
+      required: [texto]
+      properties:
+        texto: {type: string}
+    VendaNova:
+      type: object
+      required: [item_id, data_venda, forma]
+      properties:
+        item_id: {type: integer}
+        data_venda: {type: string, format: date}
+        forma: {type: string}
+        meses: {type: integer}
+    LeadsDaLoja:
+      type: object
+      required: [agente, etapas, leads]
+      properties:
+        agente: {type: string}
+        etapas: {type: array, items: {type: object, required: [etapa, rotulo, total], properties: {etapa: {type: [string, "null"]}, rotulo: {type: [string, "null"]}, total: {type: integer}}}}
+        leads: {type: array, items: {type: object, required: [cliente, interesse, origem, ultimo_contato, etapa, proximo_passo], properties: {cliente: {type: [string, "null"]}, interesse: {type: [string, "null"]}, origem: {type: [string, "null"]}, ultimo_contato: {type: [string, "null"]}, etapa: {type: [string, "null"]}, proximo_passo: {type: [string, "null"]}}}}
+    ResultadoDaLoja:
+      type: object
+      required: [inicio, fim, dados_de_teste, contando_desde, numeros, funil, por_dia]
+      properties:
+        inicio: {type: string, format: date}
+        fim: {type: string, format: date}
+        dados_de_teste: {type: boolean}
+        contando_desde: {type: [string, "null"]}
+        numeros: {type: array, items: {type: object, required: [rotulo, valor], properties: {rotulo: {type: [string, "null"]}, valor: {type: [string, "null"]}}}}
+        funil: {type: array, items: {type: object, required: [rotulo, total], properties: {rotulo: {type: [string, "null"]}, total: {type: integer}}}}
+        por_dia: {type: array, items: {type: object, required: [dia, no_horario, fora_do_horario], properties: {dia: {type: [string, "null"]}, no_horario: {type: integer}, fora_do_horario: {type: integer}}}}
+    Acompanhamento:
+      type: object
+      required: [situacao, pausa, fila, marcados, pausas]
+      properties:
+        situacao: {$ref: "#/components/schemas/SituacaoDoVerComo"}
+        pausa: {type: object, required: [pausado, texto], properties: {pausado: {type: boolean}, texto: {type: [string, "null"]}}}
+        fila:
+          type: array
+          items: {type: object, required: [lead_id, tipo, tipo_rotulo, passo, cliente, quando, situacao, detalhe, bloqueada], properties: {lead_id: {type: [string, "null"]}, tipo: {type: [string, "null"]}, tipo_rotulo: {type: [string, "null"]}, passo: {type: [integer, "null"]}, cliente: {type: [string, "null"]}, quando: {type: [string, "null"]}, situacao: {type: [string, "null"]}, detalhe: {type: [string, "null"]}, bloqueada: {type: boolean}}}
+        marcados: {type: array, items: {type: object, required: [id, cliente, o_que, quem, quando], properties: {id: {type: integer}, cliente: {type: [string, "null"]}, o_que: {type: [string, "null"]}, quem: {type: [string, "null"]}, quando: {type: [string, "null"]}}}}
+        pausas: {type: array, items: {$ref: "#/components/schemas/LinhaDePausa"}}
+        mensagem: {type: string}
+    BloqueioNovo:
+      type: object
+      required: [lead_id, tipo]
+      properties:
+        lead_id: {type: string}
+        tipo: {type: string}
+        passo: {type: [integer, "null"]}
+        todos: {type: boolean, description: "true = Não procurar mais este cliente."}
+    SituacaoDoInstagram:
+      type: object
+      required: [modulo_ligado, comentarios_ligados, resposta_publica, conta, webhook_configurado, ultimo_comentario,
+                 respondidos_na_ultima_hora, limite_por_hora, semana, precisa_da_conta]
+      properties:
+        modulo_ligado: {type: boolean}
+        comentarios_ligados: {type: boolean}
+        resposta_publica: {type: boolean}
+        conta:
+          type: [object, "null"]
+          required: [id, nome, ativo, situacao, chave_texto, ultima_mensagem]
+          properties:
+            id: {type: integer}
+            nome: {type: string}
+            ativo: {type: boolean}
+            situacao: {type: string}
+            chave_texto: {type: string}
+            ultima_mensagem: {type: string}
+        webhook_configurado: {type: boolean, description: Só sim ou não; o valor nunca sai da API.}
+        ultimo_comentario: {type: string}
+        respondidos_na_ultima_hora: {type: integer}
+        limite_por_hora: {type: [integer, "null"]}
+        semana:
+          type: array
+          items:
+            type: object
+            required: [estado, total]
+            properties:
+              estado: {type: string}
+              total: {type: integer}
+        precisa_da_conta: {type: string}
+    ComentariosDoInstagram:
+      type: object
+      required: [comentarios, limite]
+      properties:
+        limite: {type: integer}
+        comentarios:
+          type: array
+          items:
+            type: object
+            required: [quando, cliente, lead_id, onde, situacao, respondido, mensagem, item, resposta_publica]
+            properties:
+              quando: {type: string}
+              cliente: {type: string}
+              lead_id: {type: string}
+              onde: {type: string}
+              situacao: {type: string}
+              respondido: {type: boolean}
+              mensagem: {type: string}
+              item: {type: [string, "null"]}
+              resposta_publica: {type: string}
+    PreviaDaLegenda:
+      type: object
+      required: [mensagem, caminho, item, item_disponivel]
+      properties:
+        mensagem: {type: string}
+        caminho: {type: string}
+        item: {type: [string, "null"]}
+        item_disponivel: {type: [boolean, "null"]}
+    PostsDoInstagram:
+      type: object
+      required: [posts, como_funciona]
+      properties:
+        como_funciona: {type: string}
+        posts:
+          type: array
+          items:
+            allOf:
+              - {$ref: "#/components/schemas/PreviaDaLegenda"}
+              - type: object
+                required: [legenda, lida, comentarios]
+                properties:
+                  legenda: {type: string}
+                  lida: {type: string}
+                  comentarios: {type: integer}
+    LegendaParaTestar:
+      type: object
+      properties:
+        legenda: {type: string}
+    ClientesJuntados:
+      type: object
+      required: [clientes]
+      properties:
+        clientes:
+          type: array
+          items:
+            type: object
+            required: [cliente, outra_conversa, canal, motivo, quando]
+            properties:
+              cliente: {type: string}
+              outra_conversa: {type: string}
+              canal: {type: string}
+              motivo: {type: string}
+              quando: {type: string}
+    PedidosDeExclusao:
+      type: object
+      required: [pedidos, como_funciona]
+      properties:
+        como_funciona: {type: string}
+        pedidos:
+          type: array
+          items:
+            type: object
+            required: [quando, codigo, origem, apagados]
+            properties:
+              quando: {type: string}
+              codigo: {type: string}
+              origem: {type: string}
+              apagados: {type: integer}

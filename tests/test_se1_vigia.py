@@ -169,7 +169,7 @@ def test_envio_vai_para_o_chat_do_operador(monkeypatch):
 
 def test_pecas_do_ambiente(monkeypatch):
     monkeypatch.delenv("VIGIA_PECAS", raising=False)
-    assert set(vigia.pecas_do_ambiente()) == {"webhook", "api-painel", "operador", "porteiro"}
+    assert set(vigia.pecas_do_ambiente()) == {"webhook", "api-painel", "operador", "api-operador", "porteiro"}  # M9: + api-operador
     monkeypatch.setenv("VIGIA_PECAS", "a=http://a/, b=http://b/,ruim")
     assert vigia.pecas_do_ambiente() == {"a": "http://a/", "b": "http://b/"}
 

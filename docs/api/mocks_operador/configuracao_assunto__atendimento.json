@@ -1,0 +1,122 @@
+{
+  "slug": "atendimento",
+  "titulo": "Atendimento",
+  "nota": "Quando a equipe atende e o que o assistente faz enquanto o cliente espera o vendedor.",
+  "texto_confirmar": "O cliente confirmou estes valores (tira a marca 'a confirmar')",
+  "versao": 1,
+  "ultima_alteracao": null,
+  "a_confirmar": 5,
+  "campos": [
+    {
+      "chave": "atendimento.horario_humano",
+      "rotulo": "Horário do atendimento humano",
+      "tipo": "horario",
+      "ajuda": "Formato \"09:00-18:00\". É o horário da EQUIPE (vendedores): os avisos de chamado contam só dentro dele. O assistente atende 24 h, todos os dias.",
+      "padrao": "09:00-18:00",
+      "opcoes": [],
+      "valor": "09:00-18:00",
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Atendimento"
+    },
+    {
+      "chave": "atendimento.dias_humano",
+      "rotulo": "Dias do atendimento humano",
+      "tipo": "dias",
+      "ajuda": "",
+      "padrao": "Seg, Ter, Qua, Qui, Sex, Sáb",
+      "opcoes": [
+        {
+          "valor": "Seg",
+          "rotulo": "Seg"
+        },
+        {
+          "valor": "Ter",
+          "rotulo": "Ter"
+        },
+        {
+          "valor": "Qua",
+          "rotulo": "Qua"
+        },
+        {
+          "valor": "Qui",
+          "rotulo": "Qui"
+        },
+        {
+          "valor": "Sex",
+          "rotulo": "Sex"
+        },
+        {
+          "valor": "Sáb",
+          "rotulo": "Sáb"
+        },
+        {
+          "valor": "Dom",
+          "rotulo": "Dom"
+        }
+      ],
+      "valor": [
+        "Seg",
+        "Ter",
+        "Qua",
+        "Qui",
+        "Sex",
+        "Sáb"
+      ],
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Atendimento"
+    },
+    {
+      "chave": "atendimento.horario_semana",
+      "rotulo": "Horário de cada dia",
+      "tipo": "semana",
+      "ajuda": "Ex.: \"Seg 08:00-18:00; Ter 08:00-18:00; Qua 08:00-18:00; Qui 08:00-18:00; Sex 08:00-18:00; Sáb 08:00-13:00\". Dia que não aparece fica fechado. Preenchido, vale no lugar do horário e dos dias acima. Expediente que passa da meia-noite não é aceito.",
+      "padrao": "vazio",
+      "opcoes": [],
+      "valor": "",
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Atendimento"
+    },
+    {
+      "chave": "atendimento.debounce_s",
+      "rotulo": "Espera para juntar mensagens seguidas (segundos)",
+      "tipo": "decimal",
+      "ajuda": "De 2 a 20 segundos (padrão 8). O assistente espera este tempo sem mensagem nova antes de responder, para juntar uma rajada numa resposta só.",
+      "padrao": "8.0",
+      "opcoes": [],
+      "valor": 8.0,
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Atendimento"
+    },
+    {
+      "chave": "atendimento.aguardando_vendedor",
+      "rotulo": "O que o agente faz enquanto espera o vendedor",
+      "tipo": "opcao",
+      "ajuda": "Vale na próxima mensagem do cliente que estiver esperando o vendedor.",
+      "padrao": "Meio-termo: segue em assuntos simples, recusa preço e crédito",
+      "opcoes": [
+        {
+          "valor": "conversar",
+          "rotulo": "Continua conversando"
+        },
+        {
+          "valor": "esperar",
+          "rotulo": "Manda uma mensagem de espera e fica quieto"
+        },
+        {
+          "valor": "meio_termo",
+          "rotulo": "Meio-termo: segue em assuntos simples, recusa preço e crédito"
+        }
+      ],
+      "valor": "meio_termo",
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Atendimento"
+    }
+  ],
+  "pode_desfazer": true,
+  "desfazer": null
+}

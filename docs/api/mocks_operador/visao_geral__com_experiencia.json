@@ -1,0 +1,176 @@
+{
+  "atualizado_em": "2026-12-07T22:24:14.579750+00:00",
+  "saude": [
+    {
+      "chave": "banco",
+      "nome": "Banco de dados",
+      "nivel": "verde",
+      "texto": "Respondendo.",
+      "detalhes": []
+    },
+    {
+      "chave": "redis",
+      "nome": "Redis (memória rápida)",
+      "nivel": "verde",
+      "texto": "Respondendo.",
+      "detalhes": []
+    },
+    {
+      "chave": "relogio",
+      "nome": "Relógio (avisos e retomadas)",
+      "nivel": "vermelho",
+      "texto": "Sem sinal: o relógio não está ligado.",
+      "detalhes": [
+        "Para ligar: python -m app.jobs.runner"
+      ]
+    },
+    {
+      "chave": "webhook",
+      "nome": "Receber mensagens",
+      "nivel": "verde",
+      "texto": "Recebendo.",
+      "detalhes": [
+        "WhatsApp: última mensagem de cliente 03/12 17:24 (há 4 dias)."
+      ]
+    },
+    {
+      "chave": "ia",
+      "nome": "IA (última hora)",
+      "nivel": "sem_dados",
+      "texto": "Nenhuma resposta na última hora.",
+      "detalhes": []
+    },
+    {
+      "chave": "vigia",
+      "nome": "Vigia",
+      "nivel": "amarelo",
+      "texto": "Sem conferência nos últimos 10 minutos. Confira se a peça do vigia está ligada.",
+      "detalhes": []
+    },
+    {
+      "chave": "backup",
+      "nome": "Backup automático",
+      "nivel": "sem_dados",
+      "texto": "A peça de backup ainda não deu sinal neste ambiente.",
+      "detalhes": []
+    },
+    {
+      "chave": "fila",
+      "nome": "Fila de mensagens",
+      "nivel": "verde",
+      "texto": "Vazia: nenhuma mensagem esperando.",
+      "detalhes": []
+    }
+  ],
+  "numeros": {
+    "lojas": 4,
+    "no_ar": 3,
+    "em_teste": 1,
+    "conversas_hoje": 0,
+    "esperando": 1,
+    "gasto_ia_hoje": 0.0,
+    "gasto_ia_mes": 0.0
+  },
+  "alertas": [
+    {
+      "nivel": "vermelho",
+      "tipo": "relogio_parado",
+      "loja_id": null,
+      "texto": "Relógio parado: avisos de handoff, alerta de gasto e retomadas não estão rodando. Ligue com: python -m app.jobs.runner"
+    }
+  ],
+  "lojas": [
+    {
+      "loja_id": 1,
+      "nome": "Loja 1",
+      "ativa": true,
+      "situacao": "no_ar",
+      "situacao_rotulo": "No ar",
+      "conversas_hoje": 0,
+      "esperando": 0,
+      "esperando_vermelho": 0,
+      "envios_mes": 0,
+      "limite_mes": null,
+      "gasto_ia_hoje": 0.0,
+      "gasto_ia_mes": 0.0,
+      "canais": [],
+      "alertas": 0,
+      "alertas_vermelhos": 0,
+      "experiencia": null
+    },
+    {
+      "loja_id": 2,
+      "nome": "Loja Exemplo Boa Vista",
+      "ativa": true,
+      "situacao": "no_ar",
+      "situacao_rotulo": "No ar",
+      "conversas_hoje": 0,
+      "esperando": 1,
+      "esperando_vermelho": 0,
+      "envios_mes": 0,
+      "limite_mes": null,
+      "gasto_ia_hoje": 0.0,
+      "gasto_ia_mes": 0.0,
+      "canais": [
+        {
+          "canal": "whatsapp",
+          "nome": "WhatsApp",
+          "situacao": "poucos dados"
+        }
+      ],
+      "alertas": 0,
+      "alertas_vermelhos": 0,
+      "experiencia": {
+        "estado": "em_andamento",
+        "rotulo": "Experiência",
+        "texto": "Experiência: dia 13 de 21",
+        "dia": 13,
+        "dias": 21,
+        "faltam": 8
+      }
+    },
+    {
+      "loja_id": 3,
+      "nome": "Loja Exemplo Casa Forte",
+      "ativa": true,
+      "situacao": "no_ar",
+      "situacao_rotulo": "No ar",
+      "conversas_hoje": 0,
+      "esperando": 0,
+      "esperando_vermelho": 0,
+      "envios_mes": 0,
+      "limite_mes": null,
+      "gasto_ia_hoje": 0.0,
+      "gasto_ia_mes": 0.0,
+      "canais": [],
+      "alertas": 0,
+      "alertas_vermelhos": 0,
+      "experiencia": {
+        "estado": "encerrada",
+        "rotulo": "Experiência encerrada",
+        "texto": "Experiência encerrada",
+        "dia": 1,
+        "dias": 14,
+        "faltam": 13
+      }
+    },
+    {
+      "loja_id": 4,
+      "nome": "Loja Exemplo Graças",
+      "ativa": true,
+      "situacao": "em_teste",
+      "situacao_rotulo": "Em teste",
+      "conversas_hoje": 0,
+      "esperando": 0,
+      "esperando_vermelho": 0,
+      "envios_mes": 0,
+      "limite_mes": null,
+      "gasto_ia_hoje": 0.0,
+      "gasto_ia_mes": 0.0,
+      "canais": [],
+      "alertas": 0,
+      "alertas_vermelhos": 0,
+      "experiencia": null
+    }
+  ]
+}

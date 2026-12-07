@@ -435,3 +435,18 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
   motor, combustível, portas, opcionais, final da placa, laudo cautelar, IPVA pago, observações) no pacote do ramo;
   laudo/IPVA vindos da ficha não abrem chamado. (14) Histórico de preço guardado e visível. Prompt do Léo não muda;
   palavra de carro só no pacote do ramo. Próxima migração livre: 30.
+- 07/12/2026, Maratona 9 (Painel do operador profissional): **DECISÕES do Samuel e do analista.** (D1) O painel do
+  operador vira um produto em React (não é cópia do Streamlit: mesmos fluxos e regras, design novo, dados visuais).
+  (D2) A API do operador só chama as funções de `app/` que o Streamlit chama (mesmas validações, Registro, ator e
+  `exigir_pode_agir`); regra nova só no período de experiência. (D3) O Streamlit do operador continua até o Samuel
+  aprovar o React. (D4) Login próprio do operador (e-mail + senha Argon2, sessão HttpOnly + CSRF, bloqueio por
+  tentativas), só em 127.0.0.1 (porta própria no porteiro; no servidor, túnel SSH); primeiro operador por script.
+  (D5) Código no leo-painel-web, pasta própria, build separado (nada do operador no pacote do lojista). (D6) Telas de
+  catálogo/estoque/ficha desenham os campos que a API manda a partir do pacote do ramo; o painel do cliente não muda.
+  (D7) **Período de experiência** (diferente de "loja em teste"): atende cliente de verdade, sem modo sombra, padrão
+  14 dias; cutucada e 1º toque ligados; 2º e 3º toques, reativação e pós-venda desligados; tudo configurável por loja,
+  só pelo operador; no fim nada é cortado sozinho: avisos 3 dias, 1 dia e no dia; "experiência vencida"; o operador
+  converte, prorroga (N dias) ou encerra (pausa os envios e desliga o atendimento numa hora escolhida, sem cortar
+  conversa respondida nas últimas 2 h); cada escolha no Registro. (D8) Relatório do período com números reais do banco,
+  a origem de cada número e "não medido" no que o sistema não sabe; página para imprimir/PDF. OP0: porteiro com
+  `ip_range` (o IP fixo dele não vai mais para outra peça). Próxima migração livre: 32.

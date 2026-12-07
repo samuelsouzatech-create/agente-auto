@@ -21,7 +21,7 @@ DIAS = ("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom")
 DONOS = ("cliente", "operador")
 
 GRUPOS = ("Identidade", "Atendimento", "Módulos", "Envios", "Handoff", "Financiamento",
-          "Remarketing", "Pós-venda", "Instagram", "Custos", "Dados")
+          "Remarketing", "Pós-venda", "Instagram", "Custos", "Dados", "Experiência")
 
 NOTAS_GRUPO = {
     "Módulos": "É o plano contratado. Agendamento e fotos já ligam e desligam as ferramentas "
@@ -33,6 +33,8 @@ NOTAS_GRUPO = {
     "Instagram": "Pode configurar desde já. O Instagram chega na Etapa 3.",
     "Custos": "Teto de gasto com IA por dia. O alerta automático por Telegram chega no Bloco 7B.",
     "Dados": "Prazo de guarda das conversas, a definir com o advogado.",
+    "Experiência": "Durante o período de experiência a loja atende clientes reais. Aqui fica o que pode sair "
+                   "sozinho nesse período. Só o operador altera.",
 }
 
 ROTULO_OPCAO = {
@@ -196,6 +198,17 @@ CAMPOS: tuple[Campo, ...] = (
     Campo("custos.teto_diario_llm", "Teto diário de gasto com IA (alerta, R$)",
           "decimal_opcional", "Custos", "Vazio = sem teto. Definido depois de medir.",
           dono="operador"),
+    Campo("experiencia.dias_padrao", "Dias da experiência", "inteiro", "Experiência",
+          "Quantos dias vale o período de experiência quando ele começa. Entre 1 e 90.", dono="operador"),
+    Campo("experiencia.cutucada", "Cutucada durante a experiência", "sim_nao", "Experiência",
+          "A mensagem curta minutos depois da última fala do assistente sem resposta.", dono="operador"),
+    Campo("experiencia.primeiro_toque", "1º toque durante a experiência", "sim_nao", "Experiência",
+          dono="operador"),
+    Campo("experiencia.demais_toques", "2º e 3º toques durante a experiência", "sim_nao", "Experiência",
+          dono="operador"),
+    Campo("experiencia.reativacao", "Reativação da base durante a experiência", "sim_nao", "Experiência",
+          dono="operador"),
+    Campo("experiencia.pos_venda", "Pós-venda durante a experiência", "sim_nao", "Experiência", dono="operador"),
     Campo("dados.retencao_dias", "Guardar conversas por quantos dias", "inteiro_opcional",
           "Dados", "Desligado até o prazo ser definido em contrato. Preenchido (30 a 3650), o "
           "relógio apaga as conversas e os dados de clientes sem nenhuma mensagem há mais dias que "
@@ -259,6 +272,7 @@ GRUPOS_FORA_DA_CONFIGURACAO = {
     "Pós-venda": MENSAGENS_AUTOMATICAS,
     "Instagram": A_DECIDIR,
     "Dados": A_DECIDIR,
+    "Experiência": A_DECIDIR,          # M9 (OP5): fica na tela da experiência
 }
 CAMPOS_A_DECIDIR = ("remarketing.carencia_dias",)
 

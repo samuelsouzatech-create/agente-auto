@@ -328,3 +328,12 @@ ROTULOS.update({
 ROTULOS.update({
     "reiniciar_demo": "Reiniciou a loja de demonstração",
 })
+
+
+# M9 (OP5): período de experiência.
+ROTULOS.update({
+    "experiencia_iniciar": "Começou a experiência",
+    "experiencia_prorrogar": "Prorrogou a experiência",
+    "experiencia_converter": "Converteu a experiência em cliente",
+    "experiencia_encerrar": "Encerrou a experiência",
+})

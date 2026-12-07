@@ -1,0 +1,4 @@
+{
+  "codigo": "csrf_invalido",
+  "mensagem": "Sua sessão precisa ser confirmada. Recarregue a página e tente de novo."
+}

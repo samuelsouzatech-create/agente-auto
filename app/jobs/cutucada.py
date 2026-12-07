@@ -380,6 +380,7 @@ def rodar_cutucadas(agora: datetime | None = None, *, envio_real: bool | None = 
     from app.pausa import pausado
     from app.redis_lock import adquirir_lock_sincrono, liberar_lock_sincrono
     from app.sombra import em_sombra
+    from app.experiencia import envio_liberado
     agora = _utc(agora or agora_utc())
     redator = redator or escrever_cutucada_com_ia
     enviador = enviador or EnviadorReal()
@@ -388,6 +389,8 @@ def rodar_cutucadas(agora: datetime | None = None, *, envio_real: bool | None = 
         try:
             loja = carregar_loja(exigir_loja(loja_id))
             if not loja.ativo or not modulo_ativo(loja, "remarketing") or pausado(loja_id) or em_sombra(loja_id):
+                continue
+            if not envio_liberado(loja, "cutucada"):    # M9 (OP5): a experiência desliga a cutucada?
                 continue
             fila = candidatos(loja, agora)
             real = real_para(loja, "remarketing", envio_real) if fila else False

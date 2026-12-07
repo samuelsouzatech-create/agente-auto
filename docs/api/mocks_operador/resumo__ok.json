@@ -1,0 +1,77 @@
+{
+  "situacao": "em_teste",
+  "situacao_rotulo": "Em teste",
+  "chave_geral": {
+    "texto": "Envio real DESLIGADO no servidor: nenhuma mensagem automática sai de verdade, em nenhuma loja, até quem cuida do servidor ligar.",
+    "tudo_ligado": false
+  },
+  "numeros": {
+    "hoje": {
+      "conversas": 0,
+      "passados_ao_vendedor": 0,
+      "visitas_marcadas": 0,
+      "vendas_registradas": 0
+    },
+    "mes": {
+      "conversas": 0,
+      "passados_ao_vendedor": 0,
+      "visitas_marcadas": 0,
+      "vendas_registradas": 0
+    }
+  },
+  "alertas": [],
+  "ultimas_mudancas": [
+    {
+      "quando": "hoje 19:24",
+      "pessoa": "Operador Exemplo",
+      "o_que": "Desmarcou item da implantação"
+    },
+    {
+      "quando": "hoje 19:24",
+      "pessoa": "Operador Exemplo",
+      "o_que": "Marcou item da implantação"
+    },
+    {
+      "quando": "hoje 19:24",
+      "pessoa": "Operador Exemplo",
+      "o_que": "Mudou configuração"
+    },
+    {
+      "quando": "hoje 19:24",
+      "pessoa": "Operador Exemplo",
+      "o_que": "Mudou configuração"
+    },
+    {
+      "quando": "hoje 19:24",
+      "pessoa": "Operador Exemplo",
+      "o_que": "Mudou configuração"
+    },
+    {
+      "quando": "hoje 19:24",
+      "pessoa": "Operador Exemplo",
+      "o_que": "Mudou configuração"
+    },
+    {
+      "quando": "hoje 19:24",
+      "pessoa": "Operador Exemplo",
+      "o_que": "Desativou número de teste"
+    },
+    {
+      "quando": "hoje 19:24",
+      "pessoa": "Operador Exemplo",
+      "o_que": "Cadastrou número de teste"
+    },
+    {
+      "quando": "hoje 19:24",
+      "pessoa": "Operador Exemplo",
+      "o_que": "Cadastrou número de teste"
+    },
+    {
+      "quando": "hoje 19:24",
+      "pessoa": "Operador Exemplo",
+      "o_que": "Ligou canal"
+    }
+  ],
+  "sem_resposta": [],
+  "demo": false
+}

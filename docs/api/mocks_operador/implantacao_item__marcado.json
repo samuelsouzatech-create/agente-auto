@@ -1,0 +1,300 @@
+{
+  "no_ar": false,
+  "chave_geral": {
+    "texto": "Envio real DESLIGADO no servidor: nenhuma mensagem automática sai de verdade, em nenhuma loja, até quem cuida do servidor ligar.",
+    "tudo_ligado": false
+  },
+  "passos": [
+    {
+      "chave": "dados",
+      "titulo": "Dados e horário",
+      "descricao": "Nome do assistente, tom de voz, endereço, horário da equipe e taxa do financiamento.",
+      "onde": "configuracao",
+      "completo": false,
+      "tudo_feito": false,
+      "itens": [
+        {
+          "chave": "loja_criada",
+          "rotulo": "Loja criada",
+          "manual": false,
+          "nivel": "obrigatorio",
+          "nivel_rotulo": "Obrigatório",
+          "ajuda": "A loja existe e começou em teste.",
+          "feito": true,
+          "detalhe": "",
+          "marcado_por": null,
+          "marcado_em": null,
+          "observacao": null
+        },
+        {
+          "chave": "identidade",
+          "rotulo": "Identidade preenchida",
+          "manual": false,
+          "nivel": "obrigatorio",
+          "nivel_rotulo": "Obrigatório",
+          "ajuda": "Cidade preenchida; nome do assistente e tom de voz confirmados em Configuração.",
+          "feito": false,
+          "detalhe": "Falta: cidade, tom de voz.",
+          "marcado_por": null,
+          "marcado_em": null,
+          "observacao": null
+        },
+        {
+          "chave": "horario",
+          "rotulo": "Horário e fuso",
+          "manual": false,
+          "nivel": "obrigatorio",
+          "nivel_rotulo": "Obrigatório",
+          "ajuda": "Fuso, horário e dias de atendimento confirmados em Configuração.",
+          "feito": false,
+          "detalhe": "Falta: fuso horário, horário de atendimento, dias de atendimento.",
+          "marcado_por": null,
+          "marcado_em": null,
+          "observacao": null
+        },
+        {
+          "chave": "taxa_financiamento",
+          "rotulo": "Taxa do financiamento",
+          "manual": false,
+          "nivel": "recomendado",
+          "nivel_rotulo": "Recomendado",
+          "ajuda": "Taxa mensal da loja, em Configuração > Financiamento. Sem ela o assistente não simula parcelas.",
+          "feito": false,
+          "detalhe": "Sem a taxa da loja: o assistente não simula parcelas.",
+          "marcado_por": null,
+          "marcado_em": null,
+          "observacao": null
+        }
+      ]
+    },
+    {
+      "chave": "equipe",
+      "titulo": "Equipe",
+      "descricao": "Cadastrar quem atende, descobrir o número do Telegram de cada um e gerar o link de senha.",
+      "onde": "configuracao/equipe",
+      "completo": false,
+      "tudo_feito": false,
+      "itens": [
+        {
+          "chave": "equipe",
+          "rotulo": "Equipe",
+          "manual": false,
+          "nivel": "obrigatorio",
+          "nivel_rotulo": "Obrigatório",
+          "ajuda": "Ao menos uma pessoa ativa que recebe aviso (com Telegram), em Configuração > Equipe (botão \"Descobrir o número do Telegram\").",
+          "feito": false,
+          "detalhe": "0 pessoas recebem aviso.",
+          "marcado_por": null,
+          "marcado_em": null,
+          "observacao": null
+        }
+      ]
+    },
+    {
+      "chave": "canais",
+      "titulo": "Canais",
+      "descricao": "Ligar o canal da loja e colar o token. O robô começa a ouvir sozinho em até 1 minuto.",
+      "onde": "configuracao/canais",
+      "completo": false,
+      "tudo_feito": false,
+      "itens": [
+        {
+          "chave": "canal",
+          "rotulo": "Canal conectado",
+          "manual": false,
+          "nivel": "obrigatorio",
+          "nivel_rotulo": "Obrigatório",
+          "ajuda": "Canal ativo e chave guardada no cofre (\"Colar o token\"), em Configuração > Canais.",
+          "feito": false,
+          "detalhe": "Nenhum canal ativo com a chave encontrada no servidor.",
+          "marcado_por": null,
+          "marcado_em": null,
+          "observacao": null
+        }
+      ]
+    },
+    {
+      "chave": "numeros_teste",
+      "titulo": "Números de teste",
+      "descricao": "Cadastrar quem vai testar enquanto a loja está em teste (só eles recebem resposta).",
+      "onde": "configuracao/canais",
+      "completo": true,
+      "tudo_feito": true,
+      "itens": [
+        {
+          "chave": "numeros_teste",
+          "rotulo": "Números de teste",
+          "manual": false,
+          "nivel": "obrigatorio",
+          "nivel_rotulo": "Obrigatório",
+          "ajuda": "Ao menos um número de teste ativo, em Configuração > Canais.",
+          "feito": true,
+          "detalhe": "1 número de teste ativo.",
+          "marcado_por": null,
+          "marcado_em": null,
+          "observacao": null
+        }
+      ]
+    },
+    {
+      "chave": "estoque",
+      "titulo": "Estoque",
+      "descricao": "Importar a planilha ou cadastrar os itens, com fotos.",
+      "onde": "estoque",
+      "completo": false,
+      "tudo_feito": false,
+      "itens": [
+        {
+          "chave": "estoque",
+          "rotulo": "Estoque",
+          "manual": false,
+          "nivel": "obrigatorio",
+          "nivel_rotulo": "Obrigatório",
+          "ajuda": "Ao menos um carro disponível, em Estoque.",
+          "feito": false,
+          "detalhe": "0 carros disponíveis.",
+          "marcado_por": null,
+          "marcado_em": null,
+          "observacao": null
+        }
+      ]
+    },
+    {
+      "chave": "conhecimento",
+      "titulo": "Conhecimento",
+      "descricao": "Documentos da loja (garantia, documentação, formas de pagamento) e atualizar a consulta do assistente.",
+      "onde": "conhecimento",
+      "completo": true,
+      "tudo_feito": false,
+      "itens": [
+        {
+          "chave": "conhecimento",
+          "rotulo": "Conhecimento",
+          "manual": false,
+          "nivel": "recomendado",
+          "nivel_rotulo": "Recomendado",
+          "ajuda": "Ao menos um documento em Configuração > Conhecimento (e o botão de atualizar a consulta).",
+          "feito": false,
+          "detalhe": "0 documentos.",
+          "marcado_por": null,
+          "marcado_em": null,
+          "observacao": null
+        }
+      ]
+    },
+    {
+      "chave": "regua",
+      "titulo": "Plano, limites e envios",
+      "descricao": "Módulos do plano, limite mensal de mensagens e os passos do pós-venda.",
+      "onde": "configuracao/plano",
+      "completo": false,
+      "tudo_feito": false,
+      "itens": [
+        {
+          "chave": "limite_mensal",
+          "rotulo": "Limite mensal de mensagens",
+          "manual": false,
+          "nivel": "obrigatorio",
+          "nivel_rotulo": "Obrigatório",
+          "ajuda": "Limite mensal do contrato, em Configuração > Plano e limites. Sem ele as retomadas não saem.",
+          "feito": false,
+          "detalhe": "Ainda não definido.",
+          "marcado_por": null,
+          "marcado_em": null,
+          "observacao": null
+        }
+      ]
+    },
+    {
+      "chave": "base",
+      "titulo": "Base de clientes",
+      "descricao": "Importar a planilha de clientes antigos, com a autorização da loja (opcional).",
+      "onde": "clientes",
+      "completo": true,
+      "tudo_feito": false,
+      "itens": [
+        {
+          "chave": "base_importada",
+          "rotulo": "Base de clientes importada",
+          "manual": true,
+          "nivel": "opcional",
+          "nivel_rotulo": "Opcional",
+          "ajuda": "Marque se a loja importou a base de clientes.",
+          "feito": false,
+          "detalhe": "",
+          "marcado_por": null,
+          "marcado_em": null,
+          "observacao": null
+        }
+      ]
+    },
+    {
+      "chave": "teste",
+      "titulo": "Teste e contrato",
+      "descricao": "Fazer uma conversa completa de teste e confirmar o plano no contrato.",
+      "onde": "implantacao",
+      "completo": false,
+      "tudo_feito": false,
+      "itens": [
+        {
+          "chave": "teste_conversa",
+          "rotulo": "Teste de conversa completo",
+          "manual": true,
+          "nivel": "obrigatorio",
+          "nivel_rotulo": "Obrigatório",
+          "ajuda": "Marque depois de conversar do começo ao fim com um número de teste.",
+          "feito": true,
+          "detalhe": "",
+          "marcado_por": "Operador Exemplo",
+          "marcado_em": "hoje 19:24",
+          "observacao": "Conversa de teste completa"
+        },
+        {
+          "chave": "plano_contrato",
+          "rotulo": "Plano confirmado em contrato",
+          "manual": true,
+          "nivel": "obrigatorio",
+          "nivel_rotulo": "Obrigatório",
+          "ajuda": "Marque quando o plano e os limites estiverem confirmados no contrato.",
+          "feito": false,
+          "detalhe": "",
+          "marcado_por": null,
+          "marcado_em": null,
+          "observacao": null
+        },
+        {
+          "chave": "modelos_meta",
+          "rotulo": "Modelos da Meta aprovados",
+          "manual": true,
+          "nivel": "opcional",
+          "nivel_rotulo": "Opcional",
+          "ajuda": "Só é exigido para ligar o envio proativo real.",
+          "feito": false,
+          "detalhe": "",
+          "marcado_por": null,
+          "marcado_em": null,
+          "observacao": null
+        }
+      ]
+    }
+  ],
+  "revisao": {
+    "chave": "revisao",
+    "titulo": "Revisão final e colocar no ar",
+    "descricao": "Conferir o que falta e colocar a loja no ar (não tem volta).",
+    "onde": "implantacao"
+  },
+  "faltando": [
+    "Identidade preenchida",
+    "Horário e fuso",
+    "Equipe",
+    "Estoque",
+    "Canal conectado",
+    "Limite mensal de mensagens",
+    "Plano confirmado em contrato"
+  ],
+  "pode_colocar_no_ar": false,
+  "proximo": "dados",
+  "feitos": 3,
+  "total": 14
+}

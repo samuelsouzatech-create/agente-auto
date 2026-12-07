@@ -1,0 +1,166 @@
+{
+  "slug": "instagram",
+  "titulo": "Instagram",
+  "nota": "",
+  "texto_confirmar": "Valores confirmados com a loja ou no contrato (tira a marca 'a confirmar')",
+  "versao": 2,
+  "ultima_alteracao": null,
+  "a_confirmar": 11,
+  "campos": [
+    {
+      "chave": "instagram.responder_comentarios",
+      "rotulo": "Responder comentários com mensagem privada",
+      "tipo": "sim_nao",
+      "ajuda": "",
+      "padrao": "desligado",
+      "opcoes": [],
+      "valor": true,
+      "a_confirmar": false,
+      "so_operador": false,
+      "grupo": "Instagram"
+    },
+    {
+      "chave": "instagram.palavras_comentario",
+      "rotulo": "Palavras que disparam a resposta",
+      "tipo": "lista_palavras",
+      "ajuda": "Separadas por vírgula.",
+      "padrao": "quero, valor, preço, quanto, info, tem, ainda tem, disponível, interesse, financia, parcela, troca, zap, whatsapp",
+      "opcoes": [],
+      "valor": "quero, valor, preço, quanto, info, tem, ainda tem, disponível, interesse, financia, parcela, troca, zap, whatsapp",
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Instagram"
+    },
+    {
+      "chave": "instagram.posts_comentario",
+      "rotulo": "Posts que valem",
+      "tipo": "todos_ou_lista",
+      "ajuda": "\"todos\" ou os ids dos posts separados por vírgula.",
+      "padrao": "todos",
+      "opcoes": [],
+      "valor": "todos",
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Instagram"
+    },
+    {
+      "chave": "instagram.resposta_publica",
+      "rotulo": "Responder também em público",
+      "tipo": "sim_nao",
+      "ajuda": "",
+      "padrao": "desligado",
+      "opcoes": [],
+      "valor": false,
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Instagram"
+    },
+    {
+      "chave": "instagram.texto_private_reply",
+      "rotulo": "Texto da resposta privada",
+      "tipo": "texto_longo",
+      "ajuda": "",
+      "padrao": "Oi! Vi seu comentário, te chamei por aqui para te ajudar.",
+      "opcoes": [],
+      "valor": "Oi! Vi seu comentário, te chamei por aqui para te ajudar.",
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Instagram"
+    },
+    {
+      "chave": "instagram.texto_comentario_item",
+      "rotulo": "Resposta privada quando o post é de um carro disponível ({item} vira o carro)",
+      "tipo": "texto_longo",
+      "ajuda": "",
+      "padrao": "Oi! Vi seu comentário no post do {item}. Ele está disponível. Quer que eu te mande mais fotos?",
+      "opcoes": [],
+      "valor": "Oi! Vi seu comentário no post do {item}. Ele está disponível. Quer que eu te mande mais fotos?",
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Instagram"
+    },
+    {
+      "chave": "instagram.texto_comentario_vendido",
+      "rotulo": "Resposta privada quando o carro do post já foi vendido",
+      "tipo": "texto_longo",
+      "ajuda": "",
+      "padrao": "Oi! Vi seu comentário. Esse {item} já saiu, mas tenho opções parecidas. Quer que eu te mostre?",
+      "opcoes": [],
+      "valor": "Oi! Vi seu comentário. Esse {item} já saiu, mas tenho opções parecidas. Quer que eu te mostre?",
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Instagram"
+    },
+    {
+      "chave": "instagram.texto_resposta_publica",
+      "rotulo": "Resposta pública no comentário (curta, sem preço)",
+      "tipo": "texto",
+      "ajuda": "",
+      "padrao": "Te chamei no direct.",
+      "opcoes": [],
+      "valor": "Te chamei no direct.",
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Instagram"
+    },
+    {
+      "chave": "instagram.comentarios_prazo_dias",
+      "rotulo": "Responder comentários de até quantos dias",
+      "tipo": "inteiro",
+      "ajuda": "",
+      "padrao": "7",
+      "opcoes": [],
+      "valor": 7,
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Instagram"
+    },
+    {
+      "chave": "instagram.oferecer_whatsapp",
+      "rotulo": "Oferecer o WhatsApp no Instagram",
+      "tipo": "opcao",
+      "ajuda": "O assistente manda o link do WhatsApp da loja quando o cliente pede ou quando chama o vendedor.",
+      "padrao": "Quando o cliente pedir ou o vendedor for chamado",
+      "opcoes": [
+        {
+          "valor": "pedido_ou_vendedor",
+          "rotulo": "Quando o cliente pedir ou o vendedor for chamado"
+        },
+        {
+          "valor": "nunca",
+          "rotulo": "Nunca"
+        }
+      ],
+      "valor": "pedido_ou_vendedor",
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Instagram"
+    },
+    {
+      "chave": "instagram.whatsapp_da_loja",
+      "rotulo": "WhatsApp da loja (para o link)",
+      "tipo": "texto",
+      "ajuda": "",
+      "padrao": "vazio",
+      "opcoes": [],
+      "valor": "",
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Instagram"
+    },
+    {
+      "chave": "instagram.prazo_mesmo_cliente_dias",
+      "rotulo": "Juntar Instagram e WhatsApp do mesmo cliente por até quantos dias",
+      "tipo": "inteiro",
+      "ajuda": "",
+      "padrao": "7",
+      "opcoes": [],
+      "valor": 7,
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Instagram"
+    }
+  ],
+  "pode_desfazer": false,
+  "desfazer": null
+}

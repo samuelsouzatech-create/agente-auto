@@ -1,0 +1,7 @@
+{
+  "codigo": "recusado",
+  "mensagem": "Horário do atendimento humano: use o formato \"HH:MM-HH:MM\", ex.: \"09:00-19:00\"",
+  "campos": {
+    "atendimento.horario_humano": "use o formato \"HH:MM-HH:MM\", ex.: \"09:00-19:00\""
+  }
+}

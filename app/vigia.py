@@ -30,6 +30,7 @@ O vigia não avisa se o SERVIDOR INTEIRO cair (ele cai junto). Para isso: monito
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import time
 from dataclasses import dataclass, field
@@ -40,7 +41,8 @@ REPETIR_S = 30 * 60
 SINAL = os.environ.get("VIGIA_SINAL", "/tmp/leo_vigia_ok")    # a saúde do Docker olha este arquivo
 INTERVALO_S = 60
 PECAS_PADRAO = ("webhook=http://webhook:8000/,api-painel=http://api-painel:8001/api/v1/saude,"
-                "operador=http://operador:8502/_stcore/health,porteiro=http://porteiro:80/")
+                "operador=http://operador:8502/_stcore/health,api-operador=http://api-operador:8003/api/operador/v1/saude,"
+                "porteiro=http://porteiro:80/")
 NOMES = {"backup": "Backup automático", "backup_conferencia": "Conferência do backup", "banco": "Banco de dados", "redis": "Redis (memória rápida)", "relogio": "Relógio",
          "ia": "IA"}
 
@@ -237,6 +239,29 @@ def marcar_sinal(caminho: str | None = None) -> None:
         pass
 
 
+CHAVE_RODADA = "vigia:ultima_rodada"      # M9 (OP1): o painel do operador mostra se o vigia está vivo
+VALIDADE_RODADA_S = 600
+
+
+def anunciar_rodada(cliente, problemas: dict[str, str], agora: datetime | None = None) -> None:
+    """Grava no Redis quando foi a última conferência e quantos problemas achou. Nunca derruba nada."""
+    try:
+        cliente.set(CHAVE_RODADA, json.dumps({
+            "quando": (agora or datetime.now(timezone.utc)).isoformat(),
+            "problemas": sorted(problemas)}), ex=VALIDADE_RODADA_S)
+    except Exception:
+        pass
+
+
+def ler_rodada(cliente) -> dict | None:
+    """A última conferência do vigia (None = o vigia não conferiu nos últimos 10 minutos)."""
+    try:
+        texto = cliente.get(CHAVE_RODADA)
+        return json.loads(texto) if texto else None
+    except Exception:
+        return None
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Vigia: avisa o operador quando algo do Léo quebra.")
     parser.add_argument("--uma-vez", action="store_true", help="confere uma vez e sai")
@@ -247,7 +272,10 @@ def main(argv=None) -> int:
     try:
         while True:
             try:
-                vigia.rodada(conferir())
+                achados = conferir()
+                vigia.rodada(achados)
+                from app import visao_geral as _vg
+                anunciar_rodada(_vg.cliente_redis(), achados)
             except Exception as erro:
                 print(f"[Vigia] Erro na conferência: {type(erro).__name__}")
             try:                                        # OC1: o relógio parou ou retomou (com o motivo)

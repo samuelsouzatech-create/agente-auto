@@ -1,0 +1,117 @@
+{
+  "slug": "identidade",
+  "titulo": "Identidade",
+  "nota": "Como o assistente se apresenta e fala com os clientes.",
+  "texto_confirmar": "O cliente confirmou estes valores (tira a marca 'a confirmar')",
+  "versao": 2,
+  "ultima_alteracao": {
+    "quem": "Operador Exemplo",
+    "quando": "hoje 19:24"
+  },
+  "a_confirmar": 4,
+  "campos": [
+    {
+      "chave": "nome_agente",
+      "rotulo": "Nome do agente",
+      "tipo": "texto",
+      "ajuda": "",
+      "padrao": "Léo",
+      "opcoes": [],
+      "valor": "Lia",
+      "a_confirmar": false,
+      "so_operador": false,
+      "grupo": "Identidade"
+    },
+    {
+      "chave": "cidade",
+      "rotulo": "Cidade",
+      "tipo": "texto",
+      "ajuda": "",
+      "padrao": "vazio",
+      "opcoes": [],
+      "valor": "",
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Identidade"
+    },
+    {
+      "chave": "endereco",
+      "rotulo": "Endereço da loja",
+      "tipo": "texto",
+      "ajuda": "Rua, número e bairro. O assistente só informa o endereço escrito aqui.",
+      "padrao": "vazio",
+      "opcoes": [],
+      "valor": "Rua do Exemplo, 100, Boa Vista",
+      "a_confirmar": false,
+      "so_operador": false,
+      "grupo": "Identidade"
+    },
+    {
+      "chave": "aceita_troca",
+      "rotulo": "Aceita carro na troca?",
+      "tipo": "opcao",
+      "ajuda": "O assistente só diz que a loja aceita troca se aqui estiver Sim.",
+      "padrao": "Não informado (o assistente diz que vai confirmar e chama a equipe)",
+      "opcoes": [
+        {
+          "valor": "sim",
+          "rotulo": "Sim"
+        },
+        {
+          "valor": "nao",
+          "rotulo": "Não"
+        },
+        {
+          "valor": "nao_informado",
+          "rotulo": "Não informado (o assistente diz que vai confirmar e chama a equipe)"
+        }
+      ],
+      "valor": "nao_informado",
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Identidade"
+    },
+    {
+      "chave": "tom",
+      "rotulo": "Tom de voz",
+      "tipo": "texto_longo",
+      "ajuda": "Como o agente fala, ex.: 'simples, cordial e direto'.",
+      "padrao": "simples, cordial e direto",
+      "opcoes": [],
+      "valor": "simples, cordial e direto",
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Identidade"
+    },
+    {
+      "chave": "fuso",
+      "rotulo": "Fuso horário",
+      "tipo": "texto",
+      "ajuda": "Ex.: \"America/Recife\", \"America/Sao_Paulo\".",
+      "padrao": "America/Recife",
+      "opcoes": [],
+      "valor": "America/Recife",
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Identidade"
+    }
+  ],
+  "pode_desfazer": true,
+  "desfazer": {
+    "quem": "Operador Exemplo",
+    "quando": "hoje 19:24",
+    "itens": [
+      {
+        "rotulo": "Nome do agente",
+        "agora": "Lia",
+        "volta_para": "Léo"
+      },
+      {
+        "rotulo": "Endereço da loja",
+        "agora": "Rua do Exemplo, 100, Boa Vista",
+        "volta_para": "vazio"
+      }
+    ]
+  },
+  "mensagem": "2 valor(es) salvo(s)."
+}

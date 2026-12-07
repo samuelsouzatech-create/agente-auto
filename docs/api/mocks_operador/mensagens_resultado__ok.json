@@ -1,0 +1,48 @@
+{
+  "total": {
+    "enviadas": 0,
+    "responderam": 0,
+    "agendaram": 0,
+    "custo": "R$ 0,00"
+  },
+  "por_tipo": [
+    {
+      "tipo": "Retomada",
+      "enviadas": 0,
+      "responderam": 0,
+      "agendaram": 0,
+      "custo": "R$ 0,00"
+    },
+    {
+      "tipo": "Pós-venda",
+      "enviadas": 0,
+      "responderam": 0,
+      "agendaram": 0,
+      "custo": "R$ 0,00"
+    },
+    {
+      "tipo": "Reativação",
+      "enviadas": 0,
+      "responderam": 0,
+      "agendaram": 0,
+      "custo": "R$ 0,00"
+    }
+  ],
+  "historico": [],
+  "pausas": [
+    {
+      "quando": "hoje 19:24",
+      "acao": "Retomou",
+      "quem": "Operador Exemplo",
+      "papel": "operador",
+      "motivo": ""
+    },
+    {
+      "quando": "hoje 19:24",
+      "acao": "Pausou",
+      "quem": "Operador Exemplo",
+      "papel": "operador",
+      "motivo": "Feriado"
+    }
+  ]
+}

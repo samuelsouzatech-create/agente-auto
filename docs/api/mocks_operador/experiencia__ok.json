@@ -1,0 +1,19 @@
+{
+  "situacao": {
+    "estado": "em_andamento",
+    "rotulo": "Experiência",
+    "texto": "Experiência: dia 13 de 14",
+    "aviso": "Falta 1 dia para acabar a experiência.",
+    "dia": 13,
+    "dias": 14,
+    "faltam": 1,
+    "inicio": "25/11/2026",
+    "ultimo_dia": "08/12/2026",
+    "desliga_em": null,
+    "atendimento_desligado": false,
+    "pode_escolher": true
+  },
+  "dias_padrao": 14,
+  "como_funciona": "Na experiência a loja atende clientes de verdade. Ficam ligados a cutucada e o 1º toque; os outros toques, a reativação e o pós-venda ficam desligados (dá para mudar em \"O que fica ligado\"). Você recebe aviso 3 dias antes, 1 dia antes e no último dia. Depois disso a loja fica como experiência vencida até você escolher: converter em cliente, prorrogar ou encerrar.",
+  "encerrar_explica": "Encerrar pausa os envios automáticos agora e desliga o atendimento na hora escolhida. As conversas que tiveram resposta nas últimas 2 horas continuam até acabar."
+}

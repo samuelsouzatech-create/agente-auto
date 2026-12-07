@@ -1,0 +1,46 @@
+{
+  "pos_venda": {
+    "pendentes": 0,
+    "agendados": 1
+  },
+  "reativacao": {
+    "na_fila": 0,
+    "enviados": 0,
+    "bloqueados": 0,
+    "cancelados": 1
+  },
+  "opcoes": {
+    "meses": [
+      3,
+      6,
+      12,
+      24
+    ],
+    "meses_padrao": 6,
+    "publicos": [
+      {
+        "valor": "todos",
+        "rotulo": "Todos os contatos"
+      },
+      {
+        "valor": "nunca_compraram",
+        "rotulo": "Só quem nunca comprou"
+      },
+      {
+        "valor": "ja_compraram",
+        "rotulo": "Só quem já comprou"
+      }
+    ],
+    "maximo": 500
+  },
+  "ultimos": [
+    {
+      "telefone": "(81) 9 9999-0003",
+      "situacao": "Cancelado",
+      "motivo": "Fila cancelada no painel",
+      "mensagem": "",
+      "atualizado": "hoje 19:24"
+    }
+  ],
+  "mensagem": "1 contato(s) tirados da fila."
+}

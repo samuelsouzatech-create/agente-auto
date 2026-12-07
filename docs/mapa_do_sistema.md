@@ -315,6 +315,16 @@ ABRIR ─► AVISAR ─► (assumir) ─► CONVERSA COM VENDEDOR ─► FECHAR
 | Recados do dono | `recados` | `recados` (desativar) |
 | Registro | `registro_acoes`, `config_historico`, `pausas_envio` | nada |
 
+### 5.1b Painel do operador em React (Maratona 9; o Streamlit continua)
+- Tela em `leo-painel-web/operador/` (build separado, `npm run build:operador`), servida pelo porteiro em
+  `https://localhost:8503` (publicada só em 127.0.0.1; no servidor, só por túnel SSH). API `app/api_operador/`
+  (peça `api-operador`, prefixo `/api/operador/v1`, contrato `docs/api/operador.yaml`, dados falsos
+  `docs/api/mocks_operador/`). Login por e-mail e senha (Argon2), cookie `leo_operador` + CSRF, bloqueio por
+  tentativas; primeiro login com `scripts/criar_operador.py`.
+- A API só chama as mesmas funções de `app/` que o Streamlit (regra nova só a da experiência).
+- Período de experiência: `app/experiencia.py` (regra, avisos), `app/experiencia_relatorio.py` (relatório). Liga na
+  cutucada, nos toques (`elegibilidade`), na reativação, no pós-venda e na porta (`estado_loja.pode_responder`).
+
 ### 5.2 Painel do cliente (React `leo-painel-web` + API `app/api_painel`, prefixo `/api/v1`)
 
 - **Login:** e-mail + senha (Argon2; 5 erros por e-mail + origem bloqueiam por um tempo: `app/autenticacao.py`).
@@ -349,7 +359,7 @@ o Léo lê pela ferramenta `detalhes_veiculo` e, com até 3 carros, também pela
 
 ---
 
-## 6. O banco (PostgreSQL 17, versão 31)
+## 6. O banco (PostgreSQL 17, versão 33)
 
 ### 6.1 As tabelas por assunto
 
@@ -444,7 +454,7 @@ Controle: `migracoes_aplicadas` (versão e nome de cada migração).
 - **Fora do banco:** o Chroma (conhecimento) e o depósito de fotos separam por loja no código (metadado `loja_id`;
   pasta/chave por loja), sem tranca própria.
 
-### 6.3 As migrações (1 a 31)
+### 6.3 As migrações (1 a 33)
 
 1 a 19 foram escritas no SQLite (lista recuperada do `banco.py` anterior ao PostgreSQL, commit `994c680^`); no
 PostgreSQL elas viraram **uma só**, a 20 (`migracoes/020_base_postgres.sql`).
@@ -482,6 +492,8 @@ PostgreSQL elas viraram **uma só**, a 20 (`migracoes/020_base_postgres.sql`).
 | 29 | `codigos_telegram` e `bots_ouvindo` |
 | 30 | Importar estoque (M8 ES1): `estoque.codigo_loja`, `estoque.final_placa`, tabela `importacoes_estoque` (desfazer) |
 | 31 | Ficha, balcão e preço (M8 ES2): `estoque.ficha`, `estoque.vendido_na_loja_em/_motivo/_por`, tabela `precos_estoque` |
+| 32 | Sessões do painel do operador em React (M9 OP1): tabela `sessoes_operador` (sem `loja_id`) |
+| 33 | Período de experiência (M9 OP5): tabela `experiencias` (uma por loja; na tranca) |
 
 Próxima livre: **32**.
 
@@ -625,7 +637,7 @@ carro (LEGADO), o que a decisão 3 manda fazer só com um 2º ramo real.
 | criar um campo de configuração | `app/lojas.py` (padrão e validação) + `app/config_tela.py` (`Campo` e assunto) + quem usa em `app/` | `tests/test_s4a_configuracao.py`, `tests/test_s10a_funcoes.py` (todo campo num lugar só) |
 | criar uma tela no operador | `paginas/operador/<tela>.py` + `paginas/menu.py`; regra em `app/` | `tests/test_s10b_limpeza.py`, `tests/test_separar_painel.py` |
 | criar uma tela/rota no painel do cliente | rota em `app/api_painel/rotas_*.py` + `docs/api/openapi.yaml` + mocks; tela em `leo-painel-web/src/modulos/<aba>/` + `registro.ts` | `tests/test_c2e_contrato.py`, `docs/api/conferir_mocks.py`, `npm test` |
-| criar uma migração | `migracoes/032_<nome>.sql` (próxima livre: 32); tabela com `loja_id` entra na tranca | `tests/test_pg1_banco.py`, `tests/test_se3_tranca.py` |
+| criar uma migração | `migracoes/034_<nome>.sql` (próxima livre: 34); tabela com `loja_id` entra na tranca | `tests/test_pg1_banco.py`, `tests/test_se3_tranca.py` |
 | criar um canal novo | `app/channels/<canal>.py` (classe `Canal`) + porta em `app/api/` + `app/canais.py` + `app/estado_loja.py` `TIPOS_DE_CANAL` | `tests/test_ig1_instagram.py` (modelo de como foi o Instagram), `tests/test_p7b_porta.py` |
 | mudar quem recebe aviso de chamado | `app/jobs/alertas.py` `_handoffs_da_loja`; tempos na Configuração (`handoff.*`) | `tests/test_etapa1_bloco7b.py`, `tests/test_p6c_handoff_config.py` |
 | mudar o "vendedor sumido" | `app/vendedor_sumido.py` | `tests/test_m7_v3_vendedor_e_visita.py`, `tests/test_m7b_ajustes.py` |

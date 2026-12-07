@@ -1,0 +1,24 @@
+{
+  "modulo_ligado": true,
+  "comentarios_ligados": true,
+  "resposta_publica": false,
+  "conta": {
+    "id": 1,
+    "nome": "Instagram · final 0001",
+    "ativo": true,
+    "situacao": "Ativo",
+    "chave_texto": "encontrada no servidor",
+    "ultima_mensagem": "nenhuma ainda"
+  },
+  "webhook_configurado": false,
+  "ultimo_comentario": "hoje 19:24",
+  "respondidos_na_ultima_hora": 1,
+  "limite_por_hora": 20,
+  "semana": [
+    {
+      "estado": "Respondido no direct",
+      "total": 1
+    }
+  ],
+  "precisa_da_conta": "Para funcionar de verdade falta a conta da Meta: o app aprovado, a conta da loja ligada e o endereço do webhook cadastrado lá. Até lá, tudo aqui foi testado com um servidor falso da Meta."
+}

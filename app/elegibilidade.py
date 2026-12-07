@@ -90,6 +90,7 @@ ROTULOS = {
     "pediu_tempo": "Pediu um tempo",
     "ja_comprou": "Já comprou",
     "teto_atingido": "Já recebeu o número máximo de contatos",
+    "experiencia": "Desligado durante o período de experiência",                # M9 (OP5)
     "bloqueado_pela_loja": "A loja marcou para não enviar",
     "com_vendedor": "Conversa com vendedor",
     "carencia": "Pausa depois do atendimento com vendedor ou da visita marcada",
@@ -395,6 +396,10 @@ class _FonteBanco:
     def pode_contatar(self, hoje: date) -> bool:
         return pode_contatar(self.loja_id, self.lead_id, hoje)
 
+    def em_experiencia(self) -> bool:                      # M9 (OP5)
+        from app.experiencia import em_experiencia
+        return em_experiencia(self.loja_id)
+
     def situacao(self):
         return situacao_do_lead(self.loja_id, self.lead_id)
 
@@ -462,6 +467,7 @@ class Fotografia:
     visitas: dict = field(default_factory=dict)            # lead -> {"id", "data"}: M7 V3
     marco_carencia: dict = field(default_factory=dict)     # lead -> datetime
     ultima_cutucada: dict = field(default_factory=dict)    # (lead, canal) -> datetime (RG3b)
+    em_experiencia: bool = False                           # M9 (OP5): lido uma vez para a loja inteira
 
 
 def fotografia(loja_id, agora: datetime) -> Fotografia:
@@ -470,8 +476,9 @@ def fotografia(loja_id, agora: datetime) -> Fotografia:
     loja_id = exigir_loja(loja_id)
     agora = _utc(agora)
     loja = carregar_loja(loja_id)
+    from app.experiencia import em_experiencia
     foto = Fotografia(loja=loja, loja_id=loja_id, agora=agora,
-                      enviados_no_mes=enviados_no_mes(loja_id, agora))
+                      enviados_no_mes=enviados_no_mes(loja_id, agora), em_experiencia=em_experiencia(loja_id))
     canais = tuple(CANAIS_COM_REMARKETING)
     marcas = ",".join("?" for _ in canais)
     conexao = conectar()
@@ -542,6 +549,9 @@ class _FonteFoto:
     def __init__(self, foto: Fotografia, lead_id: str, canal: str):
         self.f, self.lead_id, self.canal = foto, lead_id, canal
         self.chave = (lead_id, canal)
+
+    def em_experiencia(self) -> bool:                      # M9 (OP5): da fotografia, sem ir ao banco
+        return self.f.em_experiencia
 
     def pode_contatar(self, hoje: date) -> bool:
         # Mesma regra de app/interesse.py (pode_contatar), lida de uma vez.
@@ -642,6 +652,9 @@ def _decidir(loja, loja_id: int, lead_id: str, canal: str, agora: datetime, font
     if len(toques) >= _max_toques(loja):
         return nao("teto_atingido")
     toque = len(toques) + 1
+    from app.experiencia import liberado_na_experiencia
+    if fonte.em_experiencia() and not liberado_na_experiencia(loja, "remarketing", toque):   # M9 (OP5)
+        return nao("experiencia", toque=toque)
     abre = _abertura(loja, toque)              # RG3b: o 1º toque tem faixa própria (9-20, todo dia)
     recentes = sorted(fonte.enviados_30d())
     freio = _max_toques_30d(loja)

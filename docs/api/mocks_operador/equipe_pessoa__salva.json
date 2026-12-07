@@ -1,0 +1,44 @@
+{
+  "pessoas": [
+    {
+      "id": 2,
+      "nome": "Ana Exemplo Lima",
+      "papel": "vendedor",
+      "rotulo_papel": "Vendedor",
+      "telegram": "",
+      "whatsapp": "81999990000",
+      "ativo": true,
+      "recebe_avisos": false,
+      "versao": {
+        "nome": "Ana Exemplo Lima",
+        "papel": "vendedor",
+        "contato_telegram": null,
+        "contato_whatsapp": "81999990000"
+      },
+      "whatsapp_texto": "(81) 9 9999-0000"
+    }
+  ],
+  "resumo": {
+    "ativos": 1,
+    "recebem_avisos": 0
+  },
+  "papeis": [
+    {
+      "valor": "vendedor",
+      "rotulo": "Vendedor"
+    },
+    {
+      "valor": "gestor",
+      "rotulo": "Gerente"
+    },
+    {
+      "valor": "dono",
+      "rotulo": "Dono"
+    }
+  ],
+  "ultima_alteracao": {
+    "quem": "Operador Exemplo",
+    "quando": "hoje 19:24"
+  },
+  "mensagem": "Cadastro salvo."
+}

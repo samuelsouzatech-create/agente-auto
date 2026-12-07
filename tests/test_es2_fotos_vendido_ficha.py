@@ -278,7 +278,7 @@ def test_historico_de_preco_guarda_cada_mudanca_com_quem(loja_a, loja_b):
 def test_migracao_31_sobe_da_30_sem_perder_dado():
     """Volta o esquema ao jeito da 30 (numa transação desfeita no fim), grava um carro e roda a 31."""
     import psycopg
-    assert banco.VERSAO_SCHEMA == 31
+    assert banco.VERSAO_SCHEMA >= 31          # M9: a 32 (sessões do operador) veio depois
     sql = (banco.PASTA_MIGRACOES / "031_ficha_e_precos.sql").read_text(encoding="utf-8")
     with psycopg.connect(banco.url_do_dono()) as bruta:
         try:

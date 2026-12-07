@@ -1,0 +1,139 @@
+{
+  "atualizado_em": "2026-12-07T15:00:00+00:00",
+  "saude": [
+    {
+      "chave": "banco",
+      "nome": "Banco de dados",
+      "nivel": "verde",
+      "texto": "Respondendo.",
+      "detalhes": []
+    },
+    {
+      "chave": "redis",
+      "nome": "Redis (memória rápida)",
+      "nivel": "verde",
+      "texto": "Respondendo.",
+      "detalhes": []
+    },
+    {
+      "chave": "relogio",
+      "nome": "Relógio (avisos e retomadas)",
+      "nivel": "verde",
+      "texto": "Rodando. Última batida há 20 s.",
+      "detalhes": []
+    },
+    {
+      "chave": "webhook",
+      "nome": "Canais (webhook)",
+      "nivel": "verde",
+      "texto": "Recebendo mensagens.",
+      "detalhes": [
+        "WhatsApp: última mensagem há 3 min"
+      ]
+    },
+    {
+      "chave": "ia",
+      "nome": "IA (última hora)",
+      "nivel": "verde",
+      "texto": "42 respostas, média de 2,1 s, nenhum erro.",
+      "detalhes": []
+    },
+    {
+      "chave": "vigia",
+      "nome": "Vigia",
+      "nivel": "verde",
+      "texto": "Ligado. Nada de errado na última conferência.",
+      "detalhes": []
+    },
+    {
+      "chave": "backup",
+      "nome": "Backup automático",
+      "nivel": "verde",
+      "texto": "Em dia. Último certo: 07/12 03:00.",
+      "detalhes": []
+    },
+    {
+      "chave": "fila",
+      "nome": "Fila de mensagens",
+      "nivel": "amarelo",
+      "texto": "2 mensagem(ns) de cliente em andamento ou esperando retomada.",
+      "detalhes": []
+    }
+  ],
+  "numeros": {
+    "lojas": 2,
+    "no_ar": 1,
+    "em_teste": 1,
+    "conversas_hoje": 14,
+    "esperando": 2,
+    "gasto_ia_hoje": 0.21,
+    "gasto_ia_mes": 3.99
+  },
+  "alertas": [
+    {
+      "nivel": "vermelho",
+      "tipo": "cliente_esperando",
+      "loja_id": 1,
+      "texto": "Auto Recife Centro: 1 cliente esperando um vendedor há mais de 10 minutos."
+    }
+  ],
+  "lojas": [
+    {
+      "loja_id": 1,
+      "nome": "Auto Recife Centro",
+      "ativa": true,
+      "situacao": "no_ar",
+      "situacao_rotulo": "No ar",
+      "conversas_hoje": 14,
+      "esperando": 2,
+      "esperando_vermelho": 1,
+      "envios_mes": 120,
+      "limite_mes": 500,
+      "gasto_ia_hoje": 0.21,
+      "gasto_ia_mes": 3.87,
+      "canais": [
+        {
+          "canal": "whatsapp",
+          "nome": "WhatsApp",
+          "situacao": "ok"
+        }
+      ],
+      "alertas": 1,
+      "alertas_vermelhos": 1
+    },
+    {
+      "loja_id": 2,
+      "nome": "Boa Viagem Veículos",
+      "ativa": true,
+      "situacao": "em_teste",
+      "situacao_rotulo": "Em teste",
+      "conversas_hoje": 0,
+      "esperando": 0,
+      "esperando_vermelho": 0,
+      "envios_mes": 0,
+      "limite_mes": null,
+      "gasto_ia_hoje": 0.0,
+      "gasto_ia_mes": 0.12,
+      "canais": [],
+      "alertas": 0,
+      "alertas_vermelhos": 0
+    },
+    {
+      "loja_id": 3,
+      "nome": "Loja Antiga",
+      "ativa": false,
+      "situacao": "desativada",
+      "situacao_rotulo": "Desativada",
+      "conversas_hoje": 0,
+      "esperando": 0,
+      "esperando_vermelho": 0,
+      "envios_mes": 0,
+      "limite_mes": null,
+      "gasto_ia_hoje": 0.0,
+      "gasto_ia_mes": 0.0,
+      "canais": [],
+      "alertas": 0,
+      "alertas_vermelhos": 0
+    }
+  ]
+}

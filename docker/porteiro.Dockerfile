@@ -14,8 +14,13 @@ COPY --from=tela contrato ./contrato
 # A tela fala com a API pelo mesmo endereço (o porteiro manda /api para a API do painel).
 ENV VITE_API_URL=/api/v1
 RUN npm run build
+# M9 (OP1): o painel do operador é OUTRO build (nada do operador no pacote do lojista, decisão D5).
+COPY --from=tela vite.operador.config.ts ./
+COPY --from=tela operador ./operador
+RUN npm run build:operador
 
 # --- Etapa 2: o porteiro (Caddy) com a tela pronta ---
 FROM caddy:2.10.2-alpine
 COPY docker/Caddyfile /etc/caddy/Caddyfile
 COPY --from=compilar /tela/dist /srv/tela
+COPY --from=compilar /tela/dist-operador /srv/operador

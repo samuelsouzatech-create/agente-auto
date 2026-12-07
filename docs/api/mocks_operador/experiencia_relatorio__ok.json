@@ -1,0 +1,77 @@
+{
+  "loja": "Loja Exemplo Boa Vista",
+  "situacao": {
+    "estado": "em_andamento",
+    "rotulo": "Experiência",
+    "texto": "Experiência: dia 13 de 14",
+    "dias": 14,
+    "dia": 13
+  },
+  "inicio": "25/11/2026",
+  "ultimo_dia": "08/12/2026",
+  "periodo": "25/11/2026 a 07/12/2026",
+  "numeros": [
+    {
+      "rotulo": "Conversas",
+      "valor": 3,
+      "texto": "3 cliente(s) escreveram",
+      "medido": true,
+      "fonte": "Mensagens recebidas de clientes no período"
+    },
+    {
+      "rotulo": "Fora do horário",
+      "valor": 0,
+      "texto": "0 conversa(s), 0 mensagem(ns) (0%)",
+      "medido": true,
+      "fonte": "Mensagens de clientes que chegaram fora do horário de atendimento do cadastro"
+    },
+    {
+      "rotulo": "Tempo médio de resposta",
+      "valor": 45,
+      "texto": "45 segundos",
+      "medido": true,
+      "fonte": "Da mensagem do cliente até a resposta do assistente (respostas em até 1 hora)"
+    },
+    {
+      "rotulo": "Visitas marcadas",
+      "valor": 1,
+      "texto": "1 visita(s)",
+      "medido": true,
+      "fonte": "Agendamentos criados no período"
+    },
+    {
+      "rotulo": "Chamados para a equipe",
+      "valor": 1,
+      "texto": "1 aberto(s), 1 atendido(s) por vendedor",
+      "medido": true,
+      "fonte": "Chamados abertos no período; atendido = um vendedor assumiu"
+    },
+    {
+      "rotulo": "Voltaram depois da cutucada",
+      "valor": 0,
+      "texto": "0 de 0 cliente(s)",
+      "medido": true,
+      "fonte": "Clientes que escreveram em até 7 dias depois de uma cutucada enviada"
+    },
+    {
+      "rotulo": "Voltaram depois do 1º toque",
+      "valor": 0,
+      "texto": "0 de 0 cliente(s)",
+      "medido": true,
+      "fonte": "Clientes que escreveram em até 7 dias depois do 1º toque enviado"
+    },
+    {
+      "rotulo": "Custo de IA",
+      "valor": 0.42,
+      "texto": "R$ 0,42",
+      "medido": true,
+      "fonte": "Custo das chamadas de IA desta loja no período (tabela de custos)"
+    }
+  ],
+  "mais_procurados": [],
+  "mais_procurados_fonte": "Item de interesse que o assistente anotou na conversa (o último de cada cliente)",
+  "nao_medido": [
+    "Vendas fechadas por causa do assistente: a venda é registrada pela loja, sem a origem do cliente.",
+    "Clientes que foram à loja sem marcar visita."
+  ]
+}

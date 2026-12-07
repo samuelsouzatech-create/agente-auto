@@ -1,0 +1,85 @@
+{
+  "slug": "experiencia",
+  "titulo": "Experiência",
+  "nota": "",
+  "texto_confirmar": "Valores confirmados com a loja ou no contrato (tira a marca 'a confirmar')",
+  "versao": 1,
+  "ultima_alteracao": null,
+  "a_confirmar": 6,
+  "campos": [
+    {
+      "chave": "experiencia.dias_padrao",
+      "rotulo": "Dias da experiência",
+      "tipo": "inteiro",
+      "ajuda": "Quantos dias vale o período de experiência quando ele começa. Entre 1 e 90.",
+      "padrao": "14",
+      "opcoes": [],
+      "valor": 14,
+      "a_confirmar": true,
+      "so_operador": true,
+      "grupo": "Experiência"
+    },
+    {
+      "chave": "experiencia.cutucada",
+      "rotulo": "Cutucada durante a experiência",
+      "tipo": "sim_nao",
+      "ajuda": "A mensagem curta minutos depois da última fala do assistente sem resposta.",
+      "padrao": "ligado",
+      "opcoes": [],
+      "valor": true,
+      "a_confirmar": true,
+      "so_operador": true,
+      "grupo": "Experiência"
+    },
+    {
+      "chave": "experiencia.primeiro_toque",
+      "rotulo": "1º toque durante a experiência",
+      "tipo": "sim_nao",
+      "ajuda": "",
+      "padrao": "ligado",
+      "opcoes": [],
+      "valor": true,
+      "a_confirmar": true,
+      "so_operador": true,
+      "grupo": "Experiência"
+    },
+    {
+      "chave": "experiencia.demais_toques",
+      "rotulo": "2º e 3º toques durante a experiência",
+      "tipo": "sim_nao",
+      "ajuda": "",
+      "padrao": "desligado",
+      "opcoes": [],
+      "valor": false,
+      "a_confirmar": true,
+      "so_operador": true,
+      "grupo": "Experiência"
+    },
+    {
+      "chave": "experiencia.reativacao",
+      "rotulo": "Reativação da base durante a experiência",
+      "tipo": "sim_nao",
+      "ajuda": "",
+      "padrao": "desligado",
+      "opcoes": [],
+      "valor": false,
+      "a_confirmar": true,
+      "so_operador": true,
+      "grupo": "Experiência"
+    },
+    {
+      "chave": "experiencia.pos_venda",
+      "rotulo": "Pós-venda durante a experiência",
+      "tipo": "sim_nao",
+      "ajuda": "",
+      "padrao": "desligado",
+      "opcoes": [],
+      "valor": false,
+      "a_confirmar": true,
+      "so_operador": true,
+      "grupo": "Experiência"
+    }
+  ],
+  "pode_desfazer": false,
+  "desfazer": null
+}

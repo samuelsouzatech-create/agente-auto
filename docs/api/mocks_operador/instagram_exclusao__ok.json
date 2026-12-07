@@ -1,0 +1,11 @@
+{
+  "pedidos": [
+    {
+      "quando": "hoje 19:24",
+      "codigo": "625a234d5e9b95fa",
+      "origem": "Pedido da pessoa pela Meta",
+      "apagados": 4
+    }
+  ],
+  "como_funciona": "Quando a pessoa pede pela Meta para apagar os dados, o Léo apaga tudo dela nesta loja na hora e mostra este código para ela conferir. Nenhum dado pessoal fica aqui."
+}
