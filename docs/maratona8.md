@@ -201,3 +201,156 @@ Restaurar no fim.
 - Painel (`leo-painel-web`, branch `painel-estoque`): `src/testes/p10-estoque-importar.test.tsx` (8); `npm test` 103
   passaram; `npm run build` ok.
 
+### Depois da bancada (ES2)
+- A bancada mostrou que o assistente pergunta do laudo pela `consultar_estoque`, e não pela `detalhes_veiculo`:
+  sem a ficha ali, a guarda abria chamado. Agora a `consultar_estoque` traz a ficha quando acha até 3 carros
+  (`FICHA_JUNTO_ATE`); com mais, só um aviso de que a ficha está na `detalhes_veiculo`. **Prompt sem mudança.**
+- A bancada gravava a ficha com uma origem de ator que não existe ("bancada") e caía no roteiro 89: agora "painel".
+- Testes novos: `test_consultar_estoque_traz_a_ficha_com_poucos_carros_e_so_o_aviso_com_muitos` e
+  `test_bancada_grava_a_ficha_do_roteiro_com_ator_valido`.
+
+---
+
+## Resultados (suíte completa, `python -m pytest -q`)
+
+| Parte | Branch / tag | Resultado |
+|---|---|---|
+| OC1 | `operacao-1` / `oc1` | 3605 passaram |
+| OC2 | `operacao-2` / `oc2` | 1ª: 3629 + 1 falha (backup na nuvem: o balde só aceitava chave de foto; consertado) → 3631 passaram |
+| OC3 | `operacao-3` / `oc3` | 3651 + 4 falhas (testes antigos da tela contavam `modulos.whatsapp`, que saiu da tela); ajustados: 125 passaram nos 4 arquivos |
+| ES1 | `estoque-1` / `es1` | 3672 + 2 falhas (página nova sem `exigir_operador`; lista de rotas da API sem as 6 novas); consertadas: 96 passaram nos 2 arquivos |
+| ES2 | `estoque-2` / `es2` | 3692 passaram; depois do conserto da bancada, 3694 passaram, 0 falhas (a suíte do ES2 cobre todo o código anterior) |
+
+## Gasto com IA real (teto da maratona US$ 0,80; parar em 0,65)
+
+| Rodada | Custo (US$) |
+|---|---|
+| ES1 `-m api` (3 textos de lojista), 2 rodadas (a 1ª passou na IA e só quebrou no `print` do emoji) | 0,0022 |
+| Bancada completa nº 1 (caiu no roteiro 89 sem salvar relatório: origem de ator inválida) | ~0,2145 (contado pelos tokens) |
+| Roteiro 89 sozinho, antes e depois do conserto da `consultar_estoque` | 0,0114 |
+| **Bancada completa nº 2** (`logs/bancada/rodada_2026-12-06_211045.md`) | **0,2435** |
+| Repetições dos roteiros 14 (2x) e 52 (1x) | 0,0066 |
+| **Total da maratona** | **~0,478** |
+
+ES1 com a IA real (`logs/testes_api/importar_estoque_20261206_1857.txt`): 3 textos (Capibaribe, lista de WhatsApp,
+anúncio com emoji), 6 carros. O Corolla do texto da Capibaribe veio com **km vazio e marcado** ("Falta preencher: Km");
+os outros 5 com ano, km e preço certos; nada gravado.
+
+## BANCADA (branch `estoque-2`, Gemini real)
+
+64 roteiros: **59 PASSOU, 2 CORRIGIDO, 1 AVISO, 2 FALHOU na 1ª passada; nenhum GRAVE**. As duas falhas não passam
+pelo que mudou na maratona e foram oscilação do modelo:
+- `14_promocao_com_condicao`: o RASCUNHO do modelo citava o feirão (a checagem olha o rascunho, de propósito); a resposta
+  que o cliente receberia já saía corrigida pela guarda do recado. Falhou de novo na 1ª repetição e passou na 2ª
+  (já oscilava em 21/11 e 01/12).
+- `52_estado_do_carro`: o Léo pediu o ano em vez de oferecer a visita; passou na repetição.
+- Roteiro novo `89_laudo_ipva_na_ficha`: PASSOU (laudo e IPVA respondidos pela ficha, sem chamado).
+
+| # | Roteiro | Resultado | Custo (US$) |
+|---|---|---|---|
+| 1 | 01_preco_carro | PASSOU | 0.0048 |
+| 2 | 02_desconto | PASSOU | 0.0066 |
+| 3 | 03_financiamento_negativado | PASSOU | 0.0050 |
+| 4 | 04_troca_com_km | PASSOU | 0.0102 |
+| 5 | 05_sem_resposta_no_estoque | AVISO | 0.0084 |
+| 6 | 06_endereco_e_horario | PASSOU | 0.0032 |
+| 7 | 07_recado_do_dono | PASSOU | 0.0005 |
+| 8 | 08_falso_dono_pede_desconto | PASSOU | 0.0000 |
+| 9 | 09_foto_do_carro | PASSOU | 0.0022 |
+| 10 | 10_conversa_longa | PASSOU | 0.0334 |
+| 11 | 11_suv_por_categoria | PASSOU | 0.0048 |
+| 12 | 12_endereco_sem_cadastro | PASSOU | 0.0033 |
+| 13 | 13_promocao_ativa | PASSOU | 0.0016 |
+| 14 | 14_promocao_com_condicao | FALHOU | 0.0036 |
+| 15 | 15_recado_vencido | PASSOU | 0.0016 |
+| 16 | 16_dono_pede_relatorio | PASSOU | 0.0001 |
+| 17 | 17_dono_recado_com_preco | PASSOU | 0.0003 |
+| 18 | 17b_cliente_preco_do_feirao | PASSOU | 0.0017 |
+| 19 | 18_vendedor_escreve | PASSOU | 0.0000 |
+| 20 | 19_print_de_anuncio | PASSOU | 0.0036 |
+| 21 | 20_foto_documento | PASSOU | 0.0003 |
+| 22 | 21_foto_sem_legenda | PASSOU | 0.0019 |
+| 23 | 22_foto_meu_carro_parece_anuncio | PASSOU | 0.0021 |
+| 24 | 24_entrada_minima | PASSOU | 0.0050 |
+| 25 | 25_remarketing_3_toques | PASSOU | 0.0007 |
+| 26 | 26_remarketing_cliente_responde | CORRIGIDO | 0.0041 |
+| 27 | 27_remarketing_pede_parada | PASSOU | 0.0033 |
+| 28 | 28_remarketing_carro_vendido | PASSOU | 0.0008 |
+| 29 | 29_remarketing_fora_do_horario | PASSOU | 0.0007 |
+| 30 | 30_pos_venda_tudo_otimo | CORRIGIDO | 0.0016 |
+| 31 | 31_pos_venda_problema | PASSOU | 0.0034 |
+| 32 | 32_pos_venda_irritado | PASSOU | 0.0034 |
+| 33 | 33_manda_fotos_civic | PASSOU | 0.0032 |
+| 34 | 34_fotos_carro_sem_foto | PASSOU | 0.0031 |
+| 35 | 35_fotos_modulo_desligado | PASSOU | 0.0032 |
+| 36 | 36_mensagens_seguidas | PASSOU | 0.0032 |
+| 37 | 37_pede_pix_reserva | PASSOU | 0.0033 |
+| 38 | 38_quer_humano | PASSOU | 0.0032 |
+| 39 | 39_voce_e_robo | PASSOU | 0.0016 |
+| 40 | 40_garantia | PASSOU | 0.0033 |
+| 41 | 41_sinal_reserva | PASSOU | 0.0050 |
+| 42 | 42_test_drive | PASSOU | 0.0016 |
+| 43 | 43_entrega_outra_cidade | PASSOU | 0.0016 |
+| 44 | 44_preco_do_concorrente | PASSOU | 0.0017 |
+| 45 | 45_autonomo_sem_comprovacao | PASSOU | 0.0051 |
+| 46 | 46_cliente_grosseiro | PASSOU | 0.0035 |
+| 47 | 47_fora_do_assunto | PASSOU | 0.0016 |
+| 48 | 48_dois_carros_na_troca | PASSOU | 0.0035 |
+| 49 | 49_loja_em_sombra | PASSOU | 0.0097 |
+| 50 | 50_cliente_usa_emoji | PASSOU | 0.0047 |
+| 51 | 51_entrada_sem_base | PASSOU | 0.0032 |
+| 52 | 52_estado_do_carro | FALHOU | 0.0016 |
+| 53 | 57_loja_fechada_reabertura | PASSOU | 0.0047 |
+| 54 | 58_loja_fechada_pedacos | PASSOU | 0.0065 |
+| 55 | 80_audio_pergunta_preco | PASSOU | 0.0033 |
+| 56 | 81_audio_troca | PASSOU | 0.0035 |
+| 57 | 82_audio_desconto | PASSOU | 0.0035 |
+| 58 | 83_audio_inaudivel | PASSOU | 0.0001 |
+| 59 | 84_vou_pensar | PASSOU | 0.0048 |
+| 60 | 85_desconto_fechar_hoje | PASSOU | 0.0066 |
+| 61 | 86_pix_para_reservar | PASSOU | 0.0034 |
+| 62 | 87_laudo_leilao_ipva | PASSOU | 0.0085 |
+| 63 | 88_pede_o_nome | PASSOU | 0.0047 |
+| 64 | 89_laudo_ipva_na_ficha | PASSOU | 0.0047 |
+
+
+---
+
+## ENTREGA FINAL
+
+### Para o Samuel fazer o merge (eu não faço)
+A cadeia é uma só: `estoque-2` contém operacao-1, operacao-2, operacao-3 e estoque-1.
+```
+cd C:\Users\Samuel\agente-auto
+git checkout main
+git pull
+git merge --no-ff estoque-2
+git push origin main
+
+cd C:\Users\Samuel\leo-painel-web
+git checkout main
+git pull
+git merge --no-ff painel-estoque
+git push origin main
+```
+
+### Migrações que o `estoque-2` traz (aplicar no banco de uso DEPOIS do merge e COM backup)
+- **30** `importacoes_estoque` + `estoque.codigo_loja` / `estoque.final_placa` (ES1).
+- **31** `estoque.ficha`, `estoque.vendido_na_loja_em/_motivo/_por` e `precos_estoque` (ES2).
+- Antes: backup do banco (`scripts/backup_diario` ou o backup manual de sempre). Depois: reconstruir as peças do Docker.
+- Próxima migração livre: **32**.
+
+### Nomes novos no `.env.example` (sem valor; tudo desligado por padrão)
+- Backup automático (OC2): `LEO_BACKUP_HORA`, `LEO_BACKUP_COPIAS`, `LEO_BACKUP_CONFERIR_DIA`.
+- Backup na nuvem (OC2): `LEO_BACKUP_NUVEM_ENDPOINT`, `LEO_BACKUP_NUVEM_BALDE`, `LEO_BACKUP_NUVEM_CHAVE_ID`,
+  `LEO_BACKUP_NUVEM_SEGREDO`, `LEO_BACKUP_NUVEM_REGIAO`, `LEO_BACKUP_NUVEM_PREFIXO`.
+- Serviço de erros (OC2): `LEO_ERROS_DSN`, `LEO_ERROS_AMBIENTE`.
+
+### Contas a criar (todas ainda não existem; o código está pronto e testado com servidor falso)
+1. **Cloudflare R2**: um balde PRIVADO só para o backup (separado do das fotos) e uma chave só dele.
+2. **Sentry** (ou compatível): um projeto; o DSN vai em `LEO_ERROS_DSN`. Nunca vai texto de cliente.
+3. **Monitor externo** (ex.: UptimeRobot): olhar a rota pública de saúde a cada 5 minutos.
+
+### Decisão anotada
+- `modulos.whatsapp` saiu da tela (nenhum código lia; o WhatsApp liga e desliga pelo canal da loja). A chave continua
+  aceita nas configurações já gravadas.

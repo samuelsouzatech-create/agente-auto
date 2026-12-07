@@ -345,7 +345,7 @@ obrigatórios, como achar o mesmo carro) em `segmentos/veiculos/importacao.py`. 
 com prévia; sem par = a pessoa escolhe; mesmo preparo das fotos); "vendido na loja" (`estoque.vender_no_balcao`:
 venda de balcão com motivo, o carro fica indisponível na hora, NÃO é venda registrada; `registrar_venda` continua
 o caminho da venda com cliente); ficha completa (`estoque.salvar_ficha`, campos do ramo em `segmentos/veiculos/ficha.py`;
-o Léo lê pela ferramenta `detalhes_veiculo`; laudo e IPVA respondidos pela ficha não abrem chamado); histórico de preço
+o Léo lê pela ferramenta `detalhes_veiculo` e, com até 3 carros, também pela `consultar_estoque`; laudo e IPVA respondidos pela ficha não abrem chamado); histórico de preço
 (`estoque.historico_de_preco`), visível na ficha do painel e do operador.
 
 ---
