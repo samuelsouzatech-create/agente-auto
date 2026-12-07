@@ -36,6 +36,7 @@ Listadas no `docs/operador_react.md` (seção 9). As construídas entram no diá
 
 ### Suíte do OP0
 `python -m pytest -q`: **3697 passaram**, 105 de fora por marca (api/carga), 24 min. Commit `205ca6e`.
+
 ---
 
 ## OP1 — API do operador e esqueleto (branches `operador-1` e `operador-web-1`, tags `op1` e `opw1`)
