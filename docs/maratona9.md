@@ -208,6 +208,10 @@ Listadas no `docs/operador_react.md` (seção 9). As construídas entram no diá
   conta real), Configuração, Comentários, Posts e catálogo (com "Testar uma legenda"), Clientes juntados e Pedidos de
   exclusão. Testes: `op4-instagram.test.tsx` (3).
 
+### Suíte do OP4
+- agente-auto: `python -m pytest -q` -> **3764 passed**, 105 deselected (24 min).
+- leo-painel-web: `npm test` -> 137 passed; `npm run build` e `npm run build:operador` ok.
+
 ### O que precisa da conta real da Meta (não testado de verdade)
 - App da Meta aprovado (revisão das permissões de mensagens e comentários), conta profissional da loja ligada a uma
   página, token de longa duração guardado no cofre ("Colar o token" em Canais).
