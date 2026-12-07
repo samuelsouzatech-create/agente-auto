@@ -84,7 +84,8 @@ def test_papel_invalido_e_recusado():
 
 # ============================================ campos da tela
 def test_campos_do_operador_batem_com_a_regra_do_servidor():
-    assert {c.chave for c in CAMPOS if c.dono == "operador"} == set(CHAVES_DO_OPERADOR)
+    from app.config_tela import MODULOS_SEM_TELA          # OC3 (M8): modulos.whatsapp sem tela (a regra do servidor segue)
+    assert {c.chave for c in CAMPOS if c.dono == "operador"} == set(CHAVES_DO_OPERADOR) - {f"modulos.{m}" for m in MODULOS_SEM_TELA}
     assert all(c.dono in ("cliente", "operador") for c in CAMPOS)
 
 

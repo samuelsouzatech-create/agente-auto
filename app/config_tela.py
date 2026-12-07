@@ -45,6 +45,7 @@ ROTULO_OPCAO = {
     "nao_informado": "Não informado (o assistente diz que vai confirmar e chama a equipe)",
 }
 
+MODULOS_SEM_TELA = ("whatsapp",)
 _ROTULO_MODULO = {
     "whatsapp": "WhatsApp", "instagram": "Instagram",
     "agendamento": "Agendamento de visita e test-drive", "fotos": "Envio de fotos",
@@ -89,13 +90,16 @@ CAMPOS: tuple[Campo, ...] = (
           'da meia-noite não é aceito.'),
     Campo("atendimento.debounce_s", "Espera para juntar mensagens seguidas (segundos)",
           "decimal", "Atendimento",
-          "Medição. Por enquanto a espera usada é de 8 s; este valor passa a valer mais adiante."),
+          "De 2 a 20 segundos (padrão 8). O assistente espera este tempo sem mensagem nova antes de "
+          "responder, para juntar uma rajada numa resposta só."),
     Campo("atendimento.aguardando_vendedor", "O que o agente faz enquanto espera o vendedor",
           "opcao", "Atendimento",
             "Vale na próxima mensagem do cliente que estiver esperando o vendedor.",
           ("conversar", "esperar", "meio_termo")),
+    # OC3 (Maratona 8): "modulos.whatsapp" saiu da tela: nenhum código lia (o WhatsApp liga e desliga
+    # pelo canal da loja). A chave continua aceita em app/lojas.py (configurações antigas gravadas).
     *(Campo(f"modulos.{m}", _ROTULO_MODULO[m], "sim_nao", "Módulos", dono="operador")
-      for m in MODULOS),
+      for m in MODULOS if m not in MODULOS_SEM_TELA),
     Campo("modo_sombra", "Modo sombra: o assistente só sugere, não envia nada", "sim_nao", "Envios",
           "Ligado: o assistente lê as mensagens e guarda a resposta que daria, mas não manda nada ao "
           "cliente (nem retomada, pós-venda ou fotos). As sugestões somem depois de 30 dias.",
@@ -161,7 +165,6 @@ CAMPOS: tuple[Campo, ...] = (
           "Remarketing", "Conta do dia em que o vendedor atendeu ou a visita foi marcada. "
           "0 = sem pausa.", dono="operador"),
     Campo("pos_venda.revisao_meses", "Revisão: a cada quantos meses", "inteiro", "Pós-venda"),
-    Campo("pos_venda.revisao_km", "Revisão: a cada quantos km", "inteiro", "Pós-venda"),
     Campo("pos_venda.troca_avista_meses", "Reabordar troca (compra à vista) após quantos meses",
           "inteiro", "Pós-venda"),
     Campo("pos_venda.troca_financiado_meses_restantes",
@@ -194,7 +197,9 @@ CAMPOS: tuple[Campo, ...] = (
           "decimal_opcional", "Custos", "Vazio = sem teto. Definido depois de medir.",
           dono="operador"),
     Campo("dados.retencao_dias", "Guardar conversas por quantos dias", "inteiro_opcional",
-          "Dados", "Vazio = a definir com o advogado."),
+          "Dados", "Desligado até o prazo ser definido em contrato. Preenchido (30 a 3650), o "
+          "relógio apaga as conversas e os dados de clientes sem nenhuma mensagem há mais dias que "
+          "isso; vendas, resultados e custos ficam, sem o nome do cliente.")
 )
 
 ROTULO = {c.chave: c.rotulo for c in CAMPOS}

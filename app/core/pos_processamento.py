@@ -4,31 +4,35 @@ Pós-processamento da resposta do Léo, numa lista ÚNICA e ordenada (Maratona 3
 Depois que a IA responde, o texto passa por estes passos, NESTA ordem (cada um é uma função com nome):
 
      1. texto_interno           [..], "Motivo...:", "---", repetição do motivo/resumo do chamado
-     2. preco_inventado         valor em R$ sem origem em ferramenta -> mensagem segura + chamado
-     3. frases_proibidas        "já estou acompanhando" etc.
-     4. regra_de_entrada        entrada afirmada como regra -> "depende da análise"
-     5. risco_e_politica        pix, reserva, entrega...; política sem base
-     6. promessa_de_foto        disse que mandou foto, mas nenhuma saiu
-     7. elogio_da_foto          elogio ao estado do carro da foto do cliente
-     8. estado_sem_ficha        estado/qualidade do carro só se veio da ficha
-     9. agendamento             "agendei" só se a agenda gravou; test-drive lembra a CNH
-    10. chamado_pelo_codigo     troca, laudo/leilão/IPVA, contato prometido sem chamado
-    11. pos_venda_e_urgencia    cliente irritado ou problema de quem comprou
-    12. aviso_de_chamado        chamado do código e a resposta não avisa o cliente
-    13. falso_dono              número fora da equipe dizendo ser da loja
-    14. emoji                   limite de emoji
-    15. palavra_de_tempo        "logo", "em breve", "já já" saem da promessa de contato (N5)
-    16. dia_de_reabertura       loja fechada: dia/hora de reabertura errados -> horário calculado (N5b)
-    17. fragmentos              pedaço solto sem verbo depois de cortes; "só um instante" fechada (N5b)
-    18. repeticoes              contato/horário/frase repetidos; pergunta solta
-    19. despedida               M7 V2: "fico à disposição"/"é só chamar" sem o cliente ter se despedido
-    20. frase_de_oferta         a guarda tirou a pergunta e não sobrou nenhuma nem ação gravada
+     2. abertura_seca           M7 V2: "Entendido." seco no começo sai
+     3. preco_inventado         valor em R$ sem origem em ferramenta -> mensagem segura + chamado
+     4. frases_proibidas        "já estou acompanhando" etc.
+     5. regra_de_entrada        entrada afirmada como regra -> "depende da análise"
+     6. risco_e_politica        pix, reserva, entrega...; política sem base
+     7. condicao_do_recado      M7: condição comercial de recado do dono só com "a equipe confirma"
+     8. promessa_de_foto        disse que mandou foto, mas nenhuma saiu
+     9. elogio_da_foto          elogio ao estado do carro da foto do cliente
+    10. estado_sem_ficha        estado/qualidade do carro só se veio da ficha
+    11. agendamento             "agendei" só se a agenda gravou; test-drive lembra a CNH
+    12. chamado_pelo_codigo     troca, laudo/leilão/IPVA, contato prometido sem chamado
+    13. pos_venda_e_urgencia    cliente irritado ou problema de quem comprou
+    14. aviso_de_chamado        chamado do código e a resposta não avisa o cliente
+    15. falso_dono              número fora da equipe dizendo ser da loja
+    16. emoji                   limite de emoji
+    17. palavra_de_tempo        "logo", "em breve", "já já" saem da promessa de contato (N5)
+    18. dia_de_reabertura       loja fechada: dia/hora de reabertura errados -> horário calculado (N5b)
+    19. fragmentos              pedaço solto sem verbo depois de cortes; "só um instante" fechada (N5b)
+    20. endereco_da_loja        RG1: endereço errado -> o do cadastro
+    21. repeticoes              contato/horário/frase repetidos; pergunta solta
+    22. nome_uma_vez            M7: o nome é pedido uma vez por resposta
+    23. despedida               M7 V2: "fico à disposição"/"é só chamar" sem o cliente ter se despedido
+    24. frase_de_oferta         a guarda tirou a pergunta e não sobrou nenhuma nem ação gravada
                                 (M7 V2: vale também com chamado aberto, fora de assunto sério)
-    21. proximo_passo           M7 V2: resposta que abre ou cita o chamado termina com um próximo passo
-    (1b. abertura_seca          M7 V2: "Entendido." seco no começo sai; logo depois do texto_interno)
+    25. proximo_passo           M7 V2: resposta que abre ou cita o chamado termina com um próximo passo
+(Maratona 8, OC1: esta lista foi conferida com PASSOS, abaixo; teste em tests/test_oc1_relogio_e_travas.py.)
 
 Mudar a ordem muda o comportamento: um passo novo entra AQUI, com nome, no lugar certo.
-SG1 (Maratona 4): os passos 7, 8, o fim do 9 (CNH) e o começo do 10 (troca) são do RAMO da loja:
+SG1 (Maratona 4): os passos 9, 10, o fim do 11 (CNH) e o começo do 12 (troca) são do RAMO da loja:
 o passo chama o gancho do pacote do ramo (segmentos/<ramo>/guardas.py, contrato em
 docs/pacote_de_ramo.md) no MESMO lugar. Ramo sem o gancho: o passo não faz nada. A ordem não mudou.
 Os passos buscam as guardas pelo módulo app.core.turno (os testes trocam funções por lá).
@@ -225,6 +229,11 @@ def chamado_pelo_codigo(c: Contexto) -> None:
     if not (motivo_guarda and not c.handoff and t.estado_do_handoff(c.lead_id, c.loja_id) == "ativo"):
         return
     motivo, nome_guarda = motivo_guarda
+    if nome_guarda == "guarda_assunto":         # ES2: laudo/IPVA que a FICHA do item respondeu: sem chamado
+        na_ficha = c.gancho("assunto_na_ficha")
+        if na_ficha is not None and na_ficha(t.assunto_da_equipe(c.texto), c.mensagens):
+            c.avisar("GUARDA: o assunto foi respondido pela ficha do item. Sem chamado.")
+            return
     c.avisar(f"GUARDA: {motivo} Abrindo chamado.")
     if c.sombra:                                # N5: na sombra o texto fica igual ao real, sem abrir chamado
         c.handoff = c.abriu_pelo_codigo = True

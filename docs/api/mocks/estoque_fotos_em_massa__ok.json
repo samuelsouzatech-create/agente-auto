@@ -1,0 +1,10 @@
+{
+  "enviadas": 2,
+  "carros": 2,
+  "recusadas": [
+    {
+      "arquivo": "IMG_4411.txt",
+      "mensagem": "Esse arquivo não é uma foto. Use uma foto em JPG, PNG, WebP ou HEIC (iPhone)."
+    }
+  ]
+}

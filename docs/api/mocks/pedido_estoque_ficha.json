@@ -1,0 +1,10 @@
+{
+  "ficha": {
+    "versao": "Comfort Plus",
+    "combustivel": "Flex",
+    "portas": 4,
+    "laudo_cautelar": true,
+    "ipva_pago": true,
+    "observacoes": ""
+  }
+}

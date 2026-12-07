@@ -128,7 +128,8 @@ def test_runner_grava_o_giro_e_o_parado(monkeypatch):
                         lambda c, agora=None: giros.append(1) or original(c, agora))
     assert runner.main(["--uma-vez", "--sem-remarketing", "--sem-pos-venda",
                         "--sem-reativacao"]) == 0
-    assert giros == [1]
+    # OC1 (Maratona 8): o giro é marcado no começo da volta E depois de cada trabalho (antes: 1 por volta)
+    assert len(giros) >= 2
     sinal = batimento.ler(fakeredis.FakeRedis(server=servidor, decode_responses=True))
     assert sinal["estado"] == batimento.PARADO
 

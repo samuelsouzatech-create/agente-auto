@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Léo — API do painel do cliente
-  version: 1.3.0
+  version: 1.5.0
   description: |
     Contrato v1 (C1 do Plano Mestre). Escrito antes do código: a API real (C2) tem de obedecer a este arquivo,
     e o front pode ser feito contra os dados falsos de docs/api/mocks/.
@@ -440,6 +440,135 @@ paths:
         '404': {$ref: '#/components/responses/NaoEncontrado'}
         '409': {$ref: '#/components/responses/Conflito'}
         '422': {$ref: '#/components/responses/Invalido'}
+  /estoque/importacao/modelo:
+    get:
+      tags: [Estoque]
+      summary: Baixar a planilha modelo do estoque (CSV ou XLSX) (v1.4)
+      x-papeis: [dono, gestor]
+      parameters:
+        - {name: formato, in: query, required: false, schema: {type: string, enum: [csv, xlsx], default: csv}}
+      responses:
+        '200':
+          description: A planilha modelo, com o cabeçalho e dois exemplos.
+          content:
+            text/csv:
+              schema: {type: string, format: binary}
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema: {type: string, format: binary}
+        '401': {$ref: '#/components/responses/NaoAutenticado'}
+        '403': {$ref: '#/components/responses/ModuloOuPermissao'}
+        '422': {$ref: '#/components/responses/Invalido'}
+  /estoque/importacao/previa:
+    post:
+      tags: [Estoque]
+      summary: Prévia da importação de uma planilha (CSV ou XLSX); NÃO grava nada (v1.4)
+      x-papeis: [dono, gestor]
+      description: |
+        Cada linha vem como novo, alterado (com antes e depois), igual, incompleto (campo obrigatório vazio,
+        marcado) ou erro (número da linha e motivo). O mesmo carro é reconhecido pelo código da loja ou, sem
+        código, pelo final da placa com a mesma marca e o mesmo modelo. Nada é gravado: para gravar, a tela
+        manda as linhas para /estoque/importacao/confirmar.
+      parameters:
+        - {$ref: '#/components/parameters/Csrf'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [arquivo]
+              properties:
+                arquivo: {type: string, format: binary}
+      responses:
+        '200':
+          description: A prévia.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PreviaImportacao'}
+        '401': {$ref: '#/components/responses/NaoAutenticado'}
+        '403': {$ref: '#/components/responses/ModuloOuPermissao'}
+        '422': {$ref: '#/components/responses/Invalido'}
+  /estoque/importacao/previa-texto:
+    post:
+      tags: [Estoque]
+      summary: Prévia da importação de um texto colado, lido pela IA; NÃO grava nada (v1.4)
+      x-papeis: [dono, gestor]
+      description: |
+        A IA lê o texto (lista do WhatsApp, anúncio) e monta a MESMA prévia da planilha. O que ela não achou
+        fica vazio e marcado (nunca inventa km, preço nem ano). Nunca grava sozinha.
+      parameters:
+        - {$ref: '#/components/parameters/Csrf'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ImportacaoTextoEntrada'}
+      responses:
+        '200':
+          description: A prévia.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PreviaImportacao'}
+        '401': {$ref: '#/components/responses/NaoAutenticado'}
+        '403': {$ref: '#/components/responses/ModuloOuPermissao'}
+        '422': {$ref: '#/components/responses/Invalido'}
+  /estoque/importacao/confirmar:
+    post:
+      tags: [Estoque]
+      summary: Gravar a importação (só os novos e os alterados) (v1.4)
+      x-papeis: [dono, gestor]
+      description: |
+        A tela manda as linhas da prévia (pode completar um campo marcado). A prévia é refeita aqui: só
+        entram as linhas novas e alteradas que passam; incompletas e com erro ficam de fora. Fica registrado
+        quem importou.
+      parameters:
+        - {$ref: '#/components/parameters/Csrf'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ImportacaoConfirmarEntrada'}
+      responses:
+        '200':
+          description: O que foi gravado.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResultadoImportacao'}
+        '401': {$ref: '#/components/responses/NaoAutenticado'}
+        '403': {$ref: '#/components/responses/ModuloOuPermissao'}
+        '422': {$ref: '#/components/responses/Invalido'}
+  /estoque/importacao/ultima:
+    get:
+      tags: [Estoque]
+      summary: A última importação da loja que ainda pode ser desfeita (v1.4)
+      x-papeis: [dono, gestor]
+      responses:
+        '200':
+          description: A última importação, ou null.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/UltimaImportacao'}
+        '401': {$ref: '#/components/responses/NaoAutenticado'}
+        '403': {$ref: '#/components/responses/ModuloOuPermissao'}
+  /estoque/importacao/desfazer:
+    post:
+      tags: [Estoque]
+      summary: Desfazer a última importação (v1.4)
+      x-papeis: [dono, gestor]
+      description: |
+        Os carros criados saem do estoque (ou ficam indisponíveis, se alguém já os usa: interesse, venda);
+        os alterados voltam ao que eram. Carro vendido no meio tempo fica como está.
+      parameters:
+        - {$ref: '#/components/parameters/Csrf'}
+      responses:
+        '200':
+          description: Quantos saíram, ficaram indisponíveis, voltaram ou foram mantidos.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ImportacaoDesfeita'}
+        '401': {$ref: '#/components/responses/NaoAutenticado'}
+        '403': {$ref: '#/components/responses/ModuloOuPermissao'}
+        '422': {$ref: '#/components/responses/Invalido'}
   /estoque/{id}/fotos:
     post:
       tags: [Estoque]
@@ -537,6 +666,132 @@ paths:
         '401': {$ref: '#/components/responses/NaoAutenticado'}
         '403': {$ref: '#/components/responses/ModuloOuPermissao'}
         '404': {$ref: '#/components/responses/NaoEncontrado'}
+        '422': {$ref: '#/components/responses/Invalido'}
+  /estoque/{id}/ficha:
+    get:
+      tags: [Estoque]
+      summary: Ficha completa do carro, histórico de preço e venda de balcão (v1.5)
+      x-papeis: [dono, gestor]
+      description: |
+        Os campos da ficha vêm do ramo da loja (opcionais; vazio = null). O histórico de preço vem do mais novo
+        para o mais velho. "vendido_na_loja" vem preenchido se o carro saiu numa venda de balcão.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+      responses:
+        '200':
+          description: A ficha do carro.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FichaDoCarro'}
+        '401': {$ref: '#/components/responses/NaoAutenticado'}
+        '403': {$ref: '#/components/responses/ModuloOuPermissao'}
+        '404': {$ref: '#/components/responses/NaoEncontrado'}
+    put:
+      tags: [Estoque]
+      summary: Salvar a ficha completa do carro (todos os campos opcionais) (v1.5)
+      x-papeis: [dono, gestor]
+      description: 'Campo vazio ou null apaga o valor. Campo com erro: 422 com a mensagem em campos.<nome>.'
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+        - {$ref: '#/components/parameters/Csrf'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FichaEntrada'}
+      responses:
+        '200':
+          description: A ficha gravada.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/FichaDoCarro'}
+        '401': {$ref: '#/components/responses/NaoAutenticado'}
+        '403': {$ref: '#/components/responses/ModuloOuPermissao'}
+        '404': {$ref: '#/components/responses/NaoEncontrado'}
+        '422': {$ref: '#/components/responses/Invalido'}
+  /estoque/{id}/vendido-na-loja:
+    post:
+      tags: [Estoque]
+      summary: Marcar "vendido na loja" (venda de balcão, sem conversa), com motivo (v1.5)
+      x-papeis: [dono, gestor]
+      description: |
+        O carro fica indisponível na hora (o Léo para de oferecer) e guarda o motivo, quando e quem. NÃO é
+        venda registrada: não entra nos resultados. Venda com cliente continua em registrar-venda. Sem motivo
+        ou carro já vendido: 422. Para voltar à venda, edite a situação para disponível.
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer}}
+        - {$ref: '#/components/parameters/Csrf'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/VendidoNaLojaEntrada'}
+      responses:
+        '200':
+          description: O carro, já indisponível.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Carro'}
+        '401': {$ref: '#/components/responses/NaoAutenticado'}
+        '403': {$ref: '#/components/responses/ModuloOuPermissao'}
+        '404': {$ref: '#/components/responses/NaoEncontrado'}
+        '422': {$ref: '#/components/responses/Invalido'}
+  /estoque/fotos-em-massa/previa:
+    post:
+      tags: [Estoque]
+      summary: Prévia das fotos em massa (liga cada arquivo ao carro pelo nome; não grava) (v1.5)
+      x-papeis: [dono, gestor]
+      description: |
+        A tela manda só os NOMES dos arquivos. O nome (sem extensão e sem o número de ordem do fim, como -1,
+        _2, (3)) é comparado com o código do carro na loja ou com "marca modelo ano". Arquivo sem par (ou com
+        mais de um) volta com carro_id null e a mensagem; a pessoa escolhe o carro na lista "carros".
+        A lista volta na ORDEM DE ENVIO (por carro, pelo número do fim do nome; os sem par no fim): a tela
+        pode mandar uma foto por vez por POST /estoque/{id}/fotos, nessa ordem. No máximo 200 arquivos.
+      parameters:
+        - {$ref: '#/components/parameters/Csrf'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/FotosEmMassaPreviaEntrada'}
+      responses:
+        '200':
+          description: O carro de cada arquivo.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PreviaFotosEmMassa'}
+        '401': {$ref: '#/components/responses/NaoAutenticado'}
+        '403': {$ref: '#/components/responses/ModuloOuPermissao'}
+        '422': {$ref: '#/components/responses/Invalido'}
+  /estoque/fotos-em-massa:
+    post:
+      tags: [Estoque]
+      summary: Enviar as fotos em massa (cada arquivo para o carro escolhido) (v1.5)
+      x-papeis: [dono, gestor]
+      description: |
+        "carros" tem um número por arquivo, na mesma ordem (0 = não enviar). Cada foto passa pelo mesmo preparo
+        das outras e entra depois das que o carro já tem (carro sem foto: a primeira vira a capa). Recusadas
+        não impedem as outras. Carro vendido não recebe foto.
+      parameters:
+        - {$ref: '#/components/parameters/Csrf'}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [arquivos, carros]
+              properties:
+                arquivos: {type: array, items: {type: string, format: binary}, maxItems: 200}
+                carros: {type: array, items: {type: integer, minimum: 0}, maxItems: 200}
+      responses:
+        '201':
+          description: Quantas fotos entraram, em quantos carros, e as recusadas.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ResultadoFotosEmMassa'}
+        '401': {$ref: '#/components/responses/NaoAutenticado'}
+        '403': {$ref: '#/components/responses/ModuloOuPermissao'}
         '422': {$ref: '#/components/responses/Invalido'}
   /demo/fotos/{arquivo}:
     get:
@@ -1149,6 +1404,11 @@ components:
         fotos: {type: array, items: {type: string, format: uri-reference}, description: 'v1.2: fotos do depósito, na ordem (a primeira é a capa), no máximo 20. Endereço /api/v1/fotos/<nome>.jpg (depósito local) ou https público (depósito na nuvem).'}
         interessados: {type: integer, description: 'Pessoas interessadas agora (um carro de interesse por cliente). Não é histórico de perguntas.'}
         pode_editar: {type: boolean, description: Falso para carro vendido.}
+        vendido_na_loja:
+          description: 'v1.5: preenchido se o carro saiu numa venda de balcão (sem conversa); senão null.'
+          oneOf:
+            - {type: 'null'}
+            - {$ref: '#/components/schemas/VendidoNaLoja'}
     CarroEntrada:
       type: object
       required: [marca, modelo, ano, km, cor, cambio, preco, status]
@@ -1162,6 +1422,97 @@ components:
         preco: {type: number, exclusiveMinimum: 0}
         status: {type: string, enum: [disponivel, reservado, indisponivel], description: '"vendido" só por registrar-venda.'}
         fotos: {type: array, items: {type: string, format: uri-reference}, maxItems: 20, description: 'v1.2: endereços de fotos desta loja que o painel recebeu (ficam como estão) e links https de fora, que são baixados e passam pelo preparo (viram foto do depósito; nada de link guardado). Foto que não deu para baixar: 422 em campos.fotos.'}
+    VendidoNaLoja:
+      type: object
+      required: [motivo, quem, quando]
+      properties:
+        motivo: {type: string}
+        quem: {type: string}
+        quando: {$ref: '#/components/schemas/Horario'}
+    VendidoNaLojaEntrada:
+      type: object
+      required: [motivo]
+      properties:
+        motivo: {type: string, minLength: 1, maxLength: 200}
+    CampoDaFicha:
+      type: object
+      required: [campo, rotulo, tipo]
+      properties:
+        campo: {type: string}
+        rotulo: {type: string}
+        tipo: {type: string, enum: [texto, texto_longo, opcao, inteiro, sim_nao]}
+        opcoes: {type: ['array', 'null'], items: {type: string}}
+    FichaDoCarro:
+      type: object
+      required: [campos, ficha, historico_preco]
+      properties:
+        campos: {type: array, items: {$ref: '#/components/schemas/CampoDaFicha'}}
+        ficha:
+          type: object
+          description: Valor de cada campo (null = não preenchido). sim_nao vem como true/false.
+          additionalProperties: {type: ['string', 'integer', 'boolean', 'null']}
+        historico_preco:
+          type: array
+          items:
+            type: object
+            required: [depois, quando, quem]
+            properties:
+              antes: {oneOf: [{type: 'null'}, {$ref: '#/components/schemas/Preco'}]}
+              depois: {$ref: '#/components/schemas/Preco'}
+              quando: {$ref: '#/components/schemas/Horario'}
+              quem: {type: string}
+        vendido_na_loja:
+          oneOf:
+            - {type: 'null'}
+            - {$ref: '#/components/schemas/VendidoNaLoja'}
+    FichaEntrada:
+      type: object
+      required: [ficha]
+      properties:
+        ficha:
+          type: object
+          additionalProperties: {type: ['string', 'integer', 'boolean', 'null']}
+    FotosEmMassaPreviaEntrada:
+      type: object
+      required: [nomes]
+      properties:
+        nomes: {type: array, items: {type: string}, maxItems: 200}
+    PreviaFotosEmMassa:
+      type: object
+      required: [arquivos, carros]
+      properties:
+        arquivos:
+          type: array
+          items:
+            type: object
+            required: [arquivo, carro_id, carro]
+            properties:
+              arquivo: {type: string}
+              carro_id: {type: ['integer', 'null']}
+              carro: {type: ['string', 'null']}
+              mensagem: {type: ['string', 'null']}
+        carros:
+          type: array
+          items:
+            type: object
+            required: [carro_id, carro]
+            properties:
+              carro_id: {type: integer}
+              carro: {type: string}
+    ResultadoFotosEmMassa:
+      type: object
+      required: [enviadas, carros, recusadas]
+      properties:
+        enviadas: {type: integer}
+        carros: {type: integer}
+        recusadas:
+          type: array
+          items:
+            type: object
+            required: [arquivo, mensagem]
+            properties:
+              arquivo: {type: string}
+              mensagem: {type: string}
     FotosDoCarro:
       type: object
       required: [fotos]
@@ -1179,6 +1530,108 @@ components:
             properties:
               arquivo: {type: string}
               mensagem: {type: string}
+    ImportacaoTextoEntrada:
+      type: object
+      required: [texto]
+      properties:
+        texto: {type: string, maxLength: 20000}
+    LinhaImportacao:
+      type: object
+      required: [linha, situacao, nome, valores, marcados, erros, mudancas]
+      properties:
+        linha: {type: integer, description: 'Número da linha na planilha (o cabeçalho é a 1) ou a ordem no texto.'}
+        situacao: {type: string, enum: [novo, alterado, igual, incompleto, erro]}
+        nome: {type: string}
+        valores:
+          type: object
+          description: 'Campo -> valor lido (vazio = null). Campos: os de "colunas".'
+          additionalProperties: {type: [string, number, 'null']}
+        marcados: {type: array, items: {type: string}, description: 'Campos vazios que a tela destaca (obrigatório vazio, ou que a IA não achou).'}
+        erros: {type: object, additionalProperties: {type: string}}
+        motivo: {type: [string, 'null']}
+        mudancas:
+          type: object
+          description: 'Só nos alterados: campo -> {antes, depois}.'
+          additionalProperties:
+            type: object
+            properties:
+              antes: {type: [string, number, 'null']}
+              depois: {type: [string, number, 'null']}
+        carro_id: {type: [integer, 'null'], description: 'O carro do estoque que é o mesmo da linha (alterado e igual).'}
+    PreviaImportacao:
+      type: object
+      required: [linhas, resumo, colunas, colunas_ignoradas]
+      properties:
+        linhas: {type: array, items: {$ref: '#/components/schemas/LinhaImportacao'}}
+        resumo:
+          type: object
+          required: [novo, alterado, igual, incompleto, erro]
+          properties:
+            novo: {type: integer}
+            alterado: {type: integer}
+            igual: {type: integer}
+            incompleto: {type: integer}
+            erro: {type: integer}
+        colunas:
+          type: array
+          items:
+            type: object
+            required: [coluna, campo, rotulo, obrigatorio]
+            properties:
+              coluna: {type: string}
+              campo: {type: string}
+              rotulo: {type: string}
+              obrigatorio: {type: boolean}
+        colunas_ignoradas: {type: array, items: {type: string}}
+    ImportacaoConfirmarEntrada:
+      type: object
+      required: [origem, linhas]
+      properties:
+        origem: {type: string, enum: [planilha, texto]}
+        linhas:
+          type: array
+          minItems: 1
+          maxItems: 500
+          items:
+            type: object
+            required: [linha, valores]
+            properties:
+              linha: {type: integer}
+              valores: {type: object, additionalProperties: {type: [string, number, 'null']}}
+    ResumoImportacao:
+      type: object
+      required: [novos, alterados, ignorados]
+      properties:
+        novos: {type: integer}
+        alterados: {type: integer}
+        ignorados: {type: integer, description: 'Iguais, incompletos e com erro (ficaram de fora).'}
+    ResultadoImportacao:
+      type: object
+      required: [resumo]
+      properties:
+        resumo: {$ref: '#/components/schemas/ResumoImportacao'}
+    UltimaImportacao:
+      type: object
+      required: [ultima]
+      properties:
+        ultima:
+          oneOf:
+            - {type: 'null'}
+            - type: object
+              required: [quem, origem, quando, resumo]
+              properties:
+                quem: {type: string}
+                origem: {type: string, enum: [planilha, texto]}
+                quando: {$ref: '#/components/schemas/Horario'}
+                resumo: {$ref: '#/components/schemas/ResumoImportacao'}
+    ImportacaoDesfeita:
+      type: object
+      required: [apagados, indisponiveis, voltaram, mantidos]
+      properties:
+        apagados: {type: integer}
+        indisponiveis: {type: integer}
+        voltaram: {type: integer}
+        mantidos: {type: integer}
     FotoPorLinkEntrada:
       type: object
       required: [link]

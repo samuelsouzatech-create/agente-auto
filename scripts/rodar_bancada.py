@@ -104,7 +104,8 @@ CAMPOS_ROTEIRO = {"nome", "falas", "remetente", "imagem", "audio", "deve", "nao_
                   "recados", "nao_contem", "imagem_texto", "legenda",
                   "canal", "conversa", "interesse", "venda", "passos",      # L6: roteiros de job
                   "rajada",                                                 # L7: mensagens seguidas
-                  "conhecimento"}                                           # L11: base própria do roteiro
+                  "conhecimento",
+                  "ficha"}                                                  # ES2 (M8): ficha completa de carros                                           # L11: base própria do roteiro
 CAMPOS_DEVE = {"tools", "handoff", "contem", "contem_na_fala", "handoff_ate_fala", "motivo_contem", "vira_lead",
                "toques", "envios_pos_venda", "textos_diferentes", "envios_no_horario",   # L6
                "fotos", "fotos_de", "respostas",                                          # L7
@@ -240,6 +241,8 @@ def validar_roteiro(dados, origem: str = "") -> dict:
         "venda": dict(dados["venda"]) if isinstance(dados.get("venda"), dict) else None,
         "rajada": [m.strip() for m in rajada] if rajada else None,
         "conhecimento": _validar_conhecimento(dados.get("conhecimento"), origem),
+        # ES2 (Maratona 8): ficha completa de carros do estoque fictício ({modelo: {campo: valor}})
+        "ficha": dict(dados["ficha"]) if isinstance(dados.get("ficha"), dict) else None,
     }
 
 
@@ -1063,6 +1066,17 @@ def _semear_conversa(lead_id: str, canal: str, conversa, inicio: datetime) -> No
              "VALUES (?, ?, ?, ?, ?, 'texto', ?)", (lead_id, LOJA_ID, direcao, texto, canal, para_banco(quando)))
 
 
+def _aplicar_fichas(fichas: dict | None) -> None:
+    """ES2: grava a ficha (pelo mesmo caminho do painel: validada pelo ramo) nos carros do roteiro."""
+    if not fichas:
+        return
+    from app import estoque
+    from app.ator import como
+    with como("Bancada", "operador", "painel", LOJA_ID):
+        for modelo, dados in fichas.items():
+            estoque.salvar_ficha(_id_do_carro(modelo), dict(dados), loja_id=LOJA_ID)
+
+
 def _id_do_carro(modelo: str) -> int:
     linhas = _ler("SELECT id FROM estoque WHERE loja_id = ? AND lower(modelo) = lower(?)", (LOJA_ID, modelo))
     if not linhas:
@@ -1592,6 +1606,7 @@ async def rodar_roteiro(roteiro: dict, grafo, rodada: "Rodada") -> ResultadoRote
     res = ResultadoRoteiro(roteiro=roteiro)
     apontar_banco_temporario()
     preparar_loja(roteiro.get("loja"), roteiro.get("recados"))
+    _aplicar_fichas(roteiro.get("ficha"))
     lead_id = roteiro["remetente"] or f"bancada-{_slug(roteiro['nome'])}"
     gravador = GrafoGravador(grafo)
     _limpar_memoria(grafo, lead_id)

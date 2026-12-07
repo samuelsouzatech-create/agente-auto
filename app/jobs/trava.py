@@ -28,6 +28,16 @@ end
 """
 
 
+class TravaPerdida(RuntimeError):
+    """O relógio tem de parar (outro assumiu a trava ou o Redis falhou): 'codigo' é o código de saída
+    (app/jobs/runner.py, SAIDA_*). Fica aqui (e não no runner) para os trabalhos poderem deixá-la subir
+    sem importar o runner."""
+
+    def __init__(self, motivo: str = "perdi a trava do relógio no meio da rodada", codigo: int = 3):
+        super().__init__(motivo)
+        self.motivo, self.codigo = motivo, codigo
+
+
 def cliente_redis_sincrono():
     import redis
     from app.redis_cliente import REDIS_URL

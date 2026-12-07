@@ -31,6 +31,7 @@ Python (`env_file`).
 | `api-painel` | API do painel do cliente (`/api/v1`) | `uvicorn app.api_painel.main:app` | postgres, redis, migrar | 8001 | **interno**; pelo porteiro em `/api/*` |
 | `relogio` | Trabalhos de tempo: avisos, cutucada, retomadas, pós-venda, reativação, chamados parados, vendedor sumido | `python -m app.jobs.runner` | postgres, redis, migrar | — | não |
 | `vigia` | Confere a saúde de tudo a cada minuto e avisa o operador no Telegram | `python -m app.vigia` | **nada** (de propósito) | — | não |
+| `backup` (OC2) | Backup diário às 03:00 (fuso do sistema): banco + fotos do depósito local, cifrados; 14 cópias; conferência de restauração 1 vez por semana | `python -m app.backup_diario` | postgres | — | não |
 | `operador` | Painel do operador (Streamlit, sem login) | `streamlit run operador.py` | postgres, redis, migrar | 8502 | **só 127.0.0.1:8502** pelo porteiro; no servidor, túnel SSH |
 | `simulador` | Simulador da loja demo (perfil `demo`) | `streamlit run app.py` | postgres, redis, migrar | 8501 | **só 127.0.0.1:8501**; só sobe com o perfil `demo` |
 | `telegram` | Serviço único de bots do Telegram (perfil `telegram`): liga o bot de cada canal Telegram ativo e o bot de avisos | `python -m app.servico_bots` | postgres, redis, migrar | — | não (o Telegram é consultado "de dentro para fora", polling) |
@@ -75,10 +76,14 @@ No navegador:  celular do lojista ──HTTPS──► porteiro (Caddy) ──�
    4. ANOTA a chegada sem o texto (app/recebidas.py anotar → logs/recebidas.jsonl)
    5. extras: "mesmo cliente" do Instagram (app/instagram_whatsapp.py vincular_mesmo_cliente), nome do perfil
       do WhatsApp (app/nome_do_perfil.py), origem do Instagram (app/instagram.py anotar_origem)
-   6. responde 200 à Meta e agenda o trabalho em segundo plano (FastAPI BackgroundTasks; no Telegram, na hora)
+   6. OC3: ANTES do 200, a mensagem entra na fila durável do Redis (app/fila.py; fila:msg:<canal>:<id>);
+      responde 200 à Meta e agenda o trabalho em segundo plano (FastAPI BackgroundTasks; no Telegram, na hora).
+      O trabalho anota a etapa (recebida, no_turno, respondida, enviando) e só confirma no fim; se o webhook
+      reiniciar, ele RETOMA o pendente ao ligar e a cada minuto (webhook.retomar_pendentes), sem responder 2 vezes
    ▼
  REDIS
-   7. junta mensagens seguidas: espera 8 s sem mensagem nova (app/redis_debounce.py acumular_e_esperar;
+   7. junta mensagens seguidas: espera `debounce_s` da loja (OC3: 2 a 20 s, padrão 8) sem mensagem nova
+      (app/redis_debounce.py espera_da_loja e acumular_e_esperar;
       chave buffer:{loja}:{cliente}); só a última execução da rajada segue, com o texto juntado
    8. trava por cliente: uma execução por vez por loja+cliente (app/redis_lock.py adquirir_lock_esperando;
       lock:{loja}:{cliente}, vale 60 s, espera até 90 s)
@@ -212,7 +217,9 @@ falhou).
 ## 3. O relógio (`app/jobs/runner.py`)
 
 Um processo só para o sistema inteiro: pega a trava `trava:runner` no Redis (90 s; outro relógio ligado = este sai)
-e grava o sinal de vida `saude:relogio` a cada volta (`app/jobs/batimento.py`). Sem Redis, não liga. A volta é a
+e grava o sinal de vida `saude:relogio` a cada volta (`app/jobs/batimento.py`). **OC1 (Maratona 8):** a trava é
+renovada no começo da volta, depois de CADA trabalho e dentro dos longos (a cada loja e a cada cliente); se venceu e
+ninguém a tem (computador suspenso), o relógio pega de novo e anota "retomou" (`saude:relogio:eventos`). Sem Redis, não liga. A volta é a
 cada **30 s**; o remarketing, o pós-venda e a reativação rodam a cada **5 min** dentro dela.
 
 **Três travas para enviar de verdade** (`app/modo_envio.py` `real_para`): a chave geral do servidor no `.env`
@@ -224,19 +231,27 @@ Envios) e a loja **no ar** (e fora da sombra). Com qualquer uma fechada: grava "
 | Avisos de chamado (`app/jobs/alertas.py` `verificar_handoffs`) | 30 s | `handoffs` aguardando, equipe (`usuarios`) | aviso na hora; re-aviso em `handoff.reaviso_min` (5) e gestor em `handoff.gestor_min` (10), **contando só minutos no horário da equipe** | Telegram (bot de avisos) com link do vendedor (12 h) | etiqueta anti-repetição (`avisos`) |
 | Alerta de gasto (`verificar_gastos`) | 30 s | `uso_custos` do dia | 80% e 100% do teto diário da loja | Telegram do operador | 1 vez por dia por faixa; não bloqueia o Léo |
 | Chamado parado (`fechar_parados`) | 30 s | `handoffs` abertos + última mensagem | 48 h (`handoff.fechar_parado_h`) sem nenhuma mensagem → fecha com motivo `parado`; o cliente volta ao ciclo | Telegram do gestor | — |
-| Vendedor sumido (`app/vendedor_sumido.py` `cuidar_dos_sumidos`) | 30 s | conversas com chamado assumido cuja última fala é do cliente | no horário: lembrete ao vendedor em 10 min, gestor em 20, **o Léo responde o básico em 30**; fora do horário: o Léo responde (respeitando os 30 min do M7b) | Telegram (avisos) e a resposta do Léo pelo canal da loja | **não usa a trava por cliente e não manda fotos** (ver `raio_x_excelencia.md` A2) |
+| Vendedor sumido (`app/vendedor_sumido.py` `cuidar_dos_sumidos`) | 30 s | conversas com chamado assumido cuja última fala é do cliente | no horário: lembrete ao vendedor em 10 min, gestor em 20, **o Léo responde o básico em 30**; fora do horário: o Léo responde (respeitando os 30 min do M7b) | Telegram (avisos) e a resposta do Léo pelo canal da loja, pelo **mesmo envio do turno** (fotos primeiro, trava da foto; `app/envio_canal.py`) | **trava por cliente** (OC1); cliente sendo atendido = fica para a próxima volta |
 | Cutucada (`app/jobs/cutucada.py` `rodar_cutucadas`) | 30 s | última fala (do Léo, de conversa) sem resposta | 5 min (`remarketing.cutucada_min`), a qualquer hora, 1 por silêncio, só dentro da janela de 24 h, texto do redator (nunca modelo); não sai se o cliente encerrou, o Léo se despediu, chamado/vendedor, não quer contato, comprou, bloqueada, pausada, sombra, ou atraso > 1 h | pelo canal da loja | trava por cliente; fora dos 3 toques e dos limites (tabela própria) |
 | Retomadas / toques (`app/jobs/remarketing.py` `rodar_remarketing` + `app/elegibilidade.py`) | 5 min | `elegiveis` (fotografia da loja) e reconferência antes de cada envio | 1º toque 2 h após a cutucada/última fala, **só começando entre 9 h e 20 h** (todo dia); 2º 48 h depois; 3º 120 h depois (no horário de envio da loja, padrão 09:00-19:00, seg-sáb); teto de 3 por **ciclo** (o cliente que volta a falar reabre o ciclo); carência 7 dias após atendimento/visita (até o dia da visita, se tem data); atrasou > 3 dias: não sai | janela aberta: texto do redator (Gemini); WhatsApp fechado: modelo aprovado pela Meta (`retomada_interesse`, `retomada_alternativa`, `retomada_geral`, variantes "_sem_nome") | trava por cliente; 10 por loja por rodada, 3 s entre envios; `remarketing.max_por_dia` (50); `remarketing.limite_mensal` (obrigatório: sem ele não roda); **6 toques em 30 dias** por cliente (`max_toques_30d`); 3 falhas = bloqueado, nova tentativa após 6 h |
 | Visita: "Conseguiu vir? Quer remarcar?" | 5 min (dentro do remarketing) | `agendamentos` com `data_marcada`, sem venda | dia seguinte à visita, 10:00 | modelo `visita_remarcar` | uma por visita (`remarcar_em`) |
-| Pós-venda (`app/jobs/pos_venda.py` `rodar_pos_venda`) | 5 min | `regua_execucoes` vencidas (régua nasce na venda) | agradecimento, acompanhamento 7 d, avaliação 15 d, conferir transferência (aviso ao vendedor), revisão (desligada), troca; cancela se não quer contato ou chamado PÓS-VENDA; adia com vendedor; só no horário de envio | texto ou modelo aprovado | 20 por rodada; **sem trava por cliente**; NÃO CONFIRMADO se conta no limite mensal |
-| Reativação da base (`app/jobs/reativacao.py` `rodar_reativacao`) | 5 min | fila `reativacao` montada no painel | contato da base parado há N meses; 1 vez a cada 180 dias; pula quem teve pós-venda nos últimos 30 dias | modelo `reativacao_cliente`/`reativacao_contato` | 10 por rodada; `remarketing.limite_diario_reativacao` (30); conta no **limite mensal**; sem trava por cliente |
+| Pós-venda (`app/jobs/pos_venda.py` `rodar_pos_venda`) | 5 min | `regua_execucoes` vencidas (régua nasce na venda) | agradecimento, acompanhamento 7 d, avaliação 15 d, conferir transferência (aviso ao vendedor), revisão por tempo (desligada; a por distância rodada saiu no OC3), troca; cancela se não quer contato ou chamado PÓS-VENDA; adia com vendedor; só no horário de envio | texto ou modelo aprovado | 20 por rodada; **trava por cliente** (OC1: ocupado = `adiado`, sai na próxima rodada); **não conta no limite mensal** (o limite conta só remarketing e reativação: `elegibilidade.enviados_no_mes`) |
+| Reativação da base (`app/jobs/reativacao.py` `rodar_reativacao`) | 5 min | fila `reativacao` montada no painel | contato da base parado há N meses; 1 vez a cada 180 dias; pula quem teve pós-venda nos últimos 30 dias | modelo `reativacao_cliente`/`reativacao_contato` | 10 por rodada; `remarketing.limite_diario_reativacao` (30); conta no **limite mensal**; **trava por cliente** (OC1: ocupado = `adiado`) |
 
 Fora do relógio, mas também "do tempo": resposta a comentário do Instagram (no webhook, `app/comentarios_instagram.py`,
-desligada por padrão, até `instagram.limite_private_replies_h` por hora); limpeza da sombra após 30 dias
+desligada por padrão, até `instagram.limite_private_replies_h` por hora; OC3: com `instagram.posts_comentario`
+preenchido, só os comentários desses posts recebem resposta); limpeza da sombra após 30 dias
 (`app/sombra.py`); a memória das conversas sai após 24 h sem uso (`app/core/agent.py` `MemoriaLimitada.podar`).
+**Prazo de guarda (OC3, `app/retencao.py`, no relógio a cada 6 h):** com `dados.retencao_dias` preenchido, apaga os
+clientes sem mensagem há mais de N dias pelo MESMO caminho da exclusão a pedido (SE0); vendas, resultados e custos
+ficam anônimos. Vazio = desligado ("Desligado até o prazo ser definido em contrato").
 
-**Saída do relógio:** se a trava for perdida ou o Redis falhar ao renovar, o laço para e o processo sai com código 0
-(o Docker religa). Hipótese para os 2 reinícios vistos em 02/12: ver `raio_x_excelencia.md` A3 (NÃO CONFIRMADO).
+**Saída do relógio (OC1):** o código de saída diz o porquê: 0 parado de propósito (Ctrl+C, Docker), 1 não ligou
+(outro relógio ou Redis fora), 3 outro relógio assumiu a trava, 4 o Redis falhou ao renovar, 5 erro inesperado. O
+motivo fica no log e no Redis (`saude:relogio:eventos`, os 50 últimos); se o anterior sumiu sem anotar, o novo anota
+código 9. O vigia avisa o operador de cada parada que não foi de propósito e de cada retomada, com o motivo. Os
+reinícios de 02 a 06/12 (A3) eram o computador suspendendo: CONFIRMADO no log do relógio e nos eventos de energia do
+Windows (mesmos minutos), ver `docs/maratona8.md`.
 
 ---
 
@@ -321,11 +336,21 @@ ABRIR ─► AVISAR ─► (assumir) ─► CONVERSA COM VENDEDOR ─► FECHAR
 Tabelas por tela: Atender e conversa leem `mensagens`, `handoffs`, `leads`, `trocas`, `agendamentos`, `vendas` e
 gravam `handoffs`, `mensagens`, `vendas`, `resultados`, `estoque` (vendido), `regua_execucoes`; Leads e Resultado só
 leem (`app/painel_leitura.py`); Acompanhamento lê os envios e grava `pausas_envio` e `bloqueios_envio`; Estoque lê e
-grava `estoque` e o depósito de fotos.
+grava `estoque` e o depósito de fotos. **Importar o estoque (ES1, `app/importar_estoque.py`, operador e painel):**
+planilha modelo CSV/XLSX ou texto colado (a IA monta a MESMA prévia e nunca grava; o que não veio fica vazio e
+marcado; número que não está no texto sai); prévia com novo/alterado/igual/incompleto/erro, linha e motivo; grava
+só ao confirmar (a prévia é refeita); desfazer a última; quem importou fica registrado. Regras de carro (colunas,
+obrigatórios, como achar o mesmo carro) em `segmentos/veiculos/importacao.py`. O Léo só lê a tabela `estoque`.
+**ES2:** fotos em massa (`app/fotos_em_massa.py`: o nome do arquivo liga ao carro pelo código ou "marca modelo ano",
+com prévia; sem par = a pessoa escolhe; mesmo preparo das fotos); "vendido na loja" (`estoque.vender_no_balcao`:
+venda de balcão com motivo, o carro fica indisponível na hora, NÃO é venda registrada; `registrar_venda` continua
+o caminho da venda com cliente); ficha completa (`estoque.salvar_ficha`, campos do ramo em `segmentos/veiculos/ficha.py`;
+o Léo lê pela ferramenta `detalhes_veiculo` e, com até 3 carros, também pela `consultar_estoque`; laudo e IPVA respondidos pela ficha não abrem chamado); histórico de preço
+(`estoque.historico_de_preco`), visível na ficha do painel e do operador.
 
 ---
 
-## 6. O banco (PostgreSQL 17, versão 29)
+## 6. O banco (PostgreSQL 17, versão 31)
 
 ### 6.1 As tabelas por assunto
 
@@ -366,7 +391,12 @@ grava `estoque` e o depósito de fotos.
 
 **Estoque e fotos**
 - `estoque` — carros (marca, modelo, ano, km, cor, câmbio, preço, situação, fotos = referências do depósito). As
-  fotos em si ficam no depósito (volume `leo_fotos` ou nuvem S3/R2), não no banco.
+  fotos em si ficam no depósito (volume `leo_fotos` ou nuvem S3/R2), não no banco. ES1: `codigo_loja` (o código
+  da planilha da loja) e `final_placa`.
+- `importacoes_estoque` (ES1) — cada importação confirmada: quem, origem (planilha ou texto), resumo e o que
+  desfazer (criados e o "antes" dos alterados).
+- ES2: `estoque.ficha` (JSON com os campos opcionais do ramo), `estoque.vendido_na_loja_em/_motivo/_por` (venda de
+  balcão) e `precos_estoque` (cada mudança de preço: antes, depois, quando, quem; gravada na mesma transação).
 
 **Régua e envios**
 - `remarketing_envios` — cada toque (ciclo, toque, estado, texto, modelo).
@@ -383,7 +413,8 @@ grava `estoque` e o depósito de fotos.
 - `resultados` — o resultado da conversa (para os números).
 
 **Custos**
-- `uso_custos` — cada turno/transcrição/foto/erro: tokens, latência, custo, ferramentas.
+- `uso_custos` — cada turno/transcrição/foto/erro: tokens, latência, custo, ferramentas. OC3: também o
+  embedding do conhecimento (tipo `embedding`, ao indexar e ao buscar), na loja certa.
 - `precos` — preços da IA e das mensagens (valem para todas as lojas).
 
 **Instagram**
@@ -414,7 +445,7 @@ Controle: `migracoes_aplicadas` (versão e nome de cada migração).
 - **Fora do banco:** o Chroma (conhecimento) e o depósito de fotos separam por loja no código (metadado `loja_id`;
   pasta/chave por loja), sem tranca própria.
 
-### 6.3 As migrações (1 a 29)
+### 6.3 As migrações (1 a 31)
 
 1 a 19 foram escritas no SQLite (lista recuperada do `banco.py` anterior ao PostgreSQL, commit `994c680^`); no
 PostgreSQL elas viraram **uma só**, a 20 (`migracoes/020_base_postgres.sql`).
@@ -450,8 +481,11 @@ PostgreSQL elas viraram **uma só**, a 20 (`migracoes/020_base_postgres.sql`).
 | 27 | Motivo de encerramento do chamado (`parado`) |
 | 28 | Visita com data (`data_marcada`, `remarcar_em`) |
 | 29 | `codigos_telegram` e `bots_ouvindo` |
+| 30 | Importar estoque (M8 ES1): `estoque.codigo_loja`, `estoque.final_placa`, tabela `importacoes_estoque` (desfazer) |
 
-Próxima livre: **30**.
+| 31 | Ficha, balcão e preço (M8 ES2): `estoque.ficha`, `estoque.vendido_na_loja_em/_motivo/_por`, tabela `precos_estoque` |
+
+Próxima livre: **32**.
 
 ---
 
@@ -502,7 +536,8 @@ o índice velho sai (com duas brechas), uma loja não vê a outra pelo filtro (t
 | Instagram | `INSTAGRAM_VERIFY_TOKEN`, `INSTAGRAM_APP_SECRET`, `INSTAGRAM_API_URL`, `INSTAGRAM_API_VERSAO`, `INSTAGRAM_TOKEN_LOJAx` |
 | Telegram | `TELEGRAM_TOKEN` (e `TELEGRAM_TOKEN_LOJAx`), `TELEGRAM_AVISOS_TOKEN`, `TELEGRAM_AVISOS_BOT_NOME`, `TELEGRAM_AVISOS_OPERADOR_CHAT_ID` |
 | Envio real (chave geral) | `REMARKETING_ENVIO_REAL`, `POS_VENDA_ENVIO_REAL`, `REATIVACAO_ENVIO_REAL` |
-| Cofre e backup | `LEO_CHAVE_MESTRA`, `LEO_CHAVE_MESTRA_NOVA` (troca de chave), `LEO_CHAVE_BACKUP`, `LEO_BACKUP_DESTINO`, `LEO_BACKUP_PASTA`, `LEO_PG_FERRAMENTAS`, `LEO_PG_CONTEINER` |
+| Cofre e backup | `LEO_CHAVE_MESTRA`, `LEO_CHAVE_MESTRA_NOVA` (troca de chave), `LEO_CHAVE_BACKUP`, `LEO_BACKUP_DESTINO`, `LEO_BACKUP_PASTA`, `LEO_PG_FERRAMENTAS`, `LEO_PG_CONTEINER`; OC2: `LEO_BACKUP_HORA`, `LEO_BACKUP_COPIAS`, `LEO_BACKUP_CONFERIR_DIA`, `LEO_BACKUP_NUVEM_ENDPOINT`, `LEO_BACKUP_NUVEM_BALDE`, `LEO_BACKUP_NUVEM_CHAVE_ID`, `LEO_BACKUP_NUVEM_SEGREDO`, `LEO_BACKUP_NUVEM_REGIAO`, `LEO_BACKUP_NUVEM_PREFIXO` |
+| Erros (OC2) | `LEO_ERROS_DSN` (vazio = desligado), `LEO_ERROS_AMBIENTE` |
 | Fotos | `FOTOS_DEPOSITO`, `FOTOS_PASTA`, `FOTOS_NUVEM_ENDPOINT`, `FOTOS_NUVEM_BALDE`, `FOTOS_NUVEM_CHAVE_ID`, `FOTOS_NUVEM_SEGREDO`, `FOTOS_NUVEM_REGIAO`, `FOTOS_NUVEM_URL_PUBLICA` |
 | E-mail | `LEO_EMAIL_PROVEDOR`, `LEO_EMAIL_PASTA`, `LEO_EMAIL_REMETENTE` |
 | Endereços e porteiro | `LEO_DOMINIO`, `PORTEIRO_IP`, `PORTEIRO_PORTA`, `PORTEIRO_PORTA_HTTP`, `PAINEL_ORIGEM`, `PAINEL_URL`, `API_PUBLICA_URL`, `LEO_ENDERECO_PUBLICO`, `TELA_PASTA` |
@@ -516,11 +551,19 @@ Regra: chaves só no `.env` do projeto (nunca variável do sistema); `.env`, `*.
   mestra fica só no `.env`. A tela Canais só grava ("Colar o token"), nunca mostra. Reserva antiga: o nome de uma
   variável do `.env` em `canais.token_ref`.
 - **Backup cifrado** (`app/backup.py`, `scripts/backup.py`): `pg_dump` → cifrado (Fernet) com uma chave separada →
-  pasta. Restauração num banco separado, com contagem conferida. **À mão** (sem agenda), só o PostgreSQL, destino
-  R2 ainda não existe.
+  pasta. Restauração num banco separado, com contagem conferida. **OC2:** automático todo dia (`app/backup_diario.py`,
+  serviço `backup`), com as fotos do depósito local; destino pasta ou nuvem S3/R2 (desligada sem as variáveis);
+  14 cópias; conferência de restauração semanal; o Chroma não entra (refaz-se pelo banco). O vigia avisa backup que
+  falhou ou não rodou (26 h sem backup certo).
+- **Captura de erros (OC2)** (`app/erros.py`): compatível com o Sentry, desligada sem `LEO_ERROS_DSN`. O evento leva
+  só o tipo do erro, a peça e o rastro (arquivo, função, linha); nunca a mensagem, variáveis, texto de cliente,
+  telefone ou token. Mesmo erro = mesmo grupo, e no máximo 1 envio a cada intervalo.
+- **Saúde pública (OC2)** (`app/saude_publica.py`, `GET /saude` pelo porteiro): responde só "ok" (200) ou "falha"
+  (503), para um monitor de fora ver o servidor inteiro cair. Cadastro: `docs/hospedagem_pendencias.md`.
 - **Vigia** (`app/vigia.py`): a cada minuto confere banco, Redis, sinal do relógio, canal parado, erros de IA e a
   saúde das peças; avisa o operador no Telegram (1 por problema a cada 30 min e "voltou ao normal"). Não vê o
-  servidor inteiro cair (precisa de monitor de fora).
+  servidor inteiro cair: para isso, o monitor de fora consulta `/saude` (OC2). Também avisa backup com problema
+  (OC2) e cada parada/retomada do relógio (OC1).
 - **Porteiro** (`docker/Caddyfile`): HTTPS (certificado local no PC; Let's Encrypt com domínio de verdade);
   cabeçalhos HSTS, `nosniff`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`, sem `Server`; limite de
   corpo 20 MB na API e 1 MB no webhook; o IP real vem só do porteiro (a API confia só em 172.28.0.10).
@@ -555,7 +598,7 @@ retomadas, pós-venda, custos), `tools/` (fotos, simulação, agenda, lead, cham
 
 **Ainda de carro no motor (lista LEGADO de `tests/test_catraca_ramo.py`):** `app/estoque.py`, `app/api_painel/carros.py`
 e `rotas_estoque.py` (km, câmbio), `app/guarda_politica.py` (km, SUV, picape), `app/imagens.py` (placa), `app/demo.py`,
-`app/estoque_conhecimento.py`, `app/painel_leitura.py`, `app/config_tela.py` (`pos_venda.revisao_km`),
+`app/estoque_conhecimento.py`, `app/painel_leitura.py`,
 `app/custos.py`/`app/precos.py`; e no banco: `estoque` (km, câmbio) e `vendas.veiculo_id`. Os roteiros da bancada de
 carro continuam em `bancada/roteiros/`.
 

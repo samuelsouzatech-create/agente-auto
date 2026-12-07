@@ -78,4 +78,6 @@ def instalar(app: FastAPI) -> None:
 
     @app.exception_handler(Exception)
     async def _inesperado(request: Request, erro: Exception):
+        from app import erros as _servico_de_erros      # OC2: sem texto do pedido, só tipo e rastro
+        _servico_de_erros.capturar(erro, onde="api")
         return _json("erro_interno")

@@ -394,6 +394,20 @@ async def aguardar_vez(loja_id: int, lead_id: str, texto: str):
     return texto_juntado, token
 
 
+async def aguardar_vez_na_fila(loja_id: int, lead_id: str, texto: str, marca: str | None):
+    """OC3: como aguardar_vez, levando a chave da fila durável (app/fila.py) no pedaço da rajada.
+    Devolve (texto_juntado, token, chaves de TODAS as mensagens juntadas) ou (None, None, [])."""
+    texto_juntado, chaves = await acumular_e_esperar(lead_id, texto, loja_id=loja_id, marca=marca,
+                                                     com_marcas=True)
+    if texto_juntado is None:
+        return None, None, []
+    token = await adquirir_lock_esperando(lead_id, loja_id=loja_id)
+    if token is None:
+        print(f"[Turno][loja {loja_id}] Lead {id_no_console(lead_id)}: lock ocupado tempo demais. Desistindo.")
+        return None, None, chaves
+    return texto_juntado, token, chaves
+
+
 async def executar_turno(loja_id: int, canal: str, lead_id: str, texto: str, *,
                          grafo=None, tipo: str = "texto", foto_carro: bool = False) -> ResultadoTurno:
     """Roda UM turno do Léo. Não envia nada: quem envia é o canal.

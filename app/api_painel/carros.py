@@ -64,7 +64,19 @@ def montar_carro(carro: dict, contagem: dict) -> dict:
             "preco": {"valor": v["preco"], "texto": dinheiro(v["preco"])},
             "status": v["status"], "status_rotulo": ROTULOS_STATUS.get(v["status"], v["status"]),
             "fotos": v["fotos"], "interessados": contagem.get(int(carro["id"]), 0),
-            "pode_editar": v["status"] != estoque.VENDIDO}
+            "pode_editar": v["status"] != estoque.VENDIDO,
+            # ES2 (contrato 1.5.0, opcional): saiu numa venda de balcão (sem conversa); o motivo
+            "vendido_na_loja": _balcao(carro)}
+
+
+def _balcao(carro: dict):
+    feito = estoque.vendido_na_loja(carro)
+    if feito is None:
+        return None
+    from app.api_painel.formato import horario
+    from app.lojas import carregar_loja
+    return {"motivo": feito["motivo"], "quem": feito["quem"],
+            "quando": horario(carregar_loja(carro["loja_id"]), feito["quando"])}
 
 
 def montar_carros_para_venda(loja_id: int) -> dict:

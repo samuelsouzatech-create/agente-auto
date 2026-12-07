@@ -14,8 +14,9 @@ Onde o pg_dump roda (LEO_PG_FERRAMENTAS):
 A senha do banco vai pela variável PGPASSWORD (nunca na linha de comando, que aparece na lista
 de processos) e nunca em log.
 
-Destino (LEO_BACKUP_DESTINO): "pasta" (padrão: LEO_BACKUP_PASTA, padrão backups/, fora do Git).
-"r2" (Cloudflare R2) fica para o bloco do servidor: hoje responde que ainda não existe.
+Destino (LEO_BACKUP_DESTINO): "pasta" (padrão: LEO_BACKUP_PASTA, padrão backups/, fora do Git) ou
+"nuvem"/"r2" (S3/R2, OC2: as variáveis LEO_BACKUP_NUVEM_*; ver app/backup_diario.py).
+O backup AUTOMÁTICO diário (banco + fotos, com cópias antigas apagadas) é app/backup_diario.py.
 A chave do backup é SEPARADA da chave mestra do cofre (trocar a do cofre não perde backup antigo).
 Guarde a LEO_CHAVE_BACKUP fora do servidor também: sem ela, o backup não abre.
 """
@@ -139,8 +140,9 @@ def guardar(nome: str, dados: bytes) -> str:
         caminho = pasta / nome
         caminho.write_bytes(dados)
         return str(caminho)
-    if destino == "r2":
-        raise ErroBackup("O envio para o R2 fica para o bloco do servidor (ainda não existe).")
+    if destino in ("r2", "nuvem", "s3"):          # OC2: a mesma nuvem do backup diário (app/backup_diario.py)
+        from app.backup_diario import destino as destino_do_backup
+        return destino_do_backup().guardar(nome, dados)
     raise ErroBackup(f"Destino de backup desconhecido: {destino[:20]}.")
 
 

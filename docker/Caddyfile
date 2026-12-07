@@ -41,6 +41,13 @@
 		}
 	}
 
+	# OC2 (Maratona 8): saúde para o monitor de fora (UptimeRobot). Responde só "ok" ou "falha".
+	handle /saude {
+		reverse_proxy webhook:8000 {
+			import repassar
+		}
+	}
+
 	# IG1: /webhook/instagram também vai para o mesmo servidor do webhook.
 	@webhook path /webhook /webhook/instagram /dados/excluir /dados/excluir/*
 	handle @webhook {

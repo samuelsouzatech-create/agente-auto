@@ -1,0 +1,7 @@
+{
+  "codigo": "invalido",
+  "mensagem": "Diga o motivo (ex.: vendido no balcão para um cliente que veio direto à loja).",
+  "campos": {
+    "motivo": "Diga o motivo (ex.: vendido no balcão para um cliente que veio direto à loja)."
+  }
+}

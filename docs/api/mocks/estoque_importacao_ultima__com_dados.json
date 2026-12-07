@@ -1,0 +1,15 @@
+{
+  "ultima": {
+    "quem": "Dona Teste",
+    "origem": "planilha",
+    "quando": {
+      "iso": "2026-12-07T10:15:00-03:00",
+      "texto": "hoje 10:15"
+    },
+    "resumo": {
+      "novos": 1,
+      "alterados": 1,
+      "ignorados": 2
+    }
+  }
+}

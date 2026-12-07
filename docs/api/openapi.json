@@ -45,6 +45,45 @@
         "title": "Body_enviar_fotos_api_v1_estoque__id__fotos_post",
         "type": "object"
       },
+      "Body_enviar_fotos_em_massa_api_v1_estoque_fotos_em_massa_post": {
+        "properties": {
+          "arquivos": {
+            "items": {
+              "contentMediaType": "application/octet-stream",
+              "type": "string"
+            },
+            "title": "Arquivos",
+            "type": "array"
+          },
+          "carros": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Carros",
+            "type": "array"
+          }
+        },
+        "required": [
+          "arquivos",
+          "carros"
+        ],
+        "title": "Body_enviar_fotos_em_massa_api_v1_estoque_fotos_em_massa_post",
+        "type": "object"
+      },
+      "Body_previa_da_planilha_api_v1_estoque_importacao_previa_post": {
+        "properties": {
+          "arquivo": {
+            "contentMediaType": "application/octet-stream",
+            "title": "Arquivo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "arquivo"
+        ],
+        "title": "Body_previa_da_planilha_api_v1_estoque_importacao_previa_post",
+        "type": "object"
+      },
       "CarroEdicao": {
         "properties": {
           "dados": {
@@ -150,6 +189,18 @@
         "title": "EsqueciSenhaEntrada",
         "type": "object"
       },
+      "FichaEntrada": {
+        "properties": {
+          "ficha": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Ficha",
+            "type": "object"
+          }
+        },
+        "title": "FichaEntrada",
+        "type": "object"
+      },
       "FotoPorLinkEntrada": {
         "properties": {
           "link": {
@@ -159,6 +210,20 @@
           }
         },
         "title": "FotoPorLinkEntrada",
+        "type": "object"
+      },
+      "FotosEmMassaPreviaEntrada": {
+        "properties": {
+          "nomes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Nomes",
+            "type": "array"
+          }
+        },
+        "title": "FotosEmMassaPreviaEntrada",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -172,6 +237,53 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "ImportacaoConfirmarEntrada": {
+        "properties": {
+          "linhas": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LinhaParaConfirmar"
+            },
+            "title": "Linhas",
+            "type": "array"
+          },
+          "origem": {
+            "default": "planilha",
+            "title": "Origem",
+            "type": "string"
+          }
+        },
+        "title": "ImportacaoConfirmarEntrada",
+        "type": "object"
+      },
+      "ImportacaoTextoEntrada": {
+        "properties": {
+          "texto": {
+            "default": "",
+            "title": "Texto",
+            "type": "string"
+          }
+        },
+        "title": "ImportacaoTextoEntrada",
+        "type": "object"
+      },
+      "LinhaParaConfirmar": {
+        "properties": {
+          "linha": {
+            "default": 0,
+            "title": "Linha",
+            "type": "integer"
+          },
+          "valores": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Valores",
+            "type": "object"
+          }
+        },
+        "title": "LinhaParaConfirmar",
         "type": "object"
       },
       "LoginEntrada": {
@@ -315,6 +427,17 @@
           "data_venda"
         ],
         "title": "VendaEntrada",
+        "type": "object"
+      },
+      "VendidoNaLojaEntrada": {
+        "properties": {
+          "motivo": {
+            "default": "",
+            "title": "Motivo",
+            "type": "string"
+          }
+        },
+        "title": "VendidoNaLojaEntrada",
         "type": "object"
       }
     }
@@ -1112,6 +1235,281 @@
         ]
       }
     },
+    "/api/v1/estoque/fotos-em-massa": {
+      "post": {
+        "operationId": "enviar_fotos_em_massa_api_v1_estoque_fotos_em_massa_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_enviar_fotos_em_massa_api_v1_estoque_fotos_em_massa_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Enviar Fotos Em Massa",
+        "tags": [
+          "Estoque"
+        ]
+      }
+    },
+    "/api/v1/estoque/fotos-em-massa/previa": {
+      "post": {
+        "operationId": "previa_fotos_em_massa_api_v1_estoque_fotos_em_massa_previa_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FotosEmMassaPreviaEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Previa Fotos Em Massa",
+        "tags": [
+          "Estoque"
+        ]
+      }
+    },
+    "/api/v1/estoque/importacao/confirmar": {
+      "post": {
+        "operationId": "confirmar_importacao_api_v1_estoque_importacao_confirmar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportacaoConfirmarEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirmar Importacao",
+        "tags": [
+          "Estoque"
+        ]
+      }
+    },
+    "/api/v1/estoque/importacao/desfazer": {
+      "post": {
+        "operationId": "desfazer_importacao_api_v1_estoque_importacao_desfazer_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Desfazer Importacao",
+        "tags": [
+          "Estoque"
+        ]
+      }
+    },
+    "/api/v1/estoque/importacao/modelo": {
+      "get": {
+        "operationId": "baixar_modelo_api_v1_estoque_importacao_modelo_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "formato",
+            "required": false,
+            "schema": {
+              "default": "csv",
+              "pattern": "^(csv|xlsx)$",
+              "title": "Formato",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Baixar Modelo",
+        "tags": [
+          "Estoque"
+        ]
+      }
+    },
+    "/api/v1/estoque/importacao/previa": {
+      "post": {
+        "operationId": "previa_da_planilha_api_v1_estoque_importacao_previa_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_previa_da_planilha_api_v1_estoque_importacao_previa_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Previa Da Planilha",
+        "tags": [
+          "Estoque"
+        ]
+      }
+    },
+    "/api/v1/estoque/importacao/previa-texto": {
+      "post": {
+        "operationId": "previa_do_texto_api_v1_estoque_importacao_previa_texto_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportacaoTextoEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Previa Do Texto",
+        "tags": [
+          "Estoque"
+        ]
+      }
+    },
+    "/api/v1/estoque/importacao/ultima": {
+      "get": {
+        "operationId": "ultima_importacao_api_v1_estoque_importacao_ultima_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ultima Importacao",
+        "tags": [
+          "Estoque"
+        ]
+      }
+    },
     "/api/v1/estoque/{id}": {
       "put": {
         "operationId": "editar_api_v1_estoque__id__put",
@@ -1157,6 +1555,94 @@
           }
         },
         "summary": "Editar",
+        "tags": [
+          "Estoque"
+        ]
+      }
+    },
+    "/api/v1/estoque/{id}/ficha": {
+      "get": {
+        "operationId": "ver_ficha_api_v1_estoque__id__ficha_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ver Ficha",
+        "tags": [
+          "Estoque"
+        ]
+      },
+      "put": {
+        "operationId": "salvar_ficha_api_v1_estoque__id__ficha_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FichaEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Salvar Ficha",
         "tags": [
           "Estoque"
         ]
@@ -1356,6 +1842,56 @@
           }
         },
         "summary": "Apagar Foto",
+        "tags": [
+          "Estoque"
+        ]
+      }
+    },
+    "/api/v1/estoque/{id}/vendido-na-loja": {
+      "post": {
+        "operationId": "marcar_vendido_na_loja_api_v1_estoque__id__vendido_na_loja_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "title": "Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VendidoNaLojaEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Marcar Vendido Na Loja",
         "tags": [
           "Estoque"
         ]

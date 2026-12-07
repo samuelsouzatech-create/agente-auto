@@ -273,8 +273,10 @@ cliente real). Daqui em diante só rodo `docker compose config --quiet` ou leio 
 - Onde roda o `pg_dump`: o do computador se for 17+; senão, o de **dentro do contêiner do banco**
   (`docker exec`), que é o caso deste computador (não há `pg_dump` no Windows). A senha vai por
   `PGPASSWORD` (nunca na linha de comando) e é apagada de qualquer mensagem de erro (teste).
-- Destino: `LEO_BACKUP_DESTINO=pasta`. O **R2** (Cloudflare) fica para o bloco do servidor: hoje
-  responde "ainda não existe" (teste).
+- Destino: `LEO_BACKUP_DESTINO=pasta`, ou `nuvem`/`r2` (OC2, Maratona 8: S3/R2 pelas variáveis
+  `LEO_BACKUP_NUVEM_*`; sem elas, erro claro e nada sai). O **backup automático diário** (peça
+  `backup` do Docker, `app/backup_diario.py`: banco + fotos, 14 cópias, conferência semanal da
+  restauração, vigia avisando) e o passo a passo da conta R2: `docs/hospedagem_pendencias.md`.
 - **Teste de verdade** (`tests/test_se2_backup.py`): grava dados em duas lojas, faz o backup,
   confere que o arquivo não tem nada legível, restaura num banco separado e as **contagens de TODAS
   as tabelas** batem (mais de 30 tabelas). Chave errada e arquivo alterado não abrem.

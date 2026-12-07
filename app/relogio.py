@@ -40,6 +40,11 @@ def fuso(loja) -> ZoneInfo:
     return ZoneInfo(loja.get("fuso") or FUSO_PADRAO)
 
 
+def fuso_do_sistema() -> ZoneInfo:
+    """OC2: o fuso dos trabalhos do sistema que não são de uma loja (o backup diário das 03:00)."""
+    return ZoneInfo(FUSO_PADRAO)
+
+
 def hora_local(loja, dt: datetime) -> datetime:
     return _utc(dt).astimezone(fuso(loja))
 

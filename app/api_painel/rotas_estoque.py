@@ -222,3 +222,215 @@ def apagar_foto(id: int, nome: str, sessao: dict = Depends(escrita(ESTOQUE))):
     loja_id = sessao["loja_id"]
     refs = _fazer(sessao, "fotos", lambda: estoque.apagar_foto(id, nome, loja_id=loja_id))
     return _fotos_do_carro(loja_id, refs)
+
+
+# ------------------------------------------------------------ importar o estoque (ES1, Maratona 8)
+# O mesmo caminho do operador (app/importar_estoque.py): prévia sem gravar; confirmar grava só os
+# novos e os alterados (a prévia é refeita aqui); desfazer a última. O texto colado vira a MESMA
+# prévia pela IA (nunca grava sozinho). Só dono e gerente, com o módulo estoque.
+
+from fastapi import Query, Response   # noqa: E402
+
+from app import importar_estoque as _imp   # noqa: E402
+from app.api_painel.formato import horario   # noqa: E402
+
+TIPO_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+class ImportacaoTextoEntrada(BaseModel):
+    texto: str = ""
+
+
+class LinhaParaConfirmar(BaseModel):
+    linha: int = 0
+    valores: dict = {}
+
+
+class ImportacaoConfirmarEntrada(BaseModel):
+    origem: str = "planilha"
+    linhas: List[LinhaParaConfirmar] = []
+
+
+def _previa_para_api(feita: dict, ignoradas: list | None = None) -> dict:
+    linhas = []
+    for l in feita["linhas"]:
+        linhas.append({
+            "linha": l["linha"], "situacao": l["situacao"], "nome": l["nome"] or "",
+            "valores": {k: v for k, v in l["valores"].items()}, "marcados": list(l["marcados"]),
+            "erros": {k: v for k, v in l["erros"].items()}, "motivo": l.get("motivo"),
+            "mudancas": l["mudancas"], "carro_id": l["item_id"]})
+    return {"linhas": linhas, "resumo": feita["resumo"], "colunas": feita["colunas"],
+            "colunas_ignoradas": list(ignoradas or [])}
+
+
+def _erro_da_importacao(erro: Exception) -> ErroApi:
+    return ErroApi("invalido", {"arquivo": str(erro)}, str(erro))
+
+
+@router.get("/estoque/importacao/modelo")
+def baixar_modelo(formato: str = Query("csv", pattern="^(csv|xlsx)$"),
+                  sessao: dict = Depends(leitura(ESTOQUE))):
+    loja_id = sessao["loja_id"]
+    if formato == "xlsx":
+        return Response(_imp.modelo_xlsx(loja_id), media_type=TIPO_XLSX,
+                        headers={"Content-Disposition": 'attachment; filename="estoque-modelo.xlsx"'})
+    return Response(_imp.modelo_csv(loja_id), media_type="text/csv",
+                    headers={"Content-Disposition": 'attachment; filename="estoque-modelo.csv"'})
+
+
+@router.post("/estoque/importacao/previa")
+def previa_da_planilha(arquivo: UploadFile = File(...), sessao: dict = Depends(escrita(ESTOQUE))):
+    loja_id = sessao["loja_id"]
+    try:
+        linhas, ignoradas = _imp.ler_arquivo(loja_id, arquivo.filename or "", arquivo.file.read(_imp.MAX_BYTES + 1))
+        return _previa_para_api(_imp.previa(loja_id, linhas), ignoradas)
+    except _imp.ImportacaoInvalida as erro:
+        raise _erro_da_importacao(erro) from None
+
+
+@router.post("/estoque/importacao/previa-texto")
+def previa_do_texto(entrada: ImportacaoTextoEntrada, sessao: dict = Depends(escrita(ESTOQUE))):
+    try:
+        return _previa_para_api(_imp.ler_texto(sessao["loja_id"], entrada.texto))
+    except _imp.ImportacaoInvalida as erro:
+        raise ErroApi("invalido", {"texto": str(erro)}, str(erro)) from None
+
+
+@router.post("/estoque/importacao/confirmar")
+def confirmar_importacao(entrada: ImportacaoConfirmarEntrada, sessao: dict = Depends(escrita(ESTOQUE))):
+    loja_id = sessao["loja_id"]
+    if entrada.origem not in ("planilha", "texto"):
+        raise ErroApi("invalido", {"origem": "Use planilha ou texto."})
+    if not entrada.linhas or len(entrada.linhas) > _imp.MAX_LINHAS:
+        raise ErroApi("invalido", {"linhas": f"Mande de 1 a {_imp.MAX_LINHAS} linhas."})
+    with _como(sessao):
+        try:
+            linhas = _imp.linhas_dos_valores(loja_id, [l.model_dump() for l in entrada.linhas])
+            feita = _imp.confirmar(loja_id, linhas, quem=sessao["nome"], origem=entrada.origem)
+        except _imp.ImportacaoInvalida as erro:
+            raise _erro_da_importacao(erro) from None
+        except FotosInvalidas as erro:
+            raise _erro_das_fotos(erro) from None
+    return {"resumo": feita["resumo"]}
+
+
+def _ultima_para_api(loja_id: int) -> dict:
+    from app.lojas import carregar_loja
+    feita = _imp.ultima(loja_id)
+    if feita is None:
+        return {"ultima": None}
+    return {"ultima": {"quem": feita["quem"], "origem": feita["origem"],
+                       "quando": horario(carregar_loja(loja_id), feita["criado_em"]),
+                       "resumo": feita["resumo"]}}
+
+
+@router.get("/estoque/importacao/ultima")
+def ultima_importacao(sessao: dict = Depends(leitura(ESTOQUE))):
+    return _ultima_para_api(sessao["loja_id"])
+
+
+@router.post("/estoque/importacao/desfazer")
+def desfazer_importacao(sessao: dict = Depends(escrita(ESTOQUE))):
+    loja_id = sessao["loja_id"]
+    with _como(sessao):
+        try:
+            totais = _imp.desfazer_ultima(loja_id, quem=sessao["nome"])
+        except _imp.ImportacaoInvalida as erro:
+            raise ErroApi("invalido", mensagem=str(erro)) from None
+    return totais
+
+
+# ------------------------------------------------------------ ES2 (Maratona 8): ficha, balcão e fotos em massa
+
+from fastapi import Form   # noqa: E402
+
+from app import fotos_em_massa as _massa   # noqa: E402
+from app.api_painel.carros import dinheiro   # noqa: E402
+
+
+class FichaEntrada(BaseModel):
+    ficha: dict = {}
+
+
+class VendidoNaLojaEntrada(BaseModel):
+    motivo: str = ""
+
+
+class FotosEmMassaPreviaEntrada(BaseModel):
+    nomes: List[str] = []
+
+
+def _ficha_para_api(loja_id: int, carro_id: int) -> dict:
+    from app.lojas import carregar_loja
+    carro = _carro_da_loja(loja_id, carro_id)
+    loja = carregar_loja(loja_id)
+    balcao = estoque.vendido_na_loja(carro)
+    return {
+        "campos": estoque.campos_da_ficha(loja_id=loja_id),
+        "ficha": estoque.ler_ficha(carro, loja_id=loja_id),
+        "historico_preco": [
+            {"antes": None if h["antes"] is None else {"valor": h["antes"], "texto": dinheiro(h["antes"])},
+             "depois": {"valor": h["depois"], "texto": dinheiro(h["depois"])},
+             "quando": horario(loja, h["quando"]), "quem": h["quem"]}
+            for h in estoque.historico_de_preco(carro_id, loja_id=loja_id)],
+        "vendido_na_loja": None if balcao is None else
+        {"motivo": balcao["motivo"], "quem": balcao["quem"], "quando": horario(loja, balcao["quando"])},
+    }
+
+
+@router.get("/estoque/{id}/ficha")
+def ver_ficha(id: int, sessao: dict = Depends(leitura(ESTOQUE))):
+    return _ficha_para_api(sessao["loja_id"], id)
+
+
+@router.put("/estoque/{id}/ficha")
+def salvar_ficha(id: int, entrada: FichaEntrada, sessao: dict = Depends(escrita(ESTOQUE))):
+    loja_id = sessao["loja_id"]
+    _carro_da_loja(loja_id, id)
+    with _como(sessao):
+        try:
+            estoque.salvar_ficha(id, entrada.ficha, loja_id=loja_id)
+        except estoque.FichaInvalida as erro:
+            raise ErroApi("invalido", erro.campos, str(erro)) from None
+        except estoque.CarroNaoEncontrado:
+            raise ErroApi("nao_encontrado", mensagem=CARRO_NAO_ENCONTRADO) from None
+    return _ficha_para_api(loja_id, id)
+
+
+@router.post("/estoque/{id}/vendido-na-loja")
+def marcar_vendido_na_loja(id: int, entrada: VendidoNaLojaEntrada, sessao: dict = Depends(escrita(ESTOQUE))):
+    loja_id = sessao["loja_id"]
+    _carro_da_loja(loja_id, id)
+    with _como(sessao):
+        try:
+            estoque.vender_no_balcao(id, entrada.motivo, loja_id=loja_id)
+        except estoque.StatusInvalido as erro:
+            raise ErroApi("invalido", {"motivo": str(erro)}, str(erro)) from None
+    return _resposta(loja_id, id)
+
+
+@router.post("/estoque/fotos-em-massa/previa")
+def previa_fotos_em_massa(entrada: FotosEmMassaPreviaEntrada, sessao: dict = Depends(escrita(ESTOQUE))):
+    try:
+        feita = _massa.previa(sessao["loja_id"], entrada.nomes)
+    except ValueError as erro:
+        raise ErroApi("invalido", {"nomes": str(erro)}, str(erro)) from None
+    return {"arquivos": [{"arquivo": a["arquivo"], "carro_id": a["item_id"], "carro": a["item"],
+                          "mensagem": a["mensagem"]} for a in feita["arquivos"]],
+            "carros": [{"carro_id": i["item_id"], "carro": i["item"]} for i in feita["itens"]]}
+
+
+@router.post("/estoque/fotos-em-massa", status_code=201)
+def enviar_fotos_em_massa(arquivos: List[UploadFile] = File(...), carros: List[int] = Form(...),
+                          sessao: dict = Depends(escrita(ESTOQUE))):
+    loja_id = sessao["loja_id"]
+    if len(arquivos) > _massa.MAX_ARQUIVOS:
+        raise ErroApi("invalido", {"arquivos": _massa.MSG_DEMAIS}, _massa.MSG_DEMAIS)
+    lidos = [(a.filename or "foto", _ler_arquivo(a)) for a in arquivos]
+    with _como(sessao):
+        try:
+            feito = _massa.confirmar(loja_id, lidos, carros)
+        except ValueError as erro:
+            raise ErroApi("invalido", {"carros": str(erro)}, str(erro)) from None
+    return {"enviadas": feito["enviadas"], "carros": feito["itens"],
+            "recusadas": [{"arquivo": n, "mensagem": m} for n, m in feito["recusadas"]]}

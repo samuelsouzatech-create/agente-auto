@@ -16,6 +16,7 @@ from app.estoque_conhecimento import (
     o_que_desfazer, rotulo_status, ultima_alteracao,
 )
 from paginas.comum import avisar, exigir_operador, para_streamlit
+from paginas.operador.config_estoque_extras import mostrar_extras, mostrar_no_carro
 from app import fotos as fotos_do_estoque
 
 CONFLITO = ("Outra pessoa mudou este carro enquanto você editava. Nada foi gravado. "
@@ -115,6 +116,7 @@ def _carro(loja, c: dict, ger: int) -> None:
                     _recarregar(loja.id)
                     avisar(f"{c['titulo']}: alterações salvas.")
                     st.rerun()
+        mostrar_no_carro(loja, c["id"], c["vendido"], prefixo)       # ES2: ficha, preço e balcão
         for ref in fotos_do_estoque.refs_do_carro(loja.id, ", ".join(c["fotos"])):
             try:                                     # Maratona Fotos: lidas do depósito
                 st.image(fotos_do_estoque.ler(loja.id, ref), width=200)
@@ -152,6 +154,7 @@ def mostrar_estoque(loja) -> None:
                                    key=f"est_vendidos_{loja.id}")
     ger = _geracao(loja.id)
     _novo_carro(loja, ger)
+    mostrar_extras(loja)                                           # ES1/ES2: importar e fotos em massa
     carros = estoque_da_loja(loja.id, incluir_vendidos=mostrar_vendidos)
     if not carros:
         st.info("Nenhum carro aqui ainda.")

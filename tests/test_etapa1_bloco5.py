@@ -16,7 +16,8 @@ RAIZ = Path(__file__).resolve().parent.parent
 
 # ====================================================== Configuração
 def test_toda_variavel_editavel_tem_campo_na_tela():
-    assert {c.chave for c in config_tela.CAMPOS} == set(EDITAVEIS)
+    # OC3 (M8): modulos.whatsapp continua aceito, mas sem campo (nenhum código lê; MODULOS_SEM_TELA)
+    assert {c.chave for c in config_tela.CAMPOS} == set(EDITAVEIS) - {f"modulos.{m}" for m in config_tela.MODULOS_SEM_TELA}
 
 
 def test_todo_campo_tem_grupo_conhecido():

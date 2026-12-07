@@ -43,9 +43,6 @@ LEGADO = {
     # A loja de demonstração é uma loja de carros (estoque fictício). Destino: segmentos/<ramo>/demo.
     ("app/demo.py", "cambio"), ("app/demo.py", "km"), ("app/demo.py", "placa"),
     ("app/demo.py", "quilometragem"),
-    # Campo de configuração do pós-venda (revisão a cada X km), com padrão e validação em
-    # app/lojas.py. Destino: segmentos/<ramo>/configuracao.py (previsto no contrato, não feito).
-    ("app/config_tela.py", "km"),
     # Câmbio do DÓLAR (custo da IA), não de carro. Fica para sempre.
     ("app/custos.py", "cambio"), ("app/precos.py", "cambio"),
     # Guarda de preço (trava de não inventar, motor): distância não é dinheiro ("90 mil km",

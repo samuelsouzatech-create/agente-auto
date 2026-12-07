@@ -85,6 +85,10 @@ def ambiente(monkeypatch):
     monkeypatch.setattr("app.core.turno.aguardar_vez", aguardar_vez)
     monkeypatch.setattr("app.redis_lock.liberar_lock", liberar)
     monkeypatch.setattr(wa, "aguardar_vez", aguardar_vez)
+
+    async def aguardar_vez_na_fila(loja_id, lead_id, texto, marca):   # OC3: o mesmo, com a fila
+        return texto, "t", [marca] if marca else []
+    monkeypatch.setattr(wa, "aguardar_vez_na_fila", aguardar_vez_na_fila)
     monkeypatch.setattr(wa, "liberar_lock", liberar)
     monkeypatch.setattr(wa, "ja_processada", dedup)
     monkeypatch.setattr(wi, "ja_processada", dedup)

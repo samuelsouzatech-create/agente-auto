@@ -10,7 +10,13 @@ MESMA transação (cadastrar_carro e alterar_carro; alvo "carro:{id}").
 atualizar_carro aceita 'esperado' (os valores que a tela mostrou): se o carro
 mudou desde então, CarroMudou e nada é gravado. Salvar sem mudar nada não grava.
 marcar_status não mudou (fora do S4c).
+
+ES2 (Maratona 8): cada mudança de preço vai para precos_estoque (antes, depois, quando, quem) na MESMA
+transação; a ficha completa (campos opcionais do ramo, segmentos/<ramo>/ficha.py) fica em estoque.ficha;
+"vendido na loja" (balcão, sem conversa) põe o carro como indisponível com o motivo: NÃO é venda (a venda
+com cliente continua só em registrar_venda, que grava 'vendido').
 """
+import json
 from banco import conectar
 
 OPCOES_CAMBIO = ["Automático", "Manual"]
@@ -118,6 +124,7 @@ def adicionar_carro(marca, modelo, ano, km, cor, cambio, preco,
             "INSERT INTO estoque (loja_id, marca, modelo, ano, km, cor, cambio, preco, status, fotos) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (loja_id, *valores.values())).lastrowid
+        _anotar_preco(conexao, loja_id, novo_id, None, preco)
         registrar("cadastrar_carro", loja_id, None, valores, conexao=conexao,
                   alvo=f"carro:{novo_id}")
         conexao.commit()
@@ -167,6 +174,10 @@ def atualizar_carro(carro_id, marca, modelo, ano, km, cor, cambio, preco,
             "UPDATE estoque SET marca = ?, modelo = ?, ano = ?, km = ?, cor = ?, cambio = ?, "
             "preco = ?, status = ?, fotos = ? WHERE id = ? AND loja_id = ?",
             (*novos.values(), carro_id, loja_id))
+        if "preco" in mudou:                                  # ES2: histórico de preço
+            _anotar_preco(conexao, loja_id, carro_id, atual["preco"], novos["preco"])
+        if "status" in mudou and status in ("disponivel", "reservado"):
+            _limpar_balcao(conexao, loja_id, carro_id)        # voltou à venda: não é mais "vendido na loja"
         registrar("alterar_carro", loja_id, {c: atual[c] for c in mudou},
                   {**{c: novos[c] for c in mudou}, "carro": f"{marca} {modelo} {ano}"},
                   conexao=conexao, alvo=f"carro:{carro_id}")
@@ -194,6 +205,8 @@ def marcar_status(carro_id, status, loja_id):
             raise StatusInvalido(MENSAGEM_JA_VENDIDO)
         cursor.execute("UPDATE estoque SET status = ? WHERE id = ? AND loja_id = ?",
                        (status, carro_id, loja_id))
+        if status in ("disponivel", "reservado"):
+            _limpar_balcao(conexao, loja_id, carro_id)        # ES2
         conexao.commit()
     finally:
         conexao.close()
@@ -294,3 +307,155 @@ def ordenar_fotos(carro_id, enderecos, *, loja_id) -> list:
         raise FotosInvalidas(MENSAGEM_ORDEM)
     _regravar_fotos(carro, nova, loja_id)
     return nova
+
+
+# ------------------------------------------------------------ ES2 (Maratona 8): preço, ficha e balcão
+
+MOTIVO_MAX = 200
+MENSAGEM_SEM_MOTIVO = "Diga o motivo (ex.: vendido no balcão para um cliente que veio direto à loja)."
+
+
+class FichaInvalida(ValueError):
+    """Campo da ficha que não passou na validação do ramo (erros por campo em .campos)."""
+
+    def __init__(self, campos: dict):
+        super().__init__("Confira os campos da ficha.")
+        self.campos = campos
+
+
+def _quem() -> str:
+    from app.ator import exigir_ator
+    try:
+        return exigir_ator().pessoa[:80]
+    except Exception:
+        return "sistema"
+
+
+def _anotar_preco(conexao, loja_id, carro_id, antes, depois) -> None:
+    if depois is None:
+        return
+    conexao.execute("INSERT INTO precos_estoque (loja_id, veiculo_id, antes, depois, quem) VALUES (?, ?, ?, ?, ?)",
+                    (loja_id, carro_id, None if antes is None else float(antes), float(depois), _quem()))
+
+
+def _limpar_balcao(conexao, loja_id, carro_id) -> None:
+    conexao.execute("UPDATE estoque SET vendido_na_loja_em = NULL, vendido_na_loja_motivo = NULL, "
+                    "vendido_na_loja_por = NULL WHERE id = ? AND loja_id = ?", (carro_id, loja_id))
+
+
+def historico_de_preco(carro_id, *, loja_id) -> list[dict]:
+    """As mudanças de preço do carro, da mais nova para a mais velha (antes, depois, quando UTC, quem)."""
+    conexao = conectar()
+    try:
+        linhas = conexao.execute(
+            "SELECT antes, depois, quando, quem FROM precos_estoque WHERE loja_id = ? AND veiculo_id = ? "
+            "ORDER BY id DESC", (loja_id, carro_id)).fetchall()
+    finally:
+        conexao.close()
+    return [dict(l) for l in linhas]
+
+
+def _modulo_da_ficha(loja_id):
+    from app.segmentos import modulo_do_segmento, ramo_da_loja_id
+    try:
+        return modulo_do_segmento(ramo_da_loja_id(loja_id), "ficha")
+    except Exception:
+        return None
+
+
+def ler_ficha(carro: dict, *, loja_id) -> dict:
+    """A ficha do carro (todos os campos do ramo; vazio = None)."""
+    modulo = _modulo_da_ficha(loja_id)
+    if modulo is None:
+        return {}
+    try:
+        guardada = json.loads(carro.get("ficha") or "{}")
+    except ValueError:
+        guardada = {}
+    ficha = {nome: guardada.get(nome) for nome in modulo.NOMES}
+    for coluna in getattr(modulo, "COLUNAS_PROPRIAS", ()):
+        ficha[coluna] = carro.get(coluna)
+    return ficha
+
+
+def salvar_ficha(carro_id, dados: dict, *, loja_id) -> dict:
+    """Grava a ficha (validada pelo ramo). Exige ator; vai para o Registro. Devolve a ficha gravada."""
+    from app.registro import conferir_ator, registrar
+    conferir_ator(loja_id)
+    modulo = _modulo_da_ficha(loja_id)
+    if modulo is None:
+        raise FichaInvalida({"ficha": "Este ramo não tem ficha."})
+    limpa, erros = modulo.validar(dados)
+    if erros:
+        raise FichaInvalida(erros)
+    proprias = {c: limpa.pop(c) for c in getattr(modulo, "COLUNAS_PROPRIAS", ()) if c in limpa}
+    conexao = conectar()
+    try:
+        atual = conexao.execute("SELECT * FROM estoque WHERE id = ? AND loja_id = ?", (carro_id, loja_id)).fetchone()
+        if atual is None:
+            raise CarroNaoEncontrado("Carro não encontrado nesta loja.")
+        antes = ler_ficha(dict(atual), loja_id=loja_id)
+        texto = json.dumps({k: v for k, v in limpa.items() if v is not None}, ensure_ascii=False)
+        sets = ", ".join(["ficha = ?"] + [f"{c} = ?" for c in proprias])
+        conexao.execute(f"UPDATE estoque SET {sets} WHERE id = ? AND loja_id = ?",
+                        (texto if texto != "{}" else None, *proprias.values(), carro_id, loja_id))
+        depois = {**limpa, **proprias}
+        mudou = {k: v for k, v in depois.items() if antes.get(k) != v}
+        if mudou:
+            registrar("alterar_ficha", loja_id, {k: antes.get(k) for k in mudou}, mudou, conexao=conexao,
+                      alvo=f"carro:{carro_id}")
+        conexao.commit()
+    finally:
+        conexao.close()
+    return depois
+
+
+def vender_no_balcao(carro_id, motivo: str, *, loja_id) -> str:
+    """"Vendido na loja" (balcão, sem conversa): o carro fica indisponível NA HORA (o assistente para de
+    oferecer e as retomadas o tratam como vendido) e guarda motivo, quando e quem. NÃO é venda registrada:
+    não entra em vendas nem no resultado (para isso: Registrar venda, na conversa do cliente)."""
+    from app.registro import conferir_ator, registrar
+    conferir_ator(loja_id)
+    motivo = " ".join(str(motivo or "").split())
+    if not motivo:
+        raise StatusInvalido(MENSAGEM_SEM_MOTIVO)
+    if len(motivo) > MOTIVO_MAX:
+        raise StatusInvalido(f"Motivo: no máximo {MOTIVO_MAX} caracteres.")
+    conexao = conectar()
+    try:
+        atual = conexao.execute("SELECT status, marca, modelo, ano FROM estoque WHERE id = ? AND loja_id = ?",
+                                (carro_id, loja_id)).fetchone()
+        if atual is None:
+            raise CarroNaoEncontrado("Carro não encontrado nesta loja.")
+        if atual["status"] == VENDIDO:
+            raise StatusInvalido(MENSAGEM_JA_VENDIDO)
+        conexao.execute("UPDATE estoque SET status = 'indisponivel', vendido_na_loja_em = agora_texto(), "
+                        "vendido_na_loja_motivo = ?, vendido_na_loja_por = ? WHERE id = ? AND loja_id = ?",
+                        (motivo, _quem(), carro_id, loja_id))
+        registrar("vendido_na_loja", loja_id, {"status": atual["status"]},
+                  {"status": "indisponivel", "motivo": motivo,
+                   "carro": f"{atual['marca']} {atual['modelo']} {atual['ano']}"},
+                  conexao=conexao, alvo=f"carro:{carro_id}")
+        conexao.commit()
+    finally:
+        conexao.close()
+    return "Marcado como vendido na loja."
+
+
+
+def campos_da_ficha(*, loja_id) -> list[dict]:
+    """Os campos da ficha do ramo da loja, para as telas: [{campo, rotulo, tipo, opcoes}] (vazio = sem ficha)."""
+    modulo = _modulo_da_ficha(loja_id)
+    if modulo is None:
+        return []
+    opcoes = getattr(modulo, "OPCOES", {})
+    return [{"campo": c, "rotulo": r, "tipo": t, "opcoes": list(opcoes.get(c, ())) or None}
+            for c, r, t in modulo.CAMPOS]
+
+
+def vendido_na_loja(carro: dict) -> dict | None:
+    """{motivo, quando (UTC), quem} se o carro saiu numa venda de balcão; senão None."""
+    if not carro.get("vendido_na_loja_em"):
+        return None
+    return {"motivo": carro.get("vendido_na_loja_motivo") or "", "quando": carro["vendido_na_loja_em"],
+            "quem": carro.get("vendido_na_loja_por") or ""}

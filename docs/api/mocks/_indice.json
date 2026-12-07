@@ -508,5 +508,143 @@
     "metodo": "put",
     "status": "",
     "tipo": "pedido"
+  },
+  "estoque_importacao_previa__planilha.json": {
+    "rota": "/estoque/importacao/previa",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_importacao_previa__arquivo_invalido.json": {
+    "rota": "/estoque/importacao/previa",
+    "metodo": "post",
+    "status": "422",
+    "tipo": "resposta"
+  },
+  "estoque_importacao_previa_texto__ok.json": {
+    "rota": "/estoque/importacao/previa-texto",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "pedido_estoque_importacao_previa_texto.json": {
+    "rota": "/estoque/importacao/previa-texto",
+    "metodo": "post",
+    "status": "",
+    "tipo": "pedido"
+  },
+  "pedido_estoque_importacao_confirmar.json": {
+    "rota": "/estoque/importacao/confirmar",
+    "metodo": "post",
+    "status": "",
+    "tipo": "pedido"
+  },
+  "estoque_importacao_confirmar__ok.json": {
+    "rota": "/estoque/importacao/confirmar",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_importacao_ultima__com_dados.json": {
+    "rota": "/estoque/importacao/ultima",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_importacao_ultima__vazia.json": {
+    "rota": "/estoque/importacao/ultima",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_importacao_desfazer__ok.json": {
+    "rota": "/estoque/importacao/desfazer",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_importacao_desfazer__nada.json": {
+    "rota": "/estoque/importacao/desfazer",
+    "metodo": "post",
+    "status": "422",
+    "tipo": "resposta"
+  },
+  "estoque_ficha__ok.json": {
+    "rota": "/estoque/{id}/ficha",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_ficha__vazia.json": {
+    "rota": "/estoque/{id}/ficha",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "pedido_estoque_ficha.json": {
+    "rota": "/estoque/{id}/ficha",
+    "metodo": "put",
+    "status": "200",
+    "tipo": "pedido"
+  },
+  "estoque_ficha_salvar__ok.json": {
+    "rota": "/estoque/{id}/ficha",
+    "metodo": "put",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_ficha_salvar__invalida.json": {
+    "rota": "/estoque/{id}/ficha",
+    "metodo": "put",
+    "status": "422",
+    "tipo": "resposta"
+  },
+  "pedido_estoque_vendido_na_loja.json": {
+    "rota": "/estoque/{id}/vendido-na-loja",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "pedido"
+  },
+  "estoque_vendido_na_loja__ok.json": {
+    "rota": "/estoque/{id}/vendido-na-loja",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_vendido_na_loja__sem_motivo.json": {
+    "rota": "/estoque/{id}/vendido-na-loja",
+    "metodo": "post",
+    "status": "422",
+    "tipo": "resposta"
+  },
+  "pedido_estoque_fotos_em_massa_previa.json": {
+    "rota": "/estoque/fotos-em-massa/previa",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "pedido"
+  },
+  "estoque_fotos_em_massa_previa__ok.json": {
+    "rota": "/estoque/fotos-em-massa/previa",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_fotos_em_massa_previa__demais.json": {
+    "rota": "/estoque/fotos-em-massa/previa",
+    "metodo": "post",
+    "status": "422",
+    "tipo": "resposta"
+  },
+  "estoque_fotos_em_massa__ok.json": {
+    "rota": "/estoque/fotos-em-massa",
+    "metodo": "post",
+    "status": "201",
+    "tipo": "resposta"
+  },
+  "estoque_fotos_em_massa__sem_carro.json": {
+    "rota": "/estoque/fotos-em-massa",
+    "metodo": "post",
+    "status": "422",
+    "tipo": "resposta"
   }
 }

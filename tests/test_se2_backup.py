@@ -99,10 +99,15 @@ def test_nao_mistura_com_banco_que_ja_existe(ambiente):
         backup.restaurar(arquivo, destino)
 
 
-def test_destino_r2_fica_para_o_servidor(ambiente, monkeypatch):
+def test_destino_r2_sem_as_variaveis_fica_desligado(ambiente, monkeypatch):
+    """OC2 (Maratona 8): o R2 passou a existir (app/backup_diario.DestinoNuvem), ligado só pelas
+    variáveis LEO_BACKUP_NUVEM_*. Sem elas: erro claro, nada é enviado."""
     url, _ = ambiente
     monkeypatch.setenv("LEO_BACKUP_DESTINO", "r2")
-    with pytest.raises(backup.ErroBackup, match="servidor"):
+    for nome in ("LEO_BACKUP_NUVEM_ENDPOINT", "LEO_BACKUP_NUVEM_BALDE", "LEO_BACKUP_NUVEM_CHAVE_ID",
+                 "LEO_BACKUP_NUVEM_SEGREDO"):
+        monkeypatch.delenv(nome, raising=False)
+    with pytest.raises(backup.ErroBackup, match="faltam variáveis"):
         backup.fazer_backup(url)
 
 

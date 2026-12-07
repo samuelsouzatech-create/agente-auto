@@ -70,3 +70,5 @@ def criar_app() -> FastAPI:
 
 load_dotenv()
 app = criar_app()
+from app import erros as _erros  # noqa: E402
+_erros.instalar("api-painel")    # OC2: erros vão ao serviço de erros (desligado sem LEO_ERROS_DSN)

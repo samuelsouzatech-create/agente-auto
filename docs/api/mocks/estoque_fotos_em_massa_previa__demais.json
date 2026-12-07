@@ -1,0 +1,7 @@
+{
+  "codigo": "invalido",
+  "mensagem": "No máximo 200 fotos por vez.",
+  "campos": {
+    "nomes": "No máximo 200 fotos por vez."
+  }
+}

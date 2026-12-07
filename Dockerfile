@@ -22,6 +22,11 @@ ENV PATH=/opt/leo/bin:$PATH \
     TZ=UTC \
     FOTOS_PASTA=/app/fotos_deposito
 
+# OC2 (Maratona 8): pg_dump/pg_restore 17 para o backup automático diário (peça "backup").
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends postgresql-client-17 \
+ && rm -rf /var/lib/apt/lists/*
+
 # Usuário comum (sem poder de administrador). Número fixo (1000) para os volumes.
 RUN groupadd --gid 1000 leo \
  && useradd --uid 1000 --gid leo --home-dir /app --no-create-home --shell /usr/sbin/nologin leo
@@ -32,8 +37,8 @@ WORKDIR /app
 COPY --chown=leo:leo . /app
 
 # Pastas que viram volumes (banco de vetores, depósito de fotos, logs): do usuário leo.
-RUN mkdir -p /app/chroma_db /app/fotos_deposito /app/logs /app/.streamlit \
- && chown -R leo:leo /app/chroma_db /app/fotos_deposito /app/logs /app/.streamlit
+RUN mkdir -p /app/chroma_db /app/fotos_deposito /app/logs /app/.streamlit /app/backups \
+ && chown -R leo:leo /app/chroma_db /app/fotos_deposito /app/logs /app/.streamlit /app/backups
 
 USER leo
 

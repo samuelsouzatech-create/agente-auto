@@ -8,10 +8,14 @@ avisa é o vigia. Rodar à mão: python -m app.vigia (fica rodando) ou python -m
 O que ele confere (as regras são as MESMAS da Visão geral do operador, app/visao_geral.py):
 - banco: o PostgreSQL responde a uma consulta;
 - redis: o Redis responde ao ping;
-- relógio: o sinal de vida no Redis está vermelho (parado ou sem girar há 2 min);
+- relógio: o sinal de vida no Redis está vermelho (parado ou sem girar há 2 min); e (OC1) cada vez que
+  o relógio PARA sem ser de propósito ou RETOMA a trava vencida, um aviso com o motivo (o relógio anota
+  em app/jobs/batimento.registrar_evento);
 - webhook: canal de uma loja No ar sem mensagem de cliente há muito mais tempo que o normal DELA
   (5 vezes o intervalo médio, no mínimo 18 h: a regra do "canal parado" da Visão geral);
 - IA: 3 erros ou mais da IA na última hora (o vermelho da Visão geral);
+- backup (OC2): o backup automático do dia falhou, não rodou (último certo com mais de 26 h) ou a
+  conferência semanal da restauração falhou (app/backup_diario.problemas);
 - peças do Docker: cada peça responde no endereço de saúde dela, pela rede interna (VIGIA_PECAS).
   O vigia NÃO usa o docker.sock (dar o socket a um contêiner é dar a máquina inteira).
 
@@ -37,7 +41,7 @@ SINAL = os.environ.get("VIGIA_SINAL", "/tmp/leo_vigia_ok")    # a saúde do Dock
 INTERVALO_S = 60
 PECAS_PADRAO = ("webhook=http://webhook:8000/,api-painel=http://api-painel:8001/api/v1/saude,"
                 "operador=http://operador:8502/_stcore/health,porteiro=http://porteiro:80/")
-NOMES = {"banco": "Banco de dados", "redis": "Redis (memória rápida)", "relogio": "Relógio",
+NOMES = {"backup": "Backup automático", "backup_conferencia": "Conferência do backup", "banco": "Banco de dados", "redis": "Redis (memória rápida)", "relogio": "Relógio",
          "ia": "IA"}
 
 
@@ -103,6 +107,11 @@ def conferir(agora: datetime | None = None, *, cliente_redis=None, banco_ok: Cal
         if relogio["nivel"] == vg.VERMELHO:
             problemas["relogio"] = (f"Relógio parado ({relogio['texto']}). Avisos de chamado, alerta de "
                                     "gasto e retomadas não estão rodando.")
+        try:                                    # OC2: backup do dia que falhou ou não rodou
+            from app import backup_diario
+            problemas.update(backup_diario.problemas(backup_diario.ler_estado(cliente_redis), agora))
+        except Exception as erro:
+            problemas["backup"] = f"Não consegui conferir o backup ({type(erro).__name__})."
 
     if banco:
         try:
@@ -151,6 +160,7 @@ class Vigia:
     repetir_s: int = REPETIR_S
     abertos: dict = field(default_factory=dict)        # chave -> texto do problema avisado
     ultimo_aviso: dict = field(default_factory=dict)   # chave -> quando (segundos) avisou por último
+    visto_relogio: int | None = None                   # OC1: último evento do relógio já visto
 
     def rodada(self, problemas: dict[str, str], agora_s: float | None = None) -> list[str]:
         """Recebe os problemas de agora e manda o que precisa. Devolve os textos enviados."""
@@ -178,6 +188,37 @@ class Vigia:
             except Exception as erro:
                 print(f"[Vigia] Erro ao avisar: {type(erro).__name__}")
         return enviados
+
+    def eventos_do_relogio(self, cliente) -> list[str]:
+        """OC1 (Maratona 8): o relógio anota no Redis por que parou ou retomou (app/jobs/batimento.py).
+        Devolve (e manda) os avisos dos eventos NOVOS: parada que não foi de propósito (código diferente
+        de 0) e retomada da trava vencida. A primeira leitura só marca onde está (o que aconteceu antes
+        do vigia ligar não é avisado). Cada evento é avisado uma vez."""
+        from app.jobs import batimento
+        try:
+            eventos = batimento.ler_eventos(cliente)
+        except Exception:
+            return []
+        maior = max((int(e.get("n") or 0) for e in eventos), default=0)
+        if self.visto_relogio is None:
+            self.visto_relogio = maior
+            return []
+        novos = sorted((e for e in eventos if int(e.get("n") or 0) > self.visto_relogio),
+                       key=lambda e: int(e.get("n") or 0))
+        self.visto_relogio = max(self.visto_relogio, maior)
+        textos = []
+        for e in novos:
+            if e.get("tipo") == "retomou":
+                textos.append(f"[Léo] O relógio retomou sozinho às {e.get('quando')} (UTC): {e.get('motivo')}.")
+            elif int(e.get("codigo") or 0) != 0:
+                textos.append(f"[Léo] O relógio parou (código {e.get('codigo')}) às {e.get('quando')} (UTC): "
+                              f"{e.get('motivo')}. O Docker religa sozinho; confira na Visão geral se voltou.")
+        for texto in textos:
+            try:
+                self.enviar(texto)
+            except Exception as erro:
+                print(f"[Vigia] Erro ao avisar: {type(erro).__name__}")
+        return textos
 
     def _rotulo(self, chave: str, nome: str) -> str:
         if chave.startswith("peca:"):
@@ -209,6 +250,11 @@ def main(argv=None) -> int:
                 vigia.rodada(conferir())
             except Exception as erro:
                 print(f"[Vigia] Erro na conferência: {type(erro).__name__}")
+            try:                                        # OC1: o relógio parou ou retomou (com o motivo)
+                from app import visao_geral as vg
+                vigia.eventos_do_relogio(vg.cliente_redis())
+            except Exception as erro:
+                print(f"[Vigia] Erro ao ler os eventos do relógio: {type(erro).__name__}")
             marcar_sinal()
             if args.uma_vez:
                 break
@@ -221,4 +267,6 @@ def main(argv=None) -> int:
 if __name__ == "__main__":
     import banco as _banco                  # SE3: este programa vê todas as lojas (modo sistema)
     _banco.declarar_sistema("app/vigia.py")
+    from app import erros as _erros
+    _erros.instalar("vigia")                # OC2: serviço de erros (desligado sem LEO_ERROS_DSN)
     raise SystemExit(main())
