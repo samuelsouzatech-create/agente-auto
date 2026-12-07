@@ -1,0 +1,21 @@
+{
+  "aviso": "“No mês” mostra só o que ficou gravado. Pulos passageiros (fora do horário, limite do mês, carência) não ficam guardados depois que passam.",
+  "totais": [
+    {
+      "tipo": "remarketing",
+      "rotulo": "Retomada",
+      "total": 0
+    },
+    {
+      "tipo": "pos_venda",
+      "rotulo": "Pós-venda",
+      "total": 0
+    },
+    {
+      "tipo": "reativacao",
+      "rotulo": "Reativação",
+      "total": 0
+    }
+  ],
+  "linhas": []
+}

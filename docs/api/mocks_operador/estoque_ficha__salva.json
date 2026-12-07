@@ -1,0 +1,111 @@
+{
+  "id": 1,
+  "titulo": "Chevrolet Onix LT 2021",
+  "situacao": "disponivel",
+  "rotulo_situacao": "Disponível",
+  "preco_texto": "R$ 67.900,00",
+  "vendido": false,
+  "fotos": 0,
+  "versao": {
+    "marca": "Chevrolet",
+    "modelo": "Onix LT",
+    "ano": 2021,
+    "km": 45000,
+    "cor": "Prata",
+    "cambio": "Manual",
+    "preco": 67900.0,
+    "status": "disponivel",
+    "fotos": ""
+  },
+  "campos_da_ficha": [
+    {
+      "campo": "versao",
+      "rotulo": "Versão",
+      "tipo": "texto",
+      "opcoes": null
+    },
+    {
+      "campo": "motor",
+      "rotulo": "Motor",
+      "tipo": "texto",
+      "opcoes": null
+    },
+    {
+      "campo": "combustivel",
+      "rotulo": "Combustível",
+      "tipo": "opcao",
+      "opcoes": [
+        "Flex",
+        "Gasolina",
+        "Etanol",
+        "Diesel",
+        "Híbrido",
+        "Elétrico"
+      ]
+    },
+    {
+      "campo": "portas",
+      "rotulo": "Portas",
+      "tipo": "inteiro",
+      "opcoes": null
+    },
+    {
+      "campo": "opcionais",
+      "rotulo": "Opcionais",
+      "tipo": "texto_longo",
+      "opcoes": null
+    },
+    {
+      "campo": "final_placa",
+      "rotulo": "Final da placa",
+      "tipo": "texto",
+      "opcoes": null
+    },
+    {
+      "campo": "laudo_cautelar",
+      "rotulo": "Laudo cautelar",
+      "tipo": "sim_nao",
+      "opcoes": null
+    },
+    {
+      "campo": "ipva_pago",
+      "rotulo": "IPVA pago",
+      "tipo": "sim_nao",
+      "opcoes": null
+    },
+    {
+      "campo": "observacoes",
+      "rotulo": "Observações",
+      "tipo": "texto_longo",
+      "opcoes": null
+    }
+  ],
+  "ficha": {
+    "versao": null,
+    "motor": null,
+    "combustivel": null,
+    "portas": null,
+    "opcionais": null,
+    "final_placa": null,
+    "laudo_cautelar": null,
+    "ipva_pago": null,
+    "observacoes": null
+  },
+  "historico_de_preco": [
+    {
+      "quando": "hoje 15:36",
+      "quem": "Operador Exemplo",
+      "antes": "R$ 69.900,00",
+      "depois": "R$ 67.900,00"
+    },
+    {
+      "quando": "hoje 15:36",
+      "quem": "Operador Exemplo",
+      "antes": null,
+      "depois": "R$ 69.900,00"
+    }
+  ],
+  "vendido_na_loja": null,
+  "fotos_do_deposito": [],
+  "mensagem": "Ficha salva."
+}

@@ -1,0 +1,193 @@
+{
+  "slug": "regras",
+  "titulo": "Regras das mensagens",
+  "nota": "Envio de verdade desligado: o sistema faz tudo, menos enviar. Ligado: só envia se o envio também estiver liberado no servidor. Mudou aqui, vale na próxima rodada do relógio.",
+  "texto_confirmar": "Valores confirmados com a loja ou no contrato (tira a marca 'a confirmar')",
+  "versao": 1,
+  "ultima_alteracao": null,
+  "a_confirmar": 12,
+  "campos": [
+    {
+      "chave": "modo_sombra",
+      "rotulo": "Modo sombra: o assistente só sugere, não envia nada",
+      "tipo": "sim_nao",
+      "ajuda": "Ligado: o assistente lê as mensagens e guarda a resposta que daria, mas não manda nada ao cliente (nem retomada, pós-venda ou fotos). As sugestões somem depois de 30 dias.",
+      "padrao": "desligado",
+      "opcoes": [],
+      "valor": false,
+      "a_confirmar": true,
+      "so_operador": true,
+      "grupo": "Envios"
+    },
+    {
+      "chave": "envio_real.remarketing",
+      "rotulo": "Retomadas: envio real",
+      "tipo": "sim_nao",
+      "ajuda": "Desligado: só simula e mostra na tela o que sairia.",
+      "padrao": "desligado",
+      "opcoes": [],
+      "valor": false,
+      "a_confirmar": true,
+      "so_operador": true,
+      "grupo": "Envios"
+    },
+    {
+      "chave": "envio_real.pos_venda",
+      "rotulo": "Pós-venda: envio real",
+      "tipo": "sim_nao",
+      "ajuda": "Desligado: só simula e mostra na tela o que sairia.",
+      "padrao": "desligado",
+      "opcoes": [],
+      "valor": false,
+      "a_confirmar": true,
+      "so_operador": true,
+      "grupo": "Envios"
+    },
+    {
+      "chave": "envio_real.reativacao",
+      "rotulo": "Reativação da base: envio real",
+      "tipo": "sim_nao",
+      "ajuda": "Desligado: só simula e mostra na tela o que sairia.",
+      "padrao": "desligado",
+      "opcoes": [],
+      "valor": false,
+      "a_confirmar": true,
+      "so_operador": true,
+      "grupo": "Envios"
+    },
+    {
+      "chave": "remarketing.intervalos_h",
+      "rotulo": "Intervalos entre toques (horas)",
+      "tipo": "lista_numeros",
+      "ajuda": "Separados por vírgula: o 2º e o 3º números são as horas até o 2º e o 3º toques (padrão \"48, 48, 120\"; o 1º toque usa o campo próprio). Cada um com no mínimo 24.",
+      "padrao": "48, 48, 120",
+      "opcoes": [],
+      "valor": "48, 48, 120",
+      "a_confirmar": true,
+      "so_operador": true,
+      "grupo": "Remarketing"
+    },
+    {
+      "chave": "remarketing.max_toques",
+      "rotulo": "Máximo de toques por lead",
+      "tipo": "inteiro",
+      "ajuda": "No máximo 3 (regra do produto).",
+      "padrao": "3",
+      "opcoes": [],
+      "valor": 3,
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Remarketing"
+    },
+    {
+      "chave": "remarketing.horario_envio",
+      "rotulo": "Horário de envio",
+      "tipo": "horario",
+      "ajuda": "Entre 08:00 e 21:00.",
+      "padrao": "09:00-19:00",
+      "opcoes": [],
+      "valor": "09:00-19:00",
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Remarketing"
+    },
+    {
+      "chave": "remarketing.dias_envio",
+      "rotulo": "Dias de envio",
+      "tipo": "dias",
+      "ajuda": "",
+      "padrao": "Seg, Ter, Qua, Qui, Sex, Sáb",
+      "opcoes": [
+        {
+          "valor": "Seg",
+          "rotulo": "Seg"
+        },
+        {
+          "valor": "Ter",
+          "rotulo": "Ter"
+        },
+        {
+          "valor": "Qua",
+          "rotulo": "Qua"
+        },
+        {
+          "valor": "Qui",
+          "rotulo": "Qui"
+        },
+        {
+          "valor": "Sex",
+          "rotulo": "Sex"
+        },
+        {
+          "valor": "Sáb",
+          "rotulo": "Sáb"
+        },
+        {
+          "valor": "Dom",
+          "rotulo": "Dom"
+        }
+      ],
+      "valor": [
+        "Seg",
+        "Ter",
+        "Qua",
+        "Qui",
+        "Sex",
+        "Sáb"
+      ],
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Remarketing"
+    },
+    {
+      "chave": "remarketing.carencia_dias",
+      "rotulo": "Dias sem retomada depois do atendimento",
+      "tipo": "inteiro",
+      "ajuda": "Conta do dia em que o vendedor atendeu ou a visita foi marcada. 0 = sem pausa.",
+      "padrao": "7",
+      "opcoes": [],
+      "valor": 7,
+      "a_confirmar": true,
+      "so_operador": true,
+      "grupo": "Remarketing"
+    },
+    {
+      "chave": "pos_venda.revisao_meses",
+      "rotulo": "Revisão: a cada quantos meses",
+      "tipo": "inteiro",
+      "ajuda": "",
+      "padrao": "6",
+      "opcoes": [],
+      "valor": 6,
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Pós-venda"
+    },
+    {
+      "chave": "pos_venda.troca_avista_meses",
+      "rotulo": "Reabordar troca (compra à vista) após quantos meses",
+      "tipo": "inteiro",
+      "ajuda": "",
+      "padrao": "12",
+      "opcoes": [],
+      "valor": 12,
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Pós-venda"
+    },
+    {
+      "chave": "pos_venda.troca_financiado_meses_restantes",
+      "rotulo": "Reabordar troca (financiada) quando faltarem quantos meses",
+      "tipo": "inteiro",
+      "ajuda": "",
+      "padrao": "12",
+      "opcoes": [],
+      "valor": 12,
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Pós-venda"
+    }
+  ],
+  "pode_desfazer": false,
+  "desfazer": null
+}

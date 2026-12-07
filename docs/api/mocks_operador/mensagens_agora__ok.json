@@ -1,0 +1,33 @@
+{
+  "chave_geral": {
+    "texto": "Envio real DESLIGADO no servidor: nenhuma mensagem automática sai de verdade, em nenhuma loja, até quem cuida do servidor ligar.",
+    "tudo_ligado": false
+  },
+  "podem_agora": 0,
+  "modo": "Simulação",
+  "limite": {
+    "usados": 0,
+    "limite": null,
+    "texto": "0 (limite não definido)"
+  },
+  "reativacao_hoje": {
+    "usados": 0,
+    "limite": 30
+  },
+  "resumo": [
+    {
+      "situacao": "Remarketing desligado nesta loja",
+      "clientes": 1
+    }
+  ],
+  "itens": [
+    {
+      "cliente": "Cliente sem nome (…0001)",
+      "canal": "Telegram",
+      "situacao": "Remarketing desligado nesta loja",
+      "pode": false,
+      "proximo_contato": "—",
+      "toque": null
+    }
+  ]
+}

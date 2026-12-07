@@ -1,0 +1,25 @@
+{
+  "situacao": {
+    "rotulo": "Em teste",
+    "pode_agir": true,
+    "texto": "Loja Em teste: você pode agir por ela. Tudo o que fizer aqui fica no Registro como feito pelo operador.",
+    "agente": "Léo"
+  },
+  "numeros": {
+    "esperando": 0,
+    "com_vendedor": 0,
+    "conversas": 1
+  },
+  "conversas": [
+    {
+      "lead_id": "5581999990001",
+      "nome": "Cliente sem nome (…0001)",
+      "origem": "Telegram",
+      "estado": "ativo",
+      "estado_rotulo": "Léo atendendo",
+      "vendedor": null,
+      "motivo": "",
+      "ultima": "hoje 15:36"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "situacao": {
+    "rotulo": "Em teste",
+    "pode_agir": true,
+    "texto": "Loja Em teste: você pode agir por ela. Tudo o que fizer aqui fica no Registro como feito pelo operador.",
+    "agente": "Léo"
+  },
+  "pausa": {
+    "pausado": true,
+    "texto": "Envios pausados por Operador Exemplo (operador) · hoje 15:36 — Feriado"
+  },
+  "fila": [],
+  "marcados": [],
+  "pausas": [
+    {
+      "quando": "hoje 15:36",
+      "acao": "Pausou",
+      "quem": "Operador Exemplo",
+      "papel": "operador",
+      "motivo": "Feriado"
+    }
+  ],
+  "mensagem": "Envios pausados. O atendimento de quem escreve continua normal."
+}

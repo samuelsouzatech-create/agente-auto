@@ -1,0 +1,25 @@
+{
+  "resumo": {
+    "contatos": 0,
+    "com_consentimento": 0,
+    "compras": 0
+  },
+  "aviso_nada_enviado": "Nada é enviado a ninguém nesta tela. A importação apenas registra os contatos e as compras anteriores na base da loja.",
+  "aviso_consentimento": "A loja declara que possui autorização dos clientes desta planilha para receber mensagens pelo WhatsApp. A loja é responsável por essa declaração. Sem a declaração, os contatos ficam guardados e o assistente os reconhece quando escreverem, mas a loja não manda mensagem por iniciativa própria para eles.",
+  "rotulo_consentimento": "Confirmo, em nome da loja, que temos autorização dos clientes importados para receber mensagens pelo WhatsApp.",
+  "importacoes": [
+    {
+      "id": 1,
+      "quando": "hoje 15:36",
+      "arquivo": "base.csv",
+      "quem": "Operador Exemplo",
+      "contatos_novos": 2,
+      "contatos_atualizados": 0,
+      "compras": 1,
+      "recusadas": 1,
+      "autorizacao": true,
+      "desfeita": "hoje 15:36"
+    }
+  ],
+  "mensagem": "Importação desfeita: 2 contato(s) e 1 compra(s) apagados."
+}

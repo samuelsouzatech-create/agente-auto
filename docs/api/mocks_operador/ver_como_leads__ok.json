@@ -1,0 +1,50 @@
+{
+  "agente": "Léo",
+  "etapas": [
+    {
+      "etapa": "novo",
+      "rotulo": "Novo",
+      "total": 0
+    },
+    {
+      "etapa": "em_conversa",
+      "rotulo": "Em conversa",
+      "total": 0
+    },
+    {
+      "etapa": "pediu_tempo",
+      "rotulo": "Pediu tempo",
+      "total": 0
+    },
+    {
+      "etapa": "com_vendedor",
+      "rotulo": "Com vendedor",
+      "total": 0
+    },
+    {
+      "etapa": "visita_marcada",
+      "rotulo": "Visita marcada",
+      "total": 0
+    },
+    {
+      "etapa": "venda_registrada",
+      "rotulo": "Venda registrada",
+      "total": 1
+    },
+    {
+      "etapa": "nao_seguiu",
+      "rotulo": "Não seguiu",
+      "total": 0
+    }
+  ],
+  "leads": [
+    {
+      "cliente": "Cliente sem nome (…0001)",
+      "interesse": "Chevrolet Onix LT 2021",
+      "origem": "Telegram",
+      "ultimo_contato": "hoje 15:36",
+      "etapa": "Venda registrada",
+      "proximo_passo": "Venda concluída"
+    }
+  ]
+}

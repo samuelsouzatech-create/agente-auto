@@ -16,7 +16,8 @@
       "opcoes": [],
       "valor": "",
       "a_confirmar": true,
-      "so_operador": false
+      "so_operador": false,
+      "grupo": "Dados"
     }
   ],
   "pode_desfazer": false,

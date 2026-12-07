@@ -1,0 +1,23 @@
+{
+  "recados": [
+    {
+      "id": 2,
+      "texto": "Loja fechada no feriado",
+      "situacao": "Ativo",
+      "validade": "09/12",
+      "autor": "Dono Exemplo",
+      "criado_em": "hoje 15:36",
+      "pode_desativar": true
+    },
+    {
+      "id": 1,
+      "texto": "Revisão grátis para quem fechar esta semana",
+      "situacao": "Desativado",
+      "validade": "12/12",
+      "autor": "Dono Exemplo",
+      "criado_em": "hoje 15:36",
+      "pode_desativar": false
+    }
+  ],
+  "mensagem": "Recado desativado: o assistente não comenta mais com os clientes."
+}

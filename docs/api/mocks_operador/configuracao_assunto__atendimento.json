@@ -16,7 +16,8 @@
       "opcoes": [],
       "valor": "09:00-18:00",
       "a_confirmar": true,
-      "so_operador": false
+      "so_operador": false,
+      "grupo": "Atendimento"
     },
     {
       "chave": "atendimento.dias_humano",
@@ -63,7 +64,8 @@
         "Sáb"
       ],
       "a_confirmar": true,
-      "so_operador": false
+      "so_operador": false,
+      "grupo": "Atendimento"
     },
     {
       "chave": "atendimento.horario_semana",
@@ -74,7 +76,8 @@
       "opcoes": [],
       "valor": "",
       "a_confirmar": true,
-      "so_operador": false
+      "so_operador": false,
+      "grupo": "Atendimento"
     },
     {
       "chave": "atendimento.debounce_s",
@@ -85,7 +88,8 @@
       "opcoes": [],
       "valor": 8.0,
       "a_confirmar": true,
-      "so_operador": false
+      "so_operador": false,
+      "grupo": "Atendimento"
     },
     {
       "chave": "atendimento.aguardando_vendedor",
@@ -109,7 +113,8 @@
       ],
       "valor": "meio_termo",
       "a_confirmar": true,
-      "so_operador": false
+      "so_operador": false,
+      "grupo": "Atendimento"
     }
   ],
   "pode_desfazer": true,

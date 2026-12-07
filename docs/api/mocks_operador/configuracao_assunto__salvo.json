@@ -6,7 +6,7 @@
   "versao": 2,
   "ultima_alteracao": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 15:01"
+    "quando": "hoje 15:35"
   },
   "a_confirmar": 4,
   "campos": [
@@ -19,7 +19,8 @@
       "opcoes": [],
       "valor": "Lia",
       "a_confirmar": false,
-      "so_operador": false
+      "so_operador": false,
+      "grupo": "Identidade"
     },
     {
       "chave": "cidade",
@@ -30,7 +31,8 @@
       "opcoes": [],
       "valor": "",
       "a_confirmar": true,
-      "so_operador": false
+      "so_operador": false,
+      "grupo": "Identidade"
     },
     {
       "chave": "endereco",
@@ -41,7 +43,8 @@
       "opcoes": [],
       "valor": "Rua do Exemplo, 100, Boa Vista",
       "a_confirmar": false,
-      "so_operador": false
+      "so_operador": false,
+      "grupo": "Identidade"
     },
     {
       "chave": "aceita_troca",
@@ -65,7 +68,8 @@
       ],
       "valor": "nao_informado",
       "a_confirmar": true,
-      "so_operador": false
+      "so_operador": false,
+      "grupo": "Identidade"
     },
     {
       "chave": "tom",
@@ -76,7 +80,8 @@
       "opcoes": [],
       "valor": "simples, cordial e direto",
       "a_confirmar": true,
-      "so_operador": false
+      "so_operador": false,
+      "grupo": "Identidade"
     },
     {
       "chave": "fuso",
@@ -87,13 +92,14 @@
       "opcoes": [],
       "valor": "America/Recife",
       "a_confirmar": true,
-      "so_operador": false
+      "so_operador": false,
+      "grupo": "Identidade"
     }
   ],
   "pode_desfazer": true,
   "desfazer": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 15:01",
+    "quando": "hoje 15:35",
     "itens": [
       {
         "rotulo": "Nome do agente",

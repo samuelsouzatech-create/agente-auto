@@ -83,6 +83,30 @@
     "status": "422",
     "tipo": "resposta"
   },
+  "clientes__ok.json": {
+    "rota": "/lojas/{loja_id}/clientes",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "clientes_desfazer__ok.json": {
+    "rota": "/lojas/{loja_id}/clientes/importacoes/{importacao_id}/desfazer",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "clientes_importar__ok.json": {
+    "rota": "/lojas/{loja_id}/clientes/importar",
+    "metodo": "post",
+    "status": "201",
+    "tipo": "resposta"
+  },
+  "clientes_previa__ok.json": {
+    "rota": "/lojas/{loja_id}/clientes/previa",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
   "configuracao__ok.json": {
     "rota": "/lojas/{loja_id}/configuracao",
     "metodo": "get",
@@ -131,6 +155,12 @@
     "status": "422",
     "tipo": "resposta"
   },
+  "configuracao_assunto__regras.json": {
+    "rota": "/lojas/{loja_id}/configuracao/{slug}",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
   "configuracao_assunto__salvo.json": {
     "rota": "/lojas/{loja_id}/configuracao/{slug}",
     "metodo": "put",
@@ -139,6 +169,78 @@
   },
   "configuracao_desfazer__ok.json": {
     "rota": "/lojas/{loja_id}/configuracao/{slug}/desfazer",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "conhecimento__criado.json": {
+    "rota": "/lojas/{loja_id}/conhecimento",
+    "metodo": "post",
+    "status": "201",
+    "tipo": "resposta"
+  },
+  "conhecimento__ok.json": {
+    "rota": "/lojas/{loja_id}/conhecimento",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "conhecimento_apagar__ok.json": {
+    "rota": "/lojas/{loja_id}/conhecimento/{doc_id}/apagar",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "conhecimento_consulta__ok.json": {
+    "rota": "/lojas/{loja_id}/conhecimento/atualizar-consulta",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "conhecimento_desfazer__ok.json": {
+    "rota": "/lojas/{loja_id}/conhecimento/desfazer",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "conhecimento_documento__conflito.json": {
+    "rota": "/lojas/{loja_id}/conhecimento/{doc_id}",
+    "metodo": "put",
+    "status": "409",
+    "tipo": "resposta"
+  },
+  "conhecimento_documento__salvo.json": {
+    "rota": "/lojas/{loja_id}/conhecimento/{doc_id}",
+    "metodo": "put",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "custos_12_meses__ok.json": {
+    "rota": "/custos/12-meses",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "custos__ok.json": {
+    "rota": "/custos",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "custos_precos__apagado.json": {
+    "rota": "/custos/precos/{preco_id}",
+    "metodo": "delete",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "custos_precos__salvo.json": {
+    "rota": "/custos/precos",
+    "metodo": "post",
+    "status": "201",
+    "tipo": "resposta"
+  },
+  "custos_recalcular__ok.json": {
+    "rota": "/custos/recalcular",
     "metodo": "post",
     "status": "200",
     "tipo": "resposta"
@@ -209,6 +311,90 @@
     "status": "200",
     "tipo": "resposta"
   },
+  "estoque__cadastrado.json": {
+    "rota": "/lojas/{loja_id}/estoque",
+    "metodo": "post",
+    "status": "201",
+    "tipo": "resposta"
+  },
+  "estoque__ok.json": {
+    "rota": "/lojas/{loja_id}/estoque",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_desfazer__ok.json": {
+    "rota": "/lojas/{loja_id}/estoque/desfazer",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_ficha__salva.json": {
+    "rota": "/lojas/{loja_id}/estoque/{item_id}/ficha",
+    "metodo": "put",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_fotos__enviadas.json": {
+    "rota": "/lojas/{loja_id}/estoque/fotos-em-massa",
+    "metodo": "post",
+    "status": "201",
+    "tipo": "resposta"
+  },
+  "estoque_fotos_previa__ok.json": {
+    "rota": "/lojas/{loja_id}/estoque/fotos-em-massa/previa",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_importacao_confirmar__ok.json": {
+    "rota": "/lojas/{loja_id}/estoque/importacao/confirmar",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_importacao_desfazer__ok.json": {
+    "rota": "/lojas/{loja_id}/estoque/importacao/desfazer",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_importacao_previa__ok.json": {
+    "rota": "/lojas/{loja_id}/estoque/importacao/previa",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_importacao_texto__ok.json": {
+    "rota": "/lojas/{loja_id}/estoque/importacao/previa-texto",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_item__conflito.json": {
+    "rota": "/lojas/{loja_id}/estoque/{item_id}",
+    "metodo": "put",
+    "status": "409",
+    "tipo": "resposta"
+  },
+  "estoque_item__ok.json": {
+    "rota": "/lojas/{loja_id}/estoque/{item_id}",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_item__salvo.json": {
+    "rota": "/lojas/{loja_id}/estoque/{item_id}",
+    "metodo": "put",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "estoque_vendido_na_loja__ok.json": {
+    "rota": "/lojas/{loja_id}/estoque/{item_id}/vendido-na-loja",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
   "implantacao__ok.json": {
     "rota": "/lojas/{loja_id}/implantacao",
     "metodo": "get",
@@ -259,6 +445,48 @@
   },
   "lojas_ficha__ok.json": {
     "rota": "/lojas/{loja_id}",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "mensagens_agora__ok.json": {
+    "rota": "/lojas/{loja_id}/mensagens/agora",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "mensagens_base__ok.json": {
+    "rota": "/lojas/{loja_id}/mensagens/base",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "mensagens_base_agendar__ok.json": {
+    "rota": "/lojas/{loja_id}/mensagens/base/agendar",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "mensagens_mes__ok.json": {
+    "rota": "/lojas/{loja_id}/mensagens/mes",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "mensagens_reativacao__ok.json": {
+    "rota": "/lojas/{loja_id}/mensagens/reativacao",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "mensagens_reativacao_cancelar__ok.json": {
+    "rota": "/lojas/{loja_id}/mensagens/reativacao",
+    "metodo": "delete",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "mensagens_resultado__ok.json": {
+    "rota": "/lojas/{loja_id}/mensagens/resultado",
     "metodo": "get",
     "status": "200",
     "tipo": "resposta"
@@ -317,6 +545,30 @@
     "status": "200",
     "tipo": "resposta"
   },
+  "recados__ok.json": {
+    "rota": "/lojas/{loja_id}/recados",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "recados_desativar__ok.json": {
+    "rota": "/lojas/{loja_id}/recados/{recado_id}/desativar",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "registro__ok.json": {
+    "rota": "/registro",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "registro_loja__ok.json": {
+    "rota": "/lojas/{loja_id}/registro",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
   "regua__ok.json": {
     "rota": "/lojas/{loja_id}/regua",
     "metodo": "get",
@@ -339,6 +591,84 @@
     "rota": "/saude",
     "metodo": "get",
     "status": "200",
+    "tipo": "resposta"
+  },
+  "ver_como_acompanhamento__ok.json": {
+    "rota": "/lojas/{loja_id}/ver-como/acompanhamento",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "ver_como_assumir__ok.json": {
+    "rota": "/lojas/{loja_id}/ver-como/conversas/{lead_id}/assumir",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "ver_como_bloquear__ok.json": {
+    "rota": "/lojas/{loja_id}/ver-como/bloqueios",
+    "metodo": "post",
+    "status": "201",
+    "tipo": "resposta"
+  },
+  "ver_como_conversa__ok.json": {
+    "rota": "/lojas/{loja_id}/ver-como/conversas/{lead_id}",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "ver_como_conversas__ok.json": {
+    "rota": "/lojas/{loja_id}/ver-como/conversas",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "ver_como_desbloquear__ok.json": {
+    "rota": "/lojas/{loja_id}/ver-como/bloqueios/{bloqueio_id}/desfazer",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "ver_como_devolver__ok.json": {
+    "rota": "/lojas/{loja_id}/ver-como/conversas/{lead_id}/devolver",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "ver_como_leads__ok.json": {
+    "rota": "/lojas/{loja_id}/ver-como/leads",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "ver_como_pausar__ok.json": {
+    "rota": "/lojas/{loja_id}/ver-como/pausar",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "ver_como_responder__ok.json": {
+    "rota": "/lojas/{loja_id}/ver-como/conversas/{lead_id}/responder",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "ver_como_resultado__ok.json": {
+    "rota": "/lojas/{loja_id}/ver-como/resultado",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "ver_como_retomar__ok.json": {
+    "rota": "/lojas/{loja_id}/ver-como/retomar",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "ver_como_venda__ok.json": {
+    "rota": "/lojas/{loja_id}/ver-como/conversas/{lead_id}/venda",
+    "metodo": "post",
+    "status": "201",
     "tipo": "resposta"
   },
   "visao_geral__nao_autenticado.json": {

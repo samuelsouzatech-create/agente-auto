@@ -117,3 +117,66 @@ Listadas no `docs/operador_react.md` (seção 9). As construídas entram no diá
 ### Energia
 - O script de manter acordado (PID 17752) parou depois das 14:23 sem aviso; religado às 14:39 (PID 2128). O log do
   Windows mostra uma suspensão curta às 12:42–12:45, antes disso. Sinal de vida conferido em seguida.
+
+## OP3 — Estoque, conhecimento, mensagens, clientes, recados, registro, custos e ver como a loja (branches `operador-3` e `operador-web-3`, tags `op3` e `opw3`)
+
+### agente-auto
+- API do operador (contrato `operador.yaml` 0.3.0, 55 rotas novas). Cada rota chama as MESMAS funções de `app/` que o
+  Streamlit chama (D2); nenhuma regra nova:
+  - `rotas_estoque.py`: lista (com ou sem vendidos), cadastrar, editar com a versão vista (conflito = nada
+    gravado), Desfazer, ficha do ramo, vendido na loja, foto do depósito, fotos em massa (prévia + envio com o
+    destino de cada arquivo NA ORDEM DO ENVIO), planilha modelo (CSV/Excel), prévia da planilha, prévia do texto
+    colado (lido pela IA; nunca grava sozinho), confirmar e desfazer a importação.
+  - `rotas_conteudo.py`: Conhecimento (criar, editar com conflito, apagar, Desfazer, "Atualizar a consulta do
+    assistente"; quando o texto grava mas a consulta não, a resposta diz `consulta_atualizada: false`), Recados
+    (ver e desativar) e Registro (da loja e de todas, filtros por pessoa, ação e período).
+  - `rotas_mensagens.py`: Mensagens automáticas (Agora, No mês, Resultado, Base da loja, agendar o pós-venda da
+    base, montar e cancelar a fila de reativação; as Regras são o assunto `regras` da configuração) e Base de
+    clientes (modelo, prévia, importar com ou sem a declaração de autorização, desfazer com confirmação).
+  - `rotas_custos.py`: custo por loja no mês, implantação, 12 meses (todas ou uma loja), recalcular, cadastrar e
+    apagar preço (os dois já recalculam).
+  - `rotas_ver_como.py`: Atender (conversas, histórico, cartão do cliente, assumir, devolver, responder pelo número
+    da loja, registrar venda pelo único caminho `registrar_venda`), Leads, Resultado e Acompanhamento (pausar,
+    retomar, fila, "Não enviar", "Não procurar mais", Desfazer, quem pausou). Loja no ar: só leitura, menos
+    pausar e retomar; quem recusa é `app/permissoes` (teste chama a rota com a loja no ar e recebe 422).
+- O formulário do item vem do pacote do ramo (`segmentos/veiculos/cadastro.py`: campos, rótulos, tipos, opções e
+  obrigatórios; D6). `app/` e `app/api_operador/` não têm palavra de carro (catraca de ramo passa).
+- Rótulos de estado das conversas sem o ícone do Streamlit (L10), na própria API.
+- `tests/test_op3_api_operador.py`: 15 testes, duas lojas (a A nunca recebe nada da B), IA falsa para o texto
+  colado, índice do conhecimento falso, envio falso, respostas conferidas com o contrato, nada com emoji.
+- Dados falsos de todas as rotas novas gerados de respostas REAIS (`tests/gerar_mocks_operador.py`, loja fictícia
+  com pós-venda e retomada ligados). O conferidor não exige dado falso para rota que devolve arquivo (foto e
+  planilha modelo: a tela usa o link direto). Conferidor: tudo certo.
+
+### leo-painel-web
+- Telas novas: Estoque (lista, detalhe com fotos, ficha, histórico de preço e vendido na loja; novo e editar com
+  os campos do ramo; importar planilha ou texto com prévia; fotos em massa com o destino de cada foto),
+  Conhecimento, Mensagens automáticas (5 abas, gráficos com a tabela ao lado), Base de clientes, Recados do dono,
+  Registro (da loja e "Registro de todas as lojas" no menu), Custos e preços (gráfico dos 12 meses com a tabela,
+  confirmação para apagar preço) e Ver como a loja (4 abas; conversa com cartão do cliente, responder e registrar
+  venda; os botões só aparecem quando a API diz `pode_agir`).
+- A camada `src/api` agora manda arquivo (multipart) e filtros na consulta; os dados falsos ignoram a consulta.
+- `operador/src/testes/op3-telas.test.tsx`: 11 testes (corpo e CSRF de cada escrita, conflito, prévia antes de
+  gravar, confirmação antes de apagar).
+
+### Paridade com o Streamlit (OP3)
+| Tela do Streamlit | No painel novo | Observação |
+|---|---|---|
+| Estoque: cadastrar, editar, Desfazer, recarregar valores | Sim | "Recarregar valores" vira o aviso de conflito (fechar e abrir de novo) |
+| Estoque: ficha, histórico de preço, vendido na loja | Sim | |
+| Importar planilha ou texto colado, desfazer importação | Sim | |
+| Fotos em massa | Sim | ver a pergunta 1 abaixo |
+| Conhecimento (criar, editar, apagar com confirmação, Desfazer, atualizar consulta) | Sim | |
+| Mensagens automáticas: Agora, No mês, Resultado, Base da loja, Regras | Sim | |
+| Base de clientes: modelo, prévia, importar, desfazer | Sim | desfazer pede a palavra DESFAZER (no Streamlit, uma caixinha) |
+| Recados do dono | Sim | |
+| Registro: da loja e de todas, filtros | Sim | |
+| Custos e preços: mês, 12 meses, implantação, preços, recalcular | Sim | |
+| Ver como a loja: Atender, Leads, Resultado, Acompanhamento | Sim | |
+| "Se o assistente não estiver achando um texto" (ajuda do conhecimento) | Não | texto de ajuda longo; fica para o OP5 se o Samuel quiser |
+
+### Perguntas para o Samuel
+1. Fotos em massa no Streamlit (`config_estoque_extras._fotos_em_massa`): o destino escolhido é casado com a
+   lista da prévia, que vem em ordem alfabética, e os arquivos vão na ordem do envio. Se a pessoa escolher as
+   fotos fora da ordem alfabética, a foto pode ir para o item errado. A API nova não tem isso (o destino vai junto
+   com cada arquivo). Não mexi no Streamlit (fora do escopo).

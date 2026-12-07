@@ -16,7 +16,8 @@
       "opcoes": [],
       "valor": "Léo",
       "a_confirmar": true,
-      "so_operador": false
+      "so_operador": false,
+      "grupo": "Identidade"
     },
     {
       "chave": "cidade",
@@ -27,7 +28,8 @@
       "opcoes": [],
       "valor": "",
       "a_confirmar": true,
-      "so_operador": false
+      "so_operador": false,
+      "grupo": "Identidade"
     },
     {
       "chave": "endereco",
@@ -38,7 +40,8 @@
       "opcoes": [],
       "valor": "",
       "a_confirmar": true,
-      "so_operador": false
+      "so_operador": false,
+      "grupo": "Identidade"
     },
     {
       "chave": "aceita_troca",
@@ -62,7 +65,8 @@
       ],
       "valor": "nao_informado",
       "a_confirmar": true,
-      "so_operador": false
+      "so_operador": false,
+      "grupo": "Identidade"
     },
     {
       "chave": "tom",
@@ -73,7 +77,8 @@
       "opcoes": [],
       "valor": "simples, cordial e direto",
       "a_confirmar": true,
-      "so_operador": false
+      "so_operador": false,
+      "grupo": "Identidade"
     },
     {
       "chave": "fuso",
@@ -84,7 +89,8 @@
       "opcoes": [],
       "valor": "America/Recife",
       "a_confirmar": true,
-      "so_operador": false
+      "so_operador": false,
+      "grupo": "Identidade"
     }
   ],
   "pode_desfazer": true,

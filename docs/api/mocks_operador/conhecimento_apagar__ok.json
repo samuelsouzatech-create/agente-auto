@@ -1,0 +1,25 @@
+{
+  "nota": "Políticas que o assistente consulta: financiamento, troca, garantia, test-drive, horário. Escreva como explicaria a um vendedor novo. O texto salvo vale na próxima mensagem do cliente.",
+  "documentos": [
+    {
+      "id": 1,
+      "titulo": "Garantia",
+      "atualizado": "hoje 15:36",
+      "versao": {
+        "titulo": "Garantia",
+        "texto": "Garantia de 6 meses."
+      }
+    }
+  ],
+  "ultima_alteracao": {
+    "quem": "Operador Exemplo",
+    "quando": "hoje 15:36"
+  },
+  "desfazer": {
+    "quem": "Operador Exemplo",
+    "quando": "hoje 15:36",
+    "texto": "Traz de volta o documento apagado \"Documentos\""
+  },
+  "mensagem": "Documentos: apagado. Dá para trazer de volta com Desfazer.",
+  "consulta_atualizada": true
+}

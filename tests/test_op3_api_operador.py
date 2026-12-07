@@ -143,7 +143,7 @@ def test_importar_planilha_confirmar_e_desfazer(op, lojas):
 
 def test_texto_colado_vira_previa_e_nao_grava(op, lojas, monkeypatch):
     a, _ = lojas
-    falso = json.dumps({"itens": [{"marca": "Fiat", "modelo": "Uno", "ano": "2015", "cor": "Azul",
+    falso = json.dumps({"carros": [{"marca": "Fiat", "modelo": "Uno", "ano": "2015", "cor": "Azul",
                                    "preco": "25000"}]})
     monkeypatch.setattr(imp, "_chamar_ia", lambda loja_id, prompt: falso)
     r = op.post(_L(a) + "/estoque/importacao/previa-texto", json={"texto": "Fiat Uno 2015 azul 25000"})
@@ -207,7 +207,7 @@ def test_recados_e_registro(op, lojas):
     a, b = lojas
     hoje = dia_local(carregar_loja(a), agora_utc())
     from app.ator import como
-    with como("Dono Teste", "dono", "painel"):
+    with como("Dono Teste", "cliente", "painel", loja_id=a):
         recado = registrar_recado(a, "Dono Teste", "Promoção de pneus", hoje + timedelta(days=3), hoje=hoje)
     r = op.get(_L(a) + "/recados")
     _confere(r, "/lojas/{loja_id}/recados")

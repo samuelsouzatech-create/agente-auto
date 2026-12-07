@@ -1,0 +1,139 @@
+{
+  "nota": "Os carros que o assistente oferece: só os Disponíveis. A venda é registrada na conversa do cliente, em \"Registrar venda\".",
+  "fonte": "cadastro feito neste painel",
+  "cadastro": {
+    "singular": "carro",
+    "plural": "carros",
+    "vazio": {
+      "marca": "",
+      "modelo": "",
+      "ano": 2020,
+      "km": 0,
+      "cor": "",
+      "cambio": "Automático",
+      "preco": 0.0
+    },
+    "campos": [
+      {
+        "campo": "marca",
+        "rotulo": "Marca",
+        "tipo": "texto",
+        "opcoes": [],
+        "obrigatorio": true
+      },
+      {
+        "campo": "modelo",
+        "rotulo": "Modelo",
+        "tipo": "texto",
+        "opcoes": [],
+        "obrigatorio": true
+      },
+      {
+        "campo": "ano",
+        "rotulo": "Ano",
+        "tipo": "inteiro",
+        "opcoes": [],
+        "obrigatorio": true
+      },
+      {
+        "campo": "km",
+        "rotulo": "Km",
+        "tipo": "inteiro",
+        "opcoes": [],
+        "obrigatorio": true
+      },
+      {
+        "campo": "cor",
+        "rotulo": "Cor",
+        "tipo": "texto",
+        "opcoes": [],
+        "obrigatorio": true
+      },
+      {
+        "campo": "cambio",
+        "rotulo": "Câmbio",
+        "tipo": "opcao",
+        "opcoes": [
+          "Automático",
+          "Manual"
+        ],
+        "obrigatorio": true
+      },
+      {
+        "campo": "preco",
+        "rotulo": "Preço (R$)",
+        "tipo": "dinheiro",
+        "opcoes": [],
+        "obrigatorio": true
+      }
+    ],
+    "situacoes": [
+      {
+        "valor": "disponivel",
+        "rotulo": "Disponível"
+      },
+      {
+        "valor": "reservado",
+        "rotulo": "Reservado"
+      },
+      {
+        "valor": "indisponivel",
+        "rotulo": "Indisponível"
+      }
+    ],
+    "ajuda_fotos": "Links das fotos, separados por vírgula."
+  },
+  "itens": [
+    {
+      "id": 1,
+      "titulo": "Chevrolet Onix LT 2021",
+      "situacao": "disponivel",
+      "rotulo_situacao": "Disponível",
+      "preco_texto": "R$ 69.900,00",
+      "vendido": false,
+      "fotos": 0,
+      "versao": {
+        "marca": "Chevrolet",
+        "modelo": "Onix LT",
+        "ano": 2021,
+        "km": 45000,
+        "cor": "Prata",
+        "cambio": "Manual",
+        "preco": 69900.0,
+        "status": "disponivel",
+        "fotos": ""
+      }
+    },
+    {
+      "id": 2,
+      "titulo": "Toyota Corolla XEi 2020",
+      "situacao": "reservado",
+      "rotulo_situacao": "Reservado",
+      "preco_texto": "R$ 112.000,00",
+      "vendido": false,
+      "fotos": 0,
+      "versao": {
+        "marca": "Toyota",
+        "modelo": "Corolla XEi",
+        "ano": 2020,
+        "km": 45000,
+        "cor": "Prata",
+        "cambio": "Automático",
+        "preco": 112000.0,
+        "status": "reservado",
+        "fotos": ""
+      }
+    }
+  ],
+  "ultima_alteracao": {
+    "quem": "Operador Exemplo",
+    "quando": "hoje 15:36"
+  },
+  "desfazer": {
+    "quem": "Operador Exemplo",
+    "quando": "hoje 15:36",
+    "texto": "Chevrolet Onix LT 2021: volta Preço: R$ 69.900,00 → R$ 67.900,00"
+  },
+  "ultima_importacao": null,
+  "mensagem": "Chevrolet Onix LT 2021: alteração desfeita."
+}

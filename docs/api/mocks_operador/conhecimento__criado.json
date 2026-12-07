@@ -1,0 +1,21 @@
+{
+  "nota": "Políticas que o assistente consulta: financiamento, troca, garantia, test-drive, horário. Escreva como explicaria a um vendedor novo. O texto salvo vale na próxima mensagem do cliente.",
+  "documentos": [
+    {
+      "id": 1,
+      "titulo": "Garantia",
+      "atualizado": "hoje 15:36",
+      "versao": {
+        "titulo": "Garantia",
+        "texto": "Garantia de 3 meses de motor e câmbio."
+      }
+    }
+  ],
+  "ultima_alteracao": {
+    "quem": "Operador Exemplo",
+    "quando": "hoje 15:36"
+  },
+  "desfazer": null,
+  "mensagem": "Garantia: documento salvo.",
+  "consulta_atualizada": true
+}

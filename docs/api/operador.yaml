@@ -2323,8 +2323,8 @@ components:
       type: object
       required: [total, por_tipo, historico, pausas]
       properties:
-        total: {type: object, required: [enviadas, responderam, agendaram, custo], properties: {enviadas: {type: [string, "null"]}, responderam: {type: [string, "null"]}, agendaram: {type: [string, "null"]}, custo: {type: [string, "null"]}}}
-        por_tipo: {type: array, items: {type: object, required: [tipo, enviadas, responderam, agendaram, custo], properties: {tipo: {type: [string, "null"]}, enviadas: {type: [string, "null"]}, responderam: {type: [string, "null"]}, agendaram: {type: [string, "null"]}, custo: {type: [string, "null"]}}}}
+        total: {type: object, required: [enviadas, responderam, agendaram, custo], properties: {enviadas: {type: integer}, responderam: {type: integer}, agendaram: {type: integer}, custo: {type: [string, "null"]}}}
+        por_tipo: {type: array, items: {type: object, required: [tipo, enviadas, responderam, agendaram, custo], properties: {tipo: {type: [string, "null"]}, enviadas: {type: integer}, responderam: {type: integer}, agendaram: {type: integer}, custo: {type: [string, "null"]}}}}
         historico:
           type: array
           items: {type: object, required: [quando, tipo, cliente, situacao, motivo, detalhe, mensagem], properties: {quando: {type: [string, "null"]}, tipo: {type: [string, "null"]}, cliente: {type: [string, "null"]}, situacao: {type: [string, "null"]}, motivo: {type: [string, "null"]}, detalhe: {type: [string, "null"]}, mensagem: {type: [string, "null"]}}}

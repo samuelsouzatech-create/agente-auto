@@ -1,0 +1,37 @@
+{
+  "pos_venda": {
+    "pendentes": 0,
+    "agendados": 0
+  },
+  "reativacao": {
+    "na_fila": 0,
+    "enviados": 0,
+    "bloqueados": 0,
+    "cancelados": 0
+  },
+  "opcoes": {
+    "meses": [
+      3,
+      6,
+      12,
+      24
+    ],
+    "meses_padrao": 6,
+    "publicos": [
+      {
+        "valor": "todos",
+        "rotulo": "Todos os contatos"
+      },
+      {
+        "valor": "nunca_compraram",
+        "rotulo": "Só quem nunca comprou"
+      },
+      {
+        "valor": "ja_compraram",
+        "rotulo": "Só quem já comprou"
+      }
+    ],
+    "maximo": 500
+  },
+  "ultimos": []
+}

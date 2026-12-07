@@ -1,0 +1,92 @@
+{
+  "linhas": [
+    {
+      "linha": 1,
+      "situacao": "incompleto",
+      "nome": "Fiat Uno 2015",
+      "valores": {
+        "codigo_loja": null,
+        "marca": "Fiat",
+        "modelo": "Uno",
+        "ano": 2015,
+        "km": null,
+        "cor": "Azul",
+        "cambio": null,
+        "preco": null,
+        "final_placa": null
+      },
+      "marcados": [
+        "cambio",
+        "km",
+        "preco"
+      ],
+      "erros": {},
+      "motivo": "Falta preencher: Km, Câmbio, Preço.",
+      "mudancas": {}
+    }
+  ],
+  "resumo": {
+    "novo": 0,
+    "alterado": 0,
+    "igual": 0,
+    "incompleto": 1,
+    "erro": 0
+  },
+  "colunas": [
+    {
+      "coluna": "codigo",
+      "campo": "codigo_loja",
+      "rotulo": "Código da loja",
+      "obrigatorio": false
+    },
+    {
+      "coluna": "marca",
+      "campo": "marca",
+      "rotulo": "Marca",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "modelo",
+      "campo": "modelo",
+      "rotulo": "Modelo",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "ano",
+      "campo": "ano",
+      "rotulo": "Ano",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "km",
+      "campo": "km",
+      "rotulo": "Km",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "cor",
+      "campo": "cor",
+      "rotulo": "Cor",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "cambio",
+      "campo": "cambio",
+      "rotulo": "Câmbio",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "preco",
+      "campo": "preco",
+      "rotulo": "Preço",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "final_placa",
+      "campo": "final_placa",
+      "rotulo": "Final da placa",
+      "obrigatorio": false
+    }
+  ],
+  "colunas_ignoradas": []
+}

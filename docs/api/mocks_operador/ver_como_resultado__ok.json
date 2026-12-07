@@ -1,0 +1,210 @@
+{
+  "inicio": "2026-11-08",
+  "fim": "2026-12-07",
+  "dados_de_teste": true,
+  "contando_desde": null,
+  "numeros": [
+    {
+      "rotulo": "Conversas atendidas",
+      "valor": "1"
+    },
+    {
+      "rotulo": "Chegaram fora do horário",
+      "valor": "0"
+    },
+    {
+      "rotulo": "Primeira resposta (média)",
+      "valor": "1 s"
+    },
+    {
+      "rotulo": "Até o vendedor assumir (média)",
+      "valor": "—"
+    },
+    {
+      "rotulo": "Passados ao vendedor",
+      "valor": "0"
+    },
+    {
+      "rotulo": "Visitas marcadas",
+      "valor": "0"
+    },
+    {
+      "rotulo": "Vendas registradas",
+      "valor": "1"
+    }
+  ],
+  "funil": [
+    {
+      "rotulo": "Conversas",
+      "total": 1
+    },
+    {
+      "rotulo": "Qualificados",
+      "total": 0
+    },
+    {
+      "rotulo": "Passados ao vendedor",
+      "total": 0
+    },
+    {
+      "rotulo": "Visitas marcadas",
+      "total": 0
+    },
+    {
+      "rotulo": "Vendas registradas",
+      "total": 1
+    }
+  ],
+  "por_dia": [
+    {
+      "dia": "08/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "09/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "10/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "11/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "12/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "13/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "14/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "15/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "16/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "17/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "18/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "19/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "20/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "21/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "22/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "23/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "24/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "25/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "26/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "27/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "28/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "29/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "30/11",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "01/12",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "02/12",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "03/12",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "04/12",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "05/12",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "06/12",
+      "no_horario": 0,
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "07/12",
+      "no_horario": 1,
+      "fora_do_horario": 0
+    }
+  ]
+}

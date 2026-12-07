@@ -39,6 +39,12 @@ CAMPOS_DO_CARTAO = (("Telefone", "telefone"), ("Origem", "origem"), ("Interesse"
 FORMAS_ROTULO = {"avista": "À vista", "financiado": "Financiado"}
 
 
+def _rotulo_do_estado(estado: str, agente: str) -> str:
+    """O rótulo do estado sem o ícone do Streamlit (L10: sem emoji no que vai à tela)."""
+    return {"ativo": f"{agente} atendendo", "aguardando_humano": "Esperando vendedor",
+            "humano_assumiu": "Com vendedor"}.get(estado, estado)
+
+
 class Texto(BaseModel):
     texto: str = ""
 
@@ -90,8 +96,8 @@ def conversas(loja_id: int, sessao: dict = Depends(operador_logado)):
         "numeros": {"esperando": sum(c["estado"] == "aguardando_humano" for c in lista),
                     "com_vendedor": sum(c["estado"] == "humano_assumiu" for c in lista), "conversas": len(lista)},
         "conversas": [{"lead_id": str(c["lead_id"]), "nome": c["nome"], "origem": c["origem"],
-                       "estado": c["estado"], "estado_rotulo": c["estado_rotulo"], "vendedor": c["vendedor"],
-                       "motivo": c["motivo"], "ultima": c["ultima"]} for c in lista],
+                       "estado": c["estado"], "estado_rotulo": _rotulo_do_estado(c["estado"], loja.get("nome_agente", "Léo")),
+                       "vendedor": c["vendedor"], "motivo": c["motivo"], "ultima": c["ultima"]} for c in lista],
     }
 
 
@@ -113,7 +119,7 @@ def _conversa(loja, lead_id: str, operador: str) -> dict:
     return {
         "situacao": situacao,
         "conversa": {"lead_id": str(c["lead_id"]), "nome": c["nome"], "origem": c["origem"], "estado": c["estado"],
-                     "estado_rotulo": c["estado_rotulo"], "vendedor": c["vendedor"], "ultima": c["ultima"]},
+                     "estado_rotulo": _rotulo_do_estado(c["estado"], situacao["agente"]), "vendedor": c["vendedor"], "ultima": c["ultima"]},
         "mensagens": [{"de": m["direcao"], "autor": m.get("autor") or "", "texto": m["conteudo"],
                        "quando": quando(loja, m.get("criado_em") or m.get("quando"))}
                       for m in historico_do_lead(c["lead_id"], loja_id=loja.id)],

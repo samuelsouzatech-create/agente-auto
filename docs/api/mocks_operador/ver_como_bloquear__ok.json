@@ -1,0 +1,39 @@
+{
+  "situacao": {
+    "rotulo": "Em teste",
+    "pode_agir": true,
+    "texto": "Loja Em teste: você pode agir por ela. Tudo o que fizer aqui fica no Registro como feito pelo operador.",
+    "agente": "Léo"
+  },
+  "pausa": {
+    "pausado": false,
+    "texto": ""
+  },
+  "fila": [],
+  "marcados": [
+    {
+      "id": 1,
+      "cliente": "Cliente sem nome (…0001)",
+      "o_que": "Não procurar mais (nenhuma retomada, pós-venda ou reativação)",
+      "quem": "Operador Exemplo",
+      "quando": "hoje 15:36"
+    }
+  ],
+  "pausas": [
+    {
+      "quando": "hoje 15:36",
+      "acao": "Retomou",
+      "quem": "Operador Exemplo",
+      "papel": "operador",
+      "motivo": ""
+    },
+    {
+      "quando": "hoje 15:36",
+      "acao": "Pausou",
+      "quem": "Operador Exemplo",
+      "papel": "operador",
+      "motivo": "Feriado"
+    }
+  ],
+  "mensagem": "Marcado. A loja não procura mais este cliente até alguém desfazer."
+}

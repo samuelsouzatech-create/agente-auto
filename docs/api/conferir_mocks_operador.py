@@ -110,6 +110,10 @@ def conferir() -> list[str]:
             if metodo not in ("get", "post", "put", "patch", "delete"):
                 continue
             sucesso_sem_corpo = all(s.startswith("2") is False or s == "204" for s in op["responses"])
+            # arquivo (foto, planilha modelo): não cabe num dado falso em JSON; a tela usa o link direto
+            arquivo = all("application/json" not in (r.get("content") or {}) for s, r in op["responses"].items()
+                          if s.startswith("2") and "content" in r)
+            sucesso_sem_corpo = sucesso_sem_corpo or arquivo
             if (rota, metodo) not in com_sucesso and not sucesso_sem_corpo:
                 erros.append(f"{metodo.upper()} {rota}: sem dado falso de sucesso")
     return erros

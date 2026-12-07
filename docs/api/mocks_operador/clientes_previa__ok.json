@@ -1,0 +1,59 @@
+{
+  "colunas": [
+    {
+      "campo": "Telefone",
+      "coluna": "telefone"
+    },
+    {
+      "campo": "Nome",
+      "coluna": "nome"
+    },
+    {
+      "campo": "Carro",
+      "coluna": "carro"
+    },
+    {
+      "campo": "Data da compra",
+      "coluna": "data_compra"
+    },
+    {
+      "campo": "Pagamento",
+      "coluna": "pagamento"
+    },
+    {
+      "campo": "Meses",
+      "coluna": "meses"
+    }
+  ],
+  "total_linhas": 3,
+  "contatos": 2,
+  "compras": 1,
+  "linhas": [
+    {
+      "linha": 2,
+      "nome": "Ana Exemplo",
+      "telefone": "(81) 9 9999-0002",
+      "compra": "Onix",
+      "data": "10/01/2024",
+      "pagamento": "financiado",
+      "meses": "48"
+    },
+    {
+      "linha": 3,
+      "nome": "Bruno Exemplo",
+      "telefone": "(81) 9 9999-0003",
+      "compra": "",
+      "data": "",
+      "pagamento": "",
+      "meses": ""
+    }
+  ],
+  "mais_linhas": 0,
+  "recusadas": [
+    {
+      "linha": 4,
+      "motivo": "Telefone inválido ou fixo: '123'"
+    }
+  ],
+  "avisos": []
+}

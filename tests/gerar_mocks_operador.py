@@ -254,7 +254,7 @@ def test_gerar_op3(monkeypatch):
     previa = c.post(L + "/estoque/importacao/previa", files={"arquivo": ("estoque.csv", modelo, "text/csv")})
     guardar("estoque_importacao_previa__ok", "/lojas/{loja_id}/estoque/importacao/previa", "post", previa)
     monkeypatch.setattr(imp, "_chamar_ia", lambda loja_id, prompt: json.dumps(
-        {"itens": [{"marca": "Fiat", "modelo": "Uno", "ano": "2015", "cor": "Azul", "preco": "25000"}]}))
+        {"carros": [{"marca": "Fiat", "modelo": "Uno", "ano": "2015", "cor": "Azul", "preco": "25000"}]}))
     guardar("estoque_importacao_texto__ok", "/lojas/{loja_id}/estoque/importacao/previa-texto", "post",
             c.post(L + "/estoque/importacao/previa-texto", json={"texto": "Fiat Uno 2015 azul 25 mil"}))
     linhas = [{"linha": l["linha"], "valores": l["valores"]} for l in previa.json()["linhas"]]
@@ -287,7 +287,7 @@ def test_gerar_op3(monkeypatch):
 
     # recados
     hoje = dia_local(__import__("app.lojas", fromlist=["carregar_loja"]).carregar_loja(loja), agora_utc())
-    with como("Dono Exemplo", "dono", "painel"):
+    with como("Dono Exemplo", "cliente", "painel", loja_id=loja):
         r1 = registrar_recado(loja, "Dono Exemplo", "Revisão grátis para quem fechar esta semana.",
                               hoje + timedelta(days=5), hoje=hoje)
         registrar_recado(loja, "Dono Exemplo", "Loja fechada no feriado.", hoje + timedelta(days=2), hoje=hoje)
@@ -334,7 +334,13 @@ def test_gerar_op3(monkeypatch):
     guardar("configuracao_assunto__regras", "/lojas/{loja_id}/configuracao/{slug}", "get",
             c.get(L + "/configuracao/regras"))
 
-    # base de clientes
+    # base de clientes (a loja fictícia liga pós-venda e retomada, como uma loja que contratou)
+    from tests.test_comportamento_etapa2_api import configurar_loja
+    from app.lojas import carregar_loja as _carregar
+    configurar_loja(loja, "Loja Exemplo Boa Vista",
+                    {**_carregar(loja).config, "modulos": {**_carregar(loja).config.get("modulos", {}),
+                                                            "pos_venda": True, "remarketing": True},
+                     "remarketing": {**_carregar(loja).config.get("remarketing", {}), "limite_mensal": 200}})
     csv = ("telefone,nome,carro,data_compra,pagamento,meses\n81999990002,Ana Exemplo,Onix,10/01/2024,financiado,48\n"
            "81999990003,Bruno Exemplo,,,,\n123,Linha ruim,,,,\n").encode("utf-8")
     guardar("clientes_previa__ok", "/lojas/{loja_id}/clientes/previa", "post",

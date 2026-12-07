@@ -16,7 +16,8 @@
       "opcoes": [],
       "valor": false,
       "a_confirmar": true,
-      "so_operador": true
+      "so_operador": true,
+      "grupo": "Módulos"
     },
     {
       "chave": "modulos.agendamento",
@@ -27,7 +28,8 @@
       "opcoes": [],
       "valor": true,
       "a_confirmar": true,
-      "so_operador": true
+      "so_operador": true,
+      "grupo": "Módulos"
     },
     {
       "chave": "modulos.fotos",
@@ -38,7 +40,8 @@
       "opcoes": [],
       "valor": true,
       "a_confirmar": true,
-      "so_operador": true
+      "so_operador": true,
+      "grupo": "Módulos"
     },
     {
       "chave": "modulos.remarketing",
@@ -49,7 +52,8 @@
       "opcoes": [],
       "valor": false,
       "a_confirmar": true,
-      "so_operador": true
+      "so_operador": true,
+      "grupo": "Módulos"
     },
     {
       "chave": "modulos.pos_venda",
@@ -60,7 +64,8 @@
       "opcoes": [],
       "valor": false,
       "a_confirmar": true,
-      "so_operador": true
+      "so_operador": true,
+      "grupo": "Módulos"
     },
     {
       "chave": "modulos.estoque",
@@ -71,7 +76,8 @@
       "opcoes": [],
       "valor": true,
       "a_confirmar": true,
-      "so_operador": true
+      "so_operador": true,
+      "grupo": "Módulos"
     },
     {
       "chave": "handoff.fechar_parado_h",
@@ -82,7 +88,8 @@
       "opcoes": [],
       "valor": 48,
       "a_confirmar": true,
-      "so_operador": true
+      "so_operador": true,
+      "grupo": "Handoff"
     },
     {
       "chave": "handoff.assumido_reaviso_min",
@@ -93,7 +100,8 @@
       "opcoes": [],
       "valor": 10,
       "a_confirmar": true,
-      "so_operador": true
+      "so_operador": true,
+      "grupo": "Handoff"
     },
     {
       "chave": "handoff.assumido_gestor_min",
@@ -104,7 +112,8 @@
       "opcoes": [],
       "valor": 20,
       "a_confirmar": true,
-      "so_operador": true
+      "so_operador": true,
+      "grupo": "Handoff"
     },
     {
       "chave": "handoff.assumido_leo_volta_min",
@@ -115,7 +124,8 @@
       "opcoes": [],
       "valor": 30,
       "a_confirmar": true,
-      "so_operador": true
+      "so_operador": true,
+      "grupo": "Handoff"
     },
     {
       "chave": "remarketing.cutucada_min",
@@ -126,7 +136,8 @@
       "opcoes": [],
       "valor": 5,
       "a_confirmar": true,
-      "so_operador": true
+      "so_operador": true,
+      "grupo": "Remarketing"
     },
     {
       "chave": "remarketing.primeiro_toque_h",
@@ -137,7 +148,8 @@
       "opcoes": [],
       "valor": 2,
       "a_confirmar": true,
-      "so_operador": true
+      "so_operador": true,
+      "grupo": "Remarketing"
     },
     {
       "chave": "remarketing.faixa_inicio",
@@ -148,7 +160,8 @@
       "opcoes": [],
       "valor": 9,
       "a_confirmar": true,
-      "so_operador": true
+      "so_operador": true,
+      "grupo": "Remarketing"
     },
     {
       "chave": "remarketing.faixa_fim",
@@ -159,7 +172,8 @@
       "opcoes": [],
       "valor": 20,
       "a_confirmar": true,
-      "so_operador": true
+      "so_operador": true,
+      "grupo": "Remarketing"
     },
     {
       "chave": "remarketing.max_toques_30d",
@@ -170,7 +184,8 @@
       "opcoes": [],
       "valor": 6,
       "a_confirmar": true,
-      "so_operador": true
+      "so_operador": true,
+      "grupo": "Remarketing"
     },
     {
       "chave": "remarketing.limite_mensal",
@@ -181,7 +196,8 @@
       "opcoes": [],
       "valor": "",
       "a_confirmar": true,
-      "so_operador": true
+      "so_operador": true,
+      "grupo": "Remarketing"
     },
     {
       "chave": "remarketing.max_por_dia",
@@ -192,7 +208,8 @@
       "opcoes": [],
       "valor": 50,
       "a_confirmar": true,
-      "so_operador": true
+      "so_operador": true,
+      "grupo": "Remarketing"
     },
     {
       "chave": "remarketing.limite_diario_reativacao",
@@ -203,7 +220,8 @@
       "opcoes": [],
       "valor": 30,
       "a_confirmar": true,
-      "so_operador": true
+      "so_operador": true,
+      "grupo": "Remarketing"
     },
     {
       "chave": "instagram.limite_private_replies_h",
@@ -214,7 +232,8 @@
       "opcoes": [],
       "valor": 20,
       "a_confirmar": true,
-      "so_operador": true
+      "so_operador": true,
+      "grupo": "Instagram"
     },
     {
       "chave": "custos.teto_diario_llm",
@@ -225,7 +244,8 @@
       "opcoes": [],
       "valor": "",
       "a_confirmar": true,
-      "so_operador": true
+      "so_operador": true,
+      "grupo": "Custos"
     }
   ],
   "pode_desfazer": true,

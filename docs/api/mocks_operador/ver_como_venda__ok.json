@@ -1,0 +1,79 @@
+{
+  "situacao": {
+    "rotulo": "Em teste",
+    "pode_agir": true,
+    "texto": "Loja Em teste: você pode agir por ela. Tudo o que fizer aqui fica no Registro como feito pelo operador.",
+    "agente": "Léo"
+  },
+  "conversa": {
+    "lead_id": "5581999990001",
+    "nome": "Cliente sem nome (…0001)",
+    "origem": "Telegram",
+    "estado": "humano_assumiu",
+    "estado_rotulo": "Com vendedor",
+    "vendedor": "Operador Exemplo",
+    "ultima": "hoje 15:36"
+  },
+  "mensagens": [
+    {
+      "de": "cliente",
+      "autor": "",
+      "texto": "Oi, o Onix ainda está disponível?",
+      "quando": "hoje 15:36"
+    },
+    {
+      "de": "agente",
+      "autor": "",
+      "texto": "Está sim! Quer agendar uma visita?",
+      "quando": "hoje 15:36"
+    },
+    {
+      "de": "vendedor",
+      "autor": "Operador Exemplo",
+      "texto": "Pode vir amanhã às 10h.",
+      "quando": "hoje 15:36"
+    }
+  ],
+  "cartao": {
+    "nome": "Cliente sem nome (…0001)",
+    "etapa": "Venda registrada",
+    "proximo_passo": "Venda concluída",
+    "campos": [
+      {
+        "rotulo": "Origem",
+        "valor": "Telegram"
+      },
+      {
+        "rotulo": "Interesse",
+        "valor": "Chevrolet Onix LT 2021"
+      },
+      {
+        "rotulo": "Motivo do chamado",
+        "valor": "Assumido pelo painel"
+      }
+    ],
+    "compras": [
+      "Comprou Chevrolet Onix LT 2021 em 07/12/2026"
+    ]
+  },
+  "pode_responder": true,
+  "por_que_nao_responde": "",
+  "itens_para_venda": [
+    {
+      "id": 2,
+      "nome": "Toyota Corolla XEi 2020"
+    }
+  ],
+  "formas": [
+    {
+      "valor": "avista",
+      "rotulo": "À vista"
+    },
+    {
+      "valor": "financiado",
+      "rotulo": "Financiado"
+    }
+  ],
+  "hoje": "2026-12-07",
+  "mensagem": "Venda registrada: Chevrolet Onix LT 2021."
+}

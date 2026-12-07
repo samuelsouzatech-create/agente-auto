@@ -22,54 +22,54 @@
   "alertas": [],
   "ultimas_mudancas": [
     {
-      "quando": "hoje 15:01",
+      "quando": "hoje 15:35",
       "pessoa": "Operador Exemplo",
       "o_que": "Desmarcou item da implantação"
     },
     {
-      "quando": "hoje 15:01",
+      "quando": "hoje 15:35",
       "pessoa": "Operador Exemplo",
       "o_que": "Marcou item da implantação"
     },
     {
-      "quando": "hoje 15:01",
+      "quando": "hoje 15:35",
       "pessoa": "Operador Exemplo",
       "o_que": "Mudou configuração"
     },
     {
-      "quando": "hoje 15:01",
+      "quando": "hoje 15:35",
       "pessoa": "Operador Exemplo",
       "o_que": "Mudou configuração"
     },
     {
-      "quando": "hoje 15:01",
-      "pessoa": "Operador Exemplo",
-      "o_que": "Mudou configuração"
-    },
-    {
-      "quando": "hoje 15:01",
-      "pessoa": "Operador Exemplo",
-      "o_que": "Mudou configuração"
-    },
-    {
-      "quando": "hoje 15:01",
+      "quando": "hoje 15:35",
       "pessoa": "Operador Exemplo",
       "o_que": "Desativou número de teste"
     },
     {
-      "quando": "hoje 15:01",
+      "quando": "hoje 15:35",
       "pessoa": "Operador Exemplo",
       "o_que": "Cadastrou número de teste"
     },
     {
-      "quando": "hoje 15:01",
+      "quando": "hoje 15:35",
       "pessoa": "Operador Exemplo",
       "o_que": "Cadastrou número de teste"
     },
     {
-      "quando": "hoje 15:01",
+      "quando": "hoje 15:35",
       "pessoa": "Operador Exemplo",
       "o_que": "Ligou canal"
+    },
+    {
+      "quando": "hoje 15:35",
+      "pessoa": "Operador Exemplo",
+      "o_que": "Desativou canal"
+    },
+    {
+      "quando": "hoje 15:35",
+      "pessoa": "Operador Exemplo",
+      "o_que": "token_guardado_no_cofre"
     }
   ],
   "sem_resposta": [],
