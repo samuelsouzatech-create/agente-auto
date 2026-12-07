@@ -137,6 +137,12 @@
     "status": "200",
     "tipo": "resposta"
   },
+  "configuracao_assunto__instagram.json": {
+    "rota": "/lojas/{loja_id}/configuracao/{slug}",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
   "configuracao_assunto__pedido_salvar.json": {
     "rota": "/lojas/{loja_id}/configuracao/{slug}",
     "metodo": "put",
@@ -409,6 +415,42 @@
   },
   "implantacao_item__marcado.json": {
     "rota": "/lojas/{loja_id}/implantacao/itens/{item}",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "instagram__ok.json": {
+    "rota": "/lojas/{loja_id}/instagram",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "instagram_comentarios__ok.json": {
+    "rota": "/lojas/{loja_id}/instagram/comentarios",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "instagram_exclusao__ok.json": {
+    "rota": "/lojas/{loja_id}/instagram/pedidos-de-exclusao",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "instagram_juntados__ok.json": {
+    "rota": "/lojas/{loja_id}/instagram/clientes-juntados",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "instagram_posts__ok.json": {
+    "rota": "/lojas/{loja_id}/instagram/posts",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "instagram_testar__ok.json": {
+    "rota": "/lojas/{loja_id}/instagram/posts/testar",
     "metodo": "post",
     "status": "200",
     "tipo": "resposta"

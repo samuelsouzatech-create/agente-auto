@@ -31,14 +31,14 @@
   "historico": [],
   "pausas": [
     {
-      "quando": "hoje 15:36",
+      "quando": "hoje 18:51",
       "acao": "Retomou",
       "quem": "Operador Exemplo",
       "papel": "operador",
       "motivo": ""
     },
     {
-      "quando": "hoje 15:36",
+      "quando": "hoje 18:51",
       "acao": "Pausou",
       "quem": "Operador Exemplo",
       "papel": "operador",

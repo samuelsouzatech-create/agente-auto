@@ -1,0 +1,14 @@
+{
+  "posts": [
+    {
+      "legenda": "Honda Civic 2019 automático, revisado. Chama no direct!",
+      "lida": "24/11/2025 13:08",
+      "comentarios": 1,
+      "mensagem": "Oi! Vi seu comentário no post do Honda Civic 2019. Ele está disponível. Quer que eu te mande mais fotos?",
+      "caminho": "Citou o item do post",
+      "item": "Honda Civic 2019",
+      "item_disponivel": true
+    }
+  ],
+  "como_funciona": "O assistente lê a legenda do post e procura no estoque. Se a legenda cita exatamente um item, a resposta privada cita esse item (sem preço). Para ligar um post a um item, escreva o nome do item na legenda do post."
+}

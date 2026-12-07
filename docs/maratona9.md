@@ -184,3 +184,36 @@ Listadas no `docs/operador_react.md` (seção 9). As construídas entram no diá
    lista da prévia, que vem em ordem alfabética, e os arquivos vão na ordem do envio. Se a pessoa escolher as
    fotos fora da ordem alfabética, a foto pode ir para o item errado. A API nova não tem isso (o destino vai junto
    com cada arquivo). Não mexi no Streamlit (fora do escopo).
+
+## OP4 — Instagram no painel do operador (branches `operador-4` e `operador-web-4`, tags `op4` e `opw4`)
+
+### agente-auto
+- `app/instagram_painel.py` (só leitura; nenhuma regra nova): situação da conta (canal, chave), webhook do servidor
+  configurado (só sim/não, o valor nunca sai), último comentário, respondidos na última hora contra o limite, os
+  comentários da semana por situação; comentários tratados (o texto do comentário nunca é guardado); posts lidos e
+  o item do catálogo que cada legenda cita, com o texto que iria (a MESMA `montar_mensagem` da resposta privada);
+  "testar uma legenda" (nada é enviado); clientes juntados entre Instagram e WhatsApp; pedidos de exclusão de dados.
+- API (contrato 0.4.0, 6 rotas novas em `rotas_instagram.py`) e o assunto `instagram` na Configuração (os 12 campos
+  do grupo Instagram de `config_tela`; fora da lista da Configuração e sem Desfazer, como "Outros ajustes"). O limite
+  de respostas privadas por hora continua em Plano e limites (é do operador).
+- "Ligar post ao catálogo": o vínculo é a legenda (decisão IG2, Opção B: o assistente lê a legenda e procura no
+  estoque). A tela mostra o item que cada post cita e deixa testar uma legenda antes de postar. Não criei vínculo
+  manual post->item: seria regra nova (D2). Fica como pergunta.
+- `tests/test_op4_api_operador.py`: 5 testes com a Meta FALSA do IG2 (nenhum pedido sai do computador), duas lojas,
+  respostas conferidas com o contrato, salvar a configuração muda o tratamento do comentário, nada com emoji.
+- Dados falsos gerados de respostas reais com a Meta falsa (`test_gerar_op4`); conferidor: tudo certo.
+
+### leo-painel-web
+- Tela Instagram (6 abas): Situação (conta, chave, webhook, números e gráfico da semana, o aviso do que falta para a
+  conta real), Configuração, Comentários, Posts e catálogo (com "Testar uma legenda"), Clientes juntados e Pedidos de
+  exclusão. Testes: `op4-instagram.test.tsx` (3).
+
+### O que precisa da conta real da Meta (não testado de verdade)
+- App da Meta aprovado (revisão das permissões de mensagens e comentários), conta profissional da loja ligada a uma
+  página, token de longa duração guardado no cofre ("Colar o token" em Canais).
+- Endereço do webhook cadastrado no painel da Meta (verificação com `INSTAGRAM_VERIFY_TOKEN`, assinatura com
+  `INSTAGRAM_APP_SECRET`) e o endereço público de exclusão de dados (`/dados/excluir`).
+- Medir de verdade: limite de respostas privadas da Meta, atraso do webhook, leitura da legenda de anúncio.
+
+### Perguntas para o Samuel
+1. Quer um vínculo manual post -> item (para post sem o nome do item na legenda)? Hoje o vínculo é só a legenda.

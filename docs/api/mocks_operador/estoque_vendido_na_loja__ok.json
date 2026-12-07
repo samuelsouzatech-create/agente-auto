@@ -15,7 +15,7 @@
     "cambio": "Manual",
     "preco": 69900.0,
     "status": "indisponivel",
-    "fotos": "deposito:loja-2/qHnv2OH52Q9K_6XbPL3JzS4qCmRp8FIk.jpg"
+    "fotos": "deposito:loja-2/eMXgeYCsDKj-zEH4Ls9WbjtTETdtupOx.jpg"
   },
   "campos_da_ficha": [
     {
@@ -93,19 +93,19 @@
   },
   "historico_de_preco": [
     {
-      "quando": "hoje 15:36",
+      "quando": "hoje 18:51",
       "quem": "Operador Exemplo",
       "antes": "R$ 67.900,00",
       "depois": "R$ 69.900,00"
     },
     {
-      "quando": "hoje 15:36",
+      "quando": "hoje 18:51",
       "quem": "Operador Exemplo",
       "antes": "R$ 69.900,00",
       "depois": "R$ 67.900,00"
     },
     {
-      "quando": "hoje 15:36",
+      "quando": "hoje 18:51",
       "quem": "Operador Exemplo",
       "antes": null,
       "depois": "R$ 69.900,00"
@@ -114,10 +114,10 @@
   "vendido_na_loja": {
     "motivo": "Venda no balcão",
     "quem": "Operador Exemplo",
-    "quando": "hoje 15:36"
+    "quando": "hoje 18:51"
   },
   "fotos_do_deposito": [
-    "qHnv2OH52Q9K_6XbPL3JzS4qCmRp8FIk.jpg"
+    "eMXgeYCsDKj-zEH4Ls9WbjtTETdtupOx.jpg"
   ],
   "mensagem": "Marcado como vendido na loja: o assistente não oferece mais este item."
 }

@@ -7,13 +7,13 @@
   },
   "pausa": {
     "pausado": true,
-    "texto": "Envios pausados por Operador Exemplo (operador) · hoje 15:36 — Feriado"
+    "texto": "Envios pausados por Operador Exemplo (operador) · hoje 18:51 — Feriado"
   },
   "fila": [],
   "marcados": [],
   "pausas": [
     {
-      "quando": "hoje 15:36",
+      "quando": "hoje 18:51",
       "acao": "Pausou",
       "quem": "Operador Exemplo",
       "papel": "operador",
