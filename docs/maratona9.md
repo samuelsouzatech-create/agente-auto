@@ -273,3 +273,29 @@ Listadas no `docs/operador_react.md` (seção 9). As construídas entram no diá
 ### Perguntas para o Samuel
 1. Encerrar desliga também a resposta a comentários do Instagram (a mesma porta). Está certo assim?
 2. "Voltou depois da cutucada/1º toque" conta quem escreveu em até 7 dias. Quer outra janela?
+
+---
+
+## Fechamento (07/12/2026)
+
+- **Capturas** em `docs/capturas_maratona9/` (33 imagens): visão geral, lojas, implantação, configuração, estoque,
+  mensagens, Instagram, experiência (situação e relatório), ver como a loja e custos, em 1280, 1440 e tablet (820).
+  Feitas com os dados falsos (lojas fictícias), sem senha na tela.
+- **Antes do Docker:** 11 peças rodando com os perfis **demo** e **telegram** (api-painel, backup, operador, porteiro,
+  postgres, redis, relogio, simulador, telegram, vigia, webhook). Banco na versão 31: 5 lojas, 361 mensagens, 38 itens
+  no estoque, 73 clientes, 154 linhas no Registro, 16 usuários (Capibaribe: 5 itens, 0 mensagens).
+- **Backup cifrado:** `backups\leo_2026-12-07_230044.dump.cifrado`, conferido (`scripts/backup.py conferir`: restaurado
+  num banco temporário, todas as contagens iguais, "Tudo igual").
+- **Docker:** `docker compose --profile demo --profile telegram up -d --build` a partir de `operador-5`.
+  - **Achado:** na 1ª tentativa o `migrar` não achou o banco ("failed to resolve host 'postgres'"). Causa: o
+    `ip_range` novo da rede interna (conserto do porteiro sugerido na Maratona 8, entrou no OP1) fez o Docker recriar
+    a rede, e o postgres voltou a ela sem o apelido `postgres`. Conserto sem mexer em código: recriar só o postgres e
+    o redis (`up -d --force-recreate --no-deps postgres redis`; os dados ficam no volume) e repetir o `up`. Nenhuma
+    peça além do banco ficou sem rodar por mais de uns minutos. No servidor, na 1ª subida com esta rede, pode
+    acontecer o mesmo: o conserto é o mesmo.
+  - O `migrar` aplicou **32 e 33** (schema **v33**). **O porteiro subiu de primeira** (sem o "Address already in use"
+    da Maratona 8: o `ip_range` resolveu).
+  - Resultado: **12 peças "healthy"** (as 11 + a nova `api-operador`). Contagens depois: **iguais** às de antes
+    (inclusive a Capibaribe). Porta 8503 publicada só em `127.0.0.1`; `https://localhost:8503` abre a tela (o
+    certificado é para "localhost": pelo número 127.0.0.1 o navegador não abre).
+- **Energia:** script de manter acordado parado e suspensão/hibernação restauradas (15 min / 3 h) no fim.
