@@ -168,7 +168,7 @@ educado que manda não contar ao cliente (`app/core/agent.py` `FERRAMENTA_FORA`)
 | **Vídeo, figurinha, arquivo, localização** | Frase fixa "só consigo ler texto e áudio" + próximo passo | `turno_midia_nao_suportada` |
 | **Instagram** | Só texto (anexo = frase fixa). Pode oferecer o WhatsApp da loja e guarda o telefone dado. Eco da própria resposta é descartado; resposta do vendedor pelo app da Meta = o Léo fica quieto. | `app/api/webhook_instagram.py` |
 | **Erro do Gemini** | Tenta de novo **uma vez** sozinho; falhou de novo: "Tive um problema para responder agora. Pode mandar sua mensagem de novo daqui a pouco?" (gravada) e custo tipo "erro" | `invocar_com_nova_tentativa`, `MENSAGEM_ERRO` |
-| **Webhook reiniciou no meio** | A mensagem já teve "200"; o trabalho em segundo plano se perde. Fica a anotação em `recebidas.jsonl`, listada no Resumo como "sem resposta" (ninguém responde sozinho). | `app/recebidas.py` `sem_resposta` |
+| **Webhook reiniciou no meio** | Fila durável (M8 OC3): antes do "200" a mensagem entra no Redis com a etapa em que está; ao religar (e a cada minuto), o webhook retoma o que ficou pendente: refaz do começo, envia a resposta já pronta ou, se o envio já tinha começado, NÃO reenvia. Nunca responde duas vezes (trava por mensagem + deduplicação da Meta). Confirmada, a entrada sai do Redis; sem confirmar, some sozinha em 3 dias. | `app/fila.py`, `app/api/webhook.py` `retomar_pendentes` |
 
 ### 2.5 As guardas, na ordem em que rodam (`PASSOS` em `app/core/pos_processamento.py`)
 
@@ -201,8 +201,7 @@ Cada guarda é uma função com nome. As que gravam (abrem chamado) não rodam n
 25. `proximo_passo` — resposta que abre ou cita o chamado termina com um próximo passo sem a equipe (visita, fotos,
     ficha, nome); cliente quente → a visita para fechar. Nunca em reclamação, pós-venda, urgente ou falso dono.
 
-Depois das guardas: alerta de naturalidade só no log (`app/naturalidade.py`). A descrição no topo do arquivo lista
-21 passos; a lista real (acima) tem 25.
+Depois das guardas: alerta de naturalidade só no log (`app/naturalidade.py`).
 
 ### 2.6 O que fica gravado de cada mensagem
 
@@ -482,7 +481,6 @@ PostgreSQL elas viraram **uma só**, a 20 (`migracoes/020_base_postgres.sql`).
 | 28 | Visita com data (`data_marcada`, `remarcar_em`) |
 | 29 | `codigos_telegram` e `bots_ouvindo` |
 | 30 | Importar estoque (M8 ES1): `estoque.codigo_loja`, `estoque.final_placa`, tabela `importacoes_estoque` (desfazer) |
-
 | 31 | Ficha, balcão e preço (M8 ES2): `estoque.ficha`, `estoque.vendido_na_loja_em/_motivo/_por`, tabela `precos_estoque` |
 
 Próxima livre: **32**.
@@ -627,7 +625,7 @@ carro (LEGADO), o que a decisão 3 manda fazer só com um 2º ramo real.
 | criar um campo de configuração | `app/lojas.py` (padrão e validação) + `app/config_tela.py` (`Campo` e assunto) + quem usa em `app/` | `tests/test_s4a_configuracao.py`, `tests/test_s10a_funcoes.py` (todo campo num lugar só) |
 | criar uma tela no operador | `paginas/operador/<tela>.py` + `paginas/menu.py`; regra em `app/` | `tests/test_s10b_limpeza.py`, `tests/test_separar_painel.py` |
 | criar uma tela/rota no painel do cliente | rota em `app/api_painel/rotas_*.py` + `docs/api/openapi.yaml` + mocks; tela em `leo-painel-web/src/modulos/<aba>/` + `registro.ts` | `tests/test_c2e_contrato.py`, `docs/api/conferir_mocks.py`, `npm test` |
-| criar uma migração | `migracoes/030_<nome>.sql` (próxima livre: 30); tabela com `loja_id` entra na tranca | `tests/test_pg1_banco.py`, `tests/test_se3_tranca.py` |
+| criar uma migração | `migracoes/032_<nome>.sql` (próxima livre: 32); tabela com `loja_id` entra na tranca | `tests/test_pg1_banco.py`, `tests/test_se3_tranca.py` |
 | criar um canal novo | `app/channels/<canal>.py` (classe `Canal`) + porta em `app/api/` + `app/canais.py` + `app/estado_loja.py` `TIPOS_DE_CANAL` | `tests/test_ig1_instagram.py` (modelo de como foi o Instagram), `tests/test_p7b_porta.py` |
 | mudar quem recebe aviso de chamado | `app/jobs/alertas.py` `_handoffs_da_loja`; tempos na Configuração (`handoff.*`) | `tests/test_etapa1_bloco7b.py`, `tests/test_p6c_handoff_config.py` |
 | mudar o "vendedor sumido" | `app/vendedor_sumido.py` | `tests/test_m7_v3_vendedor_e_visita.py`, `tests/test_m7b_ajustes.py` |
