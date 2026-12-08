@@ -137,6 +137,12 @@
     "status": "200",
     "tipo": "resposta"
   },
+  "configuracao_assunto__financiamento.json": {
+    "rota": "/lojas/{loja_id}/configuracao/{slug}",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
   "configuracao_assunto__identidade.json": {
     "rota": "/lojas/{loja_id}/configuracao/{slug}",
     "metodo": "get",

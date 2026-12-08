@@ -12,6 +12,8 @@
       "onde": "configuracao",
       "completo": false,
       "tudo_feito": false,
+      "situacao": "falta",
+      "situacao_rotulo": "Falta",
       "itens": [
         {
           "chave": "loja_criada",
@@ -74,6 +76,8 @@
       "onde": "configuracao/equipe",
       "completo": false,
       "tudo_feito": false,
+      "situacao": "falta",
+      "situacao_rotulo": "Falta",
       "itens": [
         {
           "chave": "equipe",
@@ -97,6 +101,8 @@
       "onde": "configuracao/canais",
       "completo": false,
       "tudo_feito": false,
+      "situacao": "falta",
+      "situacao_rotulo": "Falta",
       "itens": [
         {
           "chave": "canal",
@@ -120,6 +126,8 @@
       "onde": "configuracao/canais",
       "completo": true,
       "tudo_feito": true,
+      "situacao": "feito",
+      "situacao_rotulo": "Feito",
       "itens": [
         {
           "chave": "numeros_teste",
@@ -143,6 +151,8 @@
       "onde": "estoque",
       "completo": false,
       "tudo_feito": false,
+      "situacao": "falta",
+      "situacao_rotulo": "Falta",
       "itens": [
         {
           "chave": "estoque",
@@ -166,6 +176,8 @@
       "onde": "conhecimento",
       "completo": true,
       "tudo_feito": false,
+      "situacao": "opcional",
+      "situacao_rotulo": "Recomendado, ainda não feito",
       "itens": [
         {
           "chave": "conhecimento",
@@ -189,6 +201,8 @@
       "onde": "configuracao/plano",
       "completo": false,
       "tudo_feito": false,
+      "situacao": "falta",
+      "situacao_rotulo": "Falta",
       "itens": [
         {
           "chave": "limite_mensal",
@@ -212,6 +226,8 @@
       "onde": "clientes",
       "completo": true,
       "tudo_feito": false,
+      "situacao": "opcional",
+      "situacao_rotulo": "Opcional, ainda não feito",
       "itens": [
         {
           "chave": "base_importada",
@@ -235,6 +251,8 @@
       "onde": "implantacao",
       "completo": false,
       "tudo_feito": false,
+      "situacao": "falta",
+      "situacao_rotulo": "Falta",
       "itens": [
         {
           "chave": "teste_conversa",
@@ -246,7 +264,7 @@
           "feito": true,
           "detalhe": "",
           "marcado_por": "Operador Exemplo",
-          "marcado_em": "hoje 19:24",
+          "marcado_em": "hoje 17:21",
           "observacao": "Conversa de teste completa"
         },
         {

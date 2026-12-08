@@ -15,6 +15,7 @@
       "padrao": "desligado",
       "opcoes": [],
       "valor": true,
+      "exemplo": null,
       "a_confirmar": false,
       "so_operador": false,
       "grupo": "Instagram"
@@ -27,6 +28,7 @@
       "padrao": "quero, valor, preço, quanto, info, tem, ainda tem, disponível, interesse, financia, parcela, troca, zap, whatsapp",
       "opcoes": [],
       "valor": "quero, valor, preço, quanto, info, tem, ainda tem, disponível, interesse, financia, parcela, troca, zap, whatsapp",
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Instagram"
@@ -39,6 +41,7 @@
       "padrao": "todos",
       "opcoes": [],
       "valor": "todos",
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Instagram"
@@ -51,6 +54,7 @@
       "padrao": "desligado",
       "opcoes": [],
       "valor": false,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Instagram"
@@ -63,6 +67,7 @@
       "padrao": "Oi! Vi seu comentário, te chamei por aqui para te ajudar.",
       "opcoes": [],
       "valor": "Oi! Vi seu comentário, te chamei por aqui para te ajudar.",
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Instagram"
@@ -75,6 +80,7 @@
       "padrao": "Oi! Vi seu comentário no post do {item}. Ele está disponível. Quer que eu te mande mais fotos?",
       "opcoes": [],
       "valor": "Oi! Vi seu comentário no post do {item}. Ele está disponível. Quer que eu te mande mais fotos?",
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Instagram"
@@ -87,6 +93,7 @@
       "padrao": "Oi! Vi seu comentário. Esse {item} já saiu, mas tenho opções parecidas. Quer que eu te mostre?",
       "opcoes": [],
       "valor": "Oi! Vi seu comentário. Esse {item} já saiu, mas tenho opções parecidas. Quer que eu te mostre?",
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Instagram"
@@ -99,6 +106,7 @@
       "padrao": "Te chamei no direct.",
       "opcoes": [],
       "valor": "Te chamei no direct.",
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Instagram"
@@ -111,6 +119,7 @@
       "padrao": "7",
       "opcoes": [],
       "valor": 7,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Instagram"
@@ -132,6 +141,7 @@
         }
       ],
       "valor": "pedido_ou_vendedor",
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Instagram"
@@ -144,6 +154,7 @@
       "padrao": "vazio",
       "opcoes": [],
       "valor": "",
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Instagram"
@@ -156,6 +167,7 @@
       "padrao": "7",
       "opcoes": [],
       "valor": 7,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Instagram"

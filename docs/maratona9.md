@@ -299,3 +299,85 @@ Listadas no `docs/operador_react.md` (seção 9). As construídas entram no diá
     (inclusive a Capibaribe). Porta 8503 publicada só em `127.0.0.1`; `https://localhost:8503` abre a tela (o
     certificado é para "localhost": pelo número 127.0.0.1 o navegador não abre).
 - **Energia:** script de manter acordado parado e suspensão/hibernação restauradas (15 min / 3 h) no fim.
+
+---
+
+## OPa — Conserto urgente do painel do operador (08/12/2026; branches `operador-a` e `operador-web-a`, tags `opa` e `opwa`)
+
+O Samuel parou o teste da implantação: salvou "Dados e horário" e depois "Financiamento" na mesma loja e o
+Financiamento foi recusado com "Outra pessoa salvou a configuração desta loja enquanto você editava", sozinho na tela.
+
+### 1. "Outra pessoa salvou" com a pessoa sozinha
+- **Passo 0 (reproduzido):** `tests/test_opa_painel.py::test_salvar_um_assunto_e_depois_outro_na_mesma_tela` deu
+  409 no Financiamento antes do conserto.
+- **Causa confirmada:** a versão que a tela mandava era a `versao_config` da loja INTEIRA (uma só para toda a config).
+  O passo "Dados e horário" da implantação abre três formulários juntos (Identidade, Atendimento, Financiamento),
+  cada um guardando a versão de quando abriu. Salvar um sobe a versão da loja e os outros dois ficam com a versão
+  velha: o próximo salvar é recusado. O Streamlit não tinha o problema porque recarrega a tela inteira depois de
+  salvar. Na aba Configuração, cada aba remonta e relê, por isso o defeito aparecia na implantação e em quem deixa
+  telas abertas (ex.: Regras, Instagram, Experiência abertas em abas do navegador); renomear a loja também subia a
+  versão.
+- **Onde mais acontecia (testes antes do conserto):** Instagram, Regras, Experiência, Plano, Dados e Handoff
+  salvos em sequência (409 no segundo), passos da implantação em sequência (409 no Atendimento), nome da loja
+  seguido de salvar assunto (409). **Equipe, Estoque e Conhecimento NÃO tinham o problema:** a versão deles já é a
+  do próprio registro (a pessoa, o item, o documento) e a tela usa a lista que volta do salvar (testes de editar um
+  e depois outro, e o mesmo duas vezes, passam). Canais não tem versão.
+- **Conserto (sem tirar a proteção):** a versão passou a ser **por assunto**: o último registro do histórico
+  (`config_historico`) de um campo daquele assunto (`config_assunto.versao_do_assunto`). Só muda quando alguém
+  salva, confirma ou desfaz um campo DESTE assunto. Ao salvar, `config_assunto.gravar_no_assunto` lê a loja,
+  confere a versão do assunto e grava com a trava da loja inteira (`versao_esperada` = a versão da loja lida
+  agora), sem janela entre os dois; se outro assunto foi salvo nesse meio-tempo, tenta de novo (até 3 vezes).
+  Desfazer usa o mesmo caminho. Duas pessoas no MESMO assunto continuam recebendo o aviso (teste). Sem migração.
+  O Streamlit não mudou nesse ponto (já recarregava).
+- Contrato do operador **0.6.0** (só cresce): descrição de `versao` do assunto; campos opcionais novos abaixo.
+  O gerador dos dados falsos passou a mandar a versão do próprio assunto (antes mandava a da Identidade para
+  salvar o Atendimento, o que agora é conflito de verdade).
+
+### 2. Taxa da simulação vinha preenchida com 1,9
+- Risco: marcar "Valores confirmados com a loja" gravava 1,9% como taxa da loja sem ninguém digitar.
+- `Campo.so_da_loja` (config_tela): o padrão do produto não vale sem a loja informar. Hoje só a taxa (a única
+  chave que o código já trata como "não cadastrada" via `tem_valor_proprio`; teste garante a lista).
+  A tela recebe `valor` vazio e `exemplo` ("1,90% ao mês") para mostrar apagado dentro do campo. Vazio ao salvar =
+  ainda não informado: não grava o padrão nem tira o "a confirmar". Depois de informada, apagar é recusado.
+- Vale também no Streamlit (campo vazio com exemplo apagado).
+- Revisei os outros campos: nenhum outro padrão é tratado no código como "não vale". Ver pergunta 1.
+
+### 3. Passos verdes na implantação sem nada feito
+- Causa: o passo ficava verde quando "todos os obrigatórios estão feitos". Conhecimento (só item recomendado) e
+  Base de clientes (só item opcional) não têm obrigatório, então ficavam verdes vazios.
+- Agora a API manda `situacao` (feito / falta / opcional) e `situacao_rotulo`. Verde só quando TODOS os itens do
+  passo estão feitos. Opcional por fazer aparece com círculo tracejado e "Recomendado, ainda não feito" ou
+  "Opcional, ainda não feito". O "próximo passo" continua pulando os que não têm obrigatório faltando.
+  Itens não obrigatórios por fazer têm círculo tracejado e, para leitor de tela, "ainda não feito" (não "falta").
+
+### 4. Estoque vazio
+- "Nenhum carro cadastrado." virou "Nenhum carro cadastrado ainda. Importe a planilha ou cadastre o primeiro.",
+  com os botões "Importar a planilha" e "Cadastrar o primeiro".
+- "cadastro feito neste painel" virou "De onde vêm os carros: o que a loja ou o operador cadastra ou importa aqui no
+  painel; o sistema não busca o estoque em outro lugar." (o mesmo texto no Streamlit).
+
+### Testes
+- `tests/test_opa_painel.py` (15; suíte completa: **3818 passed**, 105 deselected, 38 min; leo-painel-web: `npm test` 147 passed, `build` e `build:operador` ok): assunto A e depois B, duas pessoas no mesmo assunto (valor e só confirmar),
+  desfazer depois de salvar outro assunto, Regras/Instagram/Experiência/Plano/Dados/Handoff em sequência, nome da
+  loja, implantação passo 1-2-3 em sequência, Equipe, Estoque e Conhecimento em sequência, taxa vazia e exemplo,
+  confirmar com taxa vazia, situação dos passos, texto do estoque.
+- leo-painel-web: `opa-conserto.test.tsx` (5): os três formulários do passo Dados e horário salvos em sequência
+  (servidor falso com a regra nova), o mesmo assunto duas vezes, taxa vazia com exemplo, passos opcionais não
+  verdes, estoque vazio.
+
+### Perguntas para o Samuel
+1. O horário da equipe vem com o padrão 09:00-18:00, segunda a sábado, e o assistente USA esse padrão mesmo sem a
+   loja informar (o item "Horário e fuso" da implantação pede confirmação). Quer que o horário também venha vazio
+   até a loja informar? Isso muda o atendimento (sem horário, o assistente não saberia quando a equipe está), por
+   isso não mudei.
+2. "Pulado" (marcar um passo opcional como pulado de propósito) não existe hoje: a tela mostra "Opcional, ainda não
+   feito". Quer um botão "Pular" que vá ao Registro?
+
+### Docker (08/12/2026)
+- **Backup cifrado antes:** `backups\leo_2026-12-08_202718.dump.cifrado`, conferido ("Tudo igual"): 6 lojas
+  (a Capibaribe 2 do Samuel incluída, sem mexer), 361 mensagens, 38 itens, 156 linhas no Registro, 17 usuários.
+- `docker compose --profile demo --profile telegram up -d --build` a partir de `operador-a` e `operador-web-a`.
+  Sem migração nova (schema segue **v33**); postgres e redis não foram recriados. **12 peças "healthy"** de primeira.
+- Contagens depois: **iguais** às de antes (conferência de novo contra o mesmo backup: "Tudo igual").
+  Código novo conferido dentro dos contêineres (API do operador e tela em `https://localhost:8503`).
+- **Energia:** script de manter acordado parado e suspensão/hibernação na tomada restauradas (15 min / 3 h).

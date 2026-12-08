@@ -3,7 +3,7 @@
   "titulo": "Regras das mensagens",
   "nota": "Envio de verdade desligado: o sistema faz tudo, menos enviar. Ligado: só envia se o envio também estiver liberado no servidor. Mudou aqui, vale na próxima rodada do relógio.",
   "texto_confirmar": "Valores confirmados com a loja ou no contrato (tira a marca 'a confirmar')",
-  "versao": 1,
+  "versao": 0,
   "ultima_alteracao": null,
   "a_confirmar": 12,
   "campos": [
@@ -15,6 +15,7 @@
       "padrao": "desligado",
       "opcoes": [],
       "valor": false,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Envios"
@@ -27,6 +28,7 @@
       "padrao": "desligado",
       "opcoes": [],
       "valor": false,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Envios"
@@ -39,6 +41,7 @@
       "padrao": "desligado",
       "opcoes": [],
       "valor": false,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Envios"
@@ -51,6 +54,7 @@
       "padrao": "desligado",
       "opcoes": [],
       "valor": false,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Envios"
@@ -63,6 +67,7 @@
       "padrao": "48, 48, 120",
       "opcoes": [],
       "valor": "48, 48, 120",
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Remarketing"
@@ -75,6 +80,7 @@
       "padrao": "3",
       "opcoes": [],
       "valor": 3,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Remarketing"
@@ -87,6 +93,7 @@
       "padrao": "09:00-19:00",
       "opcoes": [],
       "valor": "09:00-19:00",
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Remarketing"
@@ -135,6 +142,7 @@
         "Sex",
         "Sáb"
       ],
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Remarketing"
@@ -147,6 +155,7 @@
       "padrao": "7",
       "opcoes": [],
       "valor": 7,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Remarketing"
@@ -159,6 +168,7 @@
       "padrao": "6",
       "opcoes": [],
       "valor": 6,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Pós-venda"
@@ -171,6 +181,7 @@
       "padrao": "12",
       "opcoes": [],
       "valor": 12,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Pós-venda"
@@ -183,6 +194,7 @@
       "padrao": "12",
       "opcoes": [],
       "valor": 12,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Pós-venda"

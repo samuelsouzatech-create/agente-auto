@@ -3,7 +3,7 @@
   "titulo": "Identidade",
   "nota": "Como o assistente se apresenta e fala com os clientes.",
   "texto_confirmar": "O cliente confirmou estes valores (tira a marca 'a confirmar')",
-  "versao": 1,
+  "versao": 0,
   "ultima_alteracao": null,
   "a_confirmar": 6,
   "campos": [
@@ -15,6 +15,7 @@
       "padrao": "Léo",
       "opcoes": [],
       "valor": "Léo",
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Identidade"
@@ -27,6 +28,7 @@
       "padrao": "vazio",
       "opcoes": [],
       "valor": "",
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Identidade"
@@ -39,6 +41,7 @@
       "padrao": "vazio",
       "opcoes": [],
       "valor": "",
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Identidade"
@@ -64,6 +67,7 @@
         }
       ],
       "valor": "nao_informado",
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Identidade"
@@ -76,6 +80,7 @@
       "padrao": "simples, cordial e direto",
       "opcoes": [],
       "valor": "simples, cordial e direto",
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Identidade"
@@ -88,6 +93,7 @@
       "padrao": "America/Recife",
       "opcoes": [],
       "valor": "America/Recife",
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Identidade"

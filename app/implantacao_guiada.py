@@ -50,6 +50,19 @@ def itens_dos_passos() -> list[str]:
     return [chave for *_, itens in PASSOS for chave in itens]
 
 
+def _situacao(do_passo, completo, tudo_feito) -> tuple[str, str]:
+    """OPa: "feito" só quando TODOS os itens do passo estão feitos. Passo sem obrigatório faltando, mas com item
+    recomendado ou opcional por fazer (ex.: Conhecimento, Base de clientes), é "opcional", nunca "feito"
+    (antes ficava verde sem nada feito, porque não tinha obrigatório)."""
+    if tudo_feito:
+        return "feito", "Feito"
+    if not completo:
+        return "falta", "Falta"
+    if any(not i["feito"] and i["nivel"] == implantacao.RECOMENDADO for i in do_passo):
+        return "opcional", "Recomendado, ainda não feito"
+    return "opcional", "Opcional, ainda não feito"
+
+
 def implantacao_guiada(loja_id) -> dict:
     """Os passos com os itens do checklist dentro, o que falta e o próximo passo a fazer."""
     loja_id = exigir_loja(loja_id)
@@ -58,10 +71,13 @@ def implantacao_guiada(loja_id) -> dict:
     for chave, titulo, descricao, onde, chaves in PASSOS:
         do_passo = [itens[c] for c in chaves if c in itens]
         obrigatorios = [i for i in do_passo if i["nivel"] == implantacao.OBRIGATORIO]
+        completo = all(i["feito"] for i in obrigatorios)
+        tudo_feito = all(i["feito"] for i in do_passo)
+        situacao, rotulo = _situacao(do_passo, completo, tudo_feito)
         passos.append({
             "chave": chave, "titulo": titulo, "descricao": descricao, "onde": onde, "itens": do_passo,
-            "completo": all(i["feito"] for i in obrigatorios),
-            "tudo_feito": all(i["feito"] for i in do_passo),
+            "completo": completo, "tudo_feito": tudo_feito,
+            "situacao": situacao, "situacao_rotulo": rotulo,
         })
     faltando = implantacao.faltando_para_o_ar(loja_id)
     proximo = next((p["chave"] for p in passos if not p["completo"]), REVISAO[0])

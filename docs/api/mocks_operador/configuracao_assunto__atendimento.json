@@ -3,7 +3,7 @@
   "titulo": "Atendimento",
   "nota": "Quando a equipe atende e o que o assistente faz enquanto o cliente espera o vendedor.",
   "texto_confirmar": "O cliente confirmou estes valores (tira a marca 'a confirmar')",
-  "versao": 1,
+  "versao": 0,
   "ultima_alteracao": null,
   "a_confirmar": 5,
   "campos": [
@@ -15,6 +15,7 @@
       "padrao": "09:00-18:00",
       "opcoes": [],
       "valor": "09:00-18:00",
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Atendimento"
@@ -63,6 +64,7 @@
         "Sex",
         "Sáb"
       ],
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Atendimento"
@@ -75,6 +77,7 @@
       "padrao": "vazio",
       "opcoes": [],
       "valor": "",
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Atendimento"
@@ -87,6 +90,7 @@
       "padrao": "8.0",
       "opcoes": [],
       "valor": 8.0,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Atendimento"
@@ -112,6 +116,7 @@
         }
       ],
       "valor": "meio_termo",
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Atendimento"

@@ -3,7 +3,7 @@
   "titulo": "Experiência",
   "nota": "",
   "texto_confirmar": "Valores confirmados com a loja ou no contrato (tira a marca 'a confirmar')",
-  "versao": 1,
+  "versao": 0,
   "ultima_alteracao": null,
   "a_confirmar": 6,
   "campos": [
@@ -15,6 +15,7 @@
       "padrao": "14",
       "opcoes": [],
       "valor": 14,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Experiência"
@@ -27,6 +28,7 @@
       "padrao": "ligado",
       "opcoes": [],
       "valor": true,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Experiência"
@@ -39,6 +41,7 @@
       "padrao": "ligado",
       "opcoes": [],
       "valor": true,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Experiência"
@@ -51,6 +54,7 @@
       "padrao": "desligado",
       "opcoes": [],
       "valor": false,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Experiência"
@@ -63,6 +67,7 @@
       "padrao": "desligado",
       "opcoes": [],
       "valor": false,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Experiência"
@@ -75,6 +80,7 @@
       "padrao": "desligado",
       "opcoes": [],
       "valor": false,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Experiência"

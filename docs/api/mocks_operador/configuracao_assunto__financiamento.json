@@ -1,0 +1,52 @@
+{
+  "slug": "financiamento",
+  "titulo": "Financiamento",
+  "nota": "Taxa usada nas simulações de financiamento que o assistente faz.",
+  "texto_confirmar": "O cliente confirmou estes valores (tira a marca 'a confirmar')",
+  "versao": 0,
+  "ultima_alteracao": null,
+  "a_confirmar": 3,
+  "campos": [
+    {
+      "chave": "financiamento.taxa_mensal",
+      "rotulo": "Taxa da simulação",
+      "tipo": "percentual",
+      "ajuda": "Usada nas simulações do agente. Entre 0,1% e 6% ao mês. Sem a taxa salva pela loja, o assistente não simula: passa o pedido para a equipe.",
+      "padrao": "1,90% ao mês",
+      "opcoes": [],
+      "valor": null,
+      "exemplo": "1,90% ao mês",
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Financiamento"
+    },
+    {
+      "chave": "financiamento.entrada_minima_pct",
+      "rotulo": "Entrada mínima (% do valor do carro)",
+      "tipo": "inteiro_opcional",
+      "ajuda": "Opcional, de 0 a 90. Abaixo dela, o assistente avisa o cliente na simulação. Vazio = sem mínimo.",
+      "padrao": "vazio",
+      "opcoes": [],
+      "valor": "",
+      "exemplo": null,
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Financiamento"
+    },
+    {
+      "chave": "financiamento.prazo_maximo_meses",
+      "rotulo": "Prazo máximo (meses)",
+      "tipo": "inteiro_opcional",
+      "ajuda": "Opcional. O assistente não simula prazo maior. Vazio = sem limite.",
+      "padrao": "vazio",
+      "opcoes": [],
+      "valor": "",
+      "exemplo": null,
+      "a_confirmar": true,
+      "so_operador": false,
+      "grupo": "Financiamento"
+    }
+  ],
+  "pode_desfazer": true,
+  "desfazer": null
+}

@@ -128,7 +128,7 @@ def test_gerar(monkeypatch):
     ident = c.get(L + "/configuracao/identidade").json()
     guardar("configuracao_assunto__identidade", "/lojas/{loja_id}/configuracao/{slug}", "get",
             c.get(L + "/configuracao/identidade"))
-    for slug in ("atendimento", "plano", "dados"):
+    for slug in ("atendimento", "financiamento", "plano", "dados"):
         guardar(f"configuracao_assunto__{slug}", "/lojas/{loja_id}/configuracao/{slug}", "get",
                 c.get(f"{L}/configuracao/{slug}"))
     salvar = {"valores": {"nome_agente": "Lia", "endereco": "Rua do Exemplo, 100, Boa Vista"},
@@ -139,13 +139,14 @@ def test_gerar(monkeypatch):
     guardar("configuracao_assunto__conflito", "/lojas/{loja_id}/configuracao/{slug}", "put",
             c.put(L + "/configuracao/identidade", headers=h,
                   json={**salvar, "valores": {"nome_agente": "Bia"}, "confirmar": False}))
-    versao = c.get(L + "/configuracao/identidade").json()["versao"]
+    versao = c.get(L + "/configuracao/atendimento").json()["versao"]   # OPa: a versão é a do assunto
     guardar("configuracao_assunto__recusado", "/lojas/{loja_id}/configuracao/{slug}", "put",
             c.put(L + "/configuracao/atendimento", headers=h,
                   json={"valores": {"atendimento.horario_humano": "25:00-99:00"}, "confirmar": False,
                         "versao": versao}))
     guardar("configuracao_desfazer__ok", "/lojas/{loja_id}/configuracao/{slug}/desfazer", "post",
-            c.post(L + "/configuracao/identidade/desfazer", json={"versao": versao}, headers=h))
+            c.post(L + "/configuracao/identidade/desfazer", headers=h,
+                   json={"versao": c.get(L + "/configuracao/identidade").json()["versao"]}))
     guardar("nome__salvo", "/lojas/{loja_id}/nome", "put",
             c.put(L + "/nome", json={"nome": "Loja Exemplo Boa Vista"}, headers=h))
     guardar("regua__ok", "/lojas/{loja_id}/regua", "get", c.get(L + "/regua"))

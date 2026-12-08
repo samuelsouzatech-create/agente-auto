@@ -7,9 +7,9 @@
     "dia": 1,
     "dias": 14,
     "faltam": 13,
-    "inicio": "07/12/2026",
-    "ultimo_dia": "20/12/2026",
-    "desliga_em": "08/12/2026 18:00",
+    "inicio": "08/12/2026",
+    "ultimo_dia": "21/12/2026",
+    "desliga_em": "09/12/2026 18:00",
     "atendimento_desligado": false,
     "pode_escolher": false
   },

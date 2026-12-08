@@ -3,7 +3,7 @@
   "titulo": "Dados",
   "nota": "Por quanto tempo as conversas ficam guardadas antes de serem apagadas.",
   "texto_confirmar": "Valores confirmados com a loja ou no contrato (tira a marca 'a confirmar')",
-  "versao": 1,
+  "versao": 0,
   "ultima_alteracao": null,
   "a_confirmar": 1,
   "campos": [
@@ -15,6 +15,7 @@
       "padrao": "vazio",
       "opcoes": [],
       "valor": "",
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
       "grupo": "Dados"
