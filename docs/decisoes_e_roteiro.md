@@ -450,3 +450,17 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
   conversa respondida nas últimas 2 h); cada escolha no Registro. (D8) Relatório do período com números reais do banco,
   a origem de cada número e "não medido" no que o sistema não sabe; página para imprimir/PDF. OP0: porteiro com
   `ip_range` (o IP fixo dele não vai mais para outra peça). Próxima migração livre: 32.
+- 08/12/2026, Maratona 9 (Samuel e analista, depois do merge `497f9b7`, tag `agente-maratona9`):
+  1. Sem vínculo manual post -> item por enquanto. Regra de implantação: o modelo do item vai na legenda do post.
+     Reavaliar depois do teste com a conta real da Meta.
+  2. Encerrar a experiência desliga também a resposta aos comentários do Instagram (mesma porta): aceito.
+  3. "Voltou depois da cutucada/1º toque" (relatório da experiência) passa a contar 48 h (antes 7 dias).
+     **PENDENTE**: entra no próximo bloco.
+  4. Defeito das fotos em massa no Streamlit: não consertar; usar só no painel novo. O Streamlit do operador sai depois
+     da aprovação do Samuel.
+  5. Renomear a loja vai para o Registro. **PENDENTE**: próximo bloco.
+  6. Texto de ajuda do Conhecimento (versão curta) no painel novo. **PENDENTE**: próximo bloco.
+  7. Registro de venda simples com "veio do assistente" no painel do lojista. **PENDENTE**: próximo bloco (antes,
+     levantar o que o "registrar venda" já tem).
+  8. Teste grátis sem resumo diário ao dono e sem degustação (decisão do Samuel).
+  Banco na versão 33; próxima migração livre: 34.

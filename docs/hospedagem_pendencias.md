@@ -57,6 +57,19 @@ O vigia avisa no Telegram, mas cai junto se o servidor inteiro cair. O monitor d
 4. Índice do conhecimento (Chroma): **não tem backup** (é refeito do banco). Em cada loja: Configuração >
    Conhecimento > "Atualizar a consulta do assistente", ou `python ingestao_rag.py --loja <n>`.
 
+### 4.1 Contorno: o banco "sumiu" da rede interna (Maratona 9)
+
+- **Sintoma:** no `docker compose up -d --build`, a peça `migrar` para com `failed to resolve host 'postgres'` e as
+  outras peças não sobem.
+- **Quando pode acontecer:** quando a rede interna é RECRIADA pelo Docker: na 1ª subida depois de mudar a configuração
+  da rede no `docker-compose.yml` (foi o `ip_range` do OP0/OP1, em 07/12/2026), na 1ª subida num servidor que já tinha
+  a rede antiga, ou depois de apagar a rede à mão. O postgres (e o redis) voltam à rede sem o apelido `postgres`
+  (`redis`), só com o nome do contêiner.
+- **Contorno (sem mexer em código; os dados ficam no volume):**
+  `docker compose up -d --force-recreate --no-deps postgres redis` e depois repetir o `up` de sempre com os mesmos
+  perfis (ex.: `docker compose --profile demo --profile telegram up -d`). Conferir: `docker compose ps` (tudo
+  "healthy") e o `migrar` terminando com "Tabelas criadas/migradas".
+
 ## 5. Ainda a decidir para o servidor (de antes)
 
 - Depósito de fotos na nuvem (R2 público) para as fotos saírem no WhatsApp (`FOTOS_DEPOSITO=nuvem`, A7 do raio-x).
