@@ -1,6 +1,6 @@
 {
   "nota": "Os carros que o assistente oferece: só os Disponíveis. A venda é registrada na conversa do cliente, em \"Registrar venda\".",
-  "fonte": "cadastro feito neste painel",
+  "fonte": "o que a loja ou o operador cadastra ou importa aqui no painel; o sistema não busca o estoque em outro lugar",
   "cadastro": {
     "singular": "carro",
     "plural": "carros",
@@ -101,7 +101,7 @@
         "cambio": "Manual",
         "preco": 69900.0,
         "status": "disponivel",
-        "fotos": "deposito:loja-2/GxXgDFRMOBgPIuLamXeO-YRzHkhnjQ-L.jpg"
+        "fotos": "deposito:loja-2/B6qajfq6eBH15EspEDyW-rJ-um_OZIFp.jpg"
       }
     },
     {
@@ -127,7 +127,7 @@
   ],
   "ultima_alteracao": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 19:24"
+    "quando": "hoje 17:21"
   },
   "desfazer": null,
   "ultima_importacao": null,

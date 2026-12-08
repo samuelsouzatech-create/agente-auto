@@ -1,6 +1,6 @@
 {
-  "inicio": "2026-11-08",
-  "fim": "2026-12-07",
+  "inicio": "2026-11-09",
+  "fim": "2026-12-08",
   "dados_de_teste": true,
   "contando_desde": null,
   "numeros": [
@@ -10,7 +10,7 @@
     },
     {
       "rotulo": "Chegaram fora do horário",
-      "valor": "1"
+      "valor": "0"
     },
     {
       "rotulo": "Primeira resposta (média)",
@@ -56,11 +56,6 @@
     }
   ],
   "por_dia": [
-    {
-      "dia": "08/11",
-      "no_horario": 0,
-      "fora_do_horario": 0
-    },
     {
       "dia": "09/11",
       "no_horario": 0,
@@ -204,7 +199,12 @@
     {
       "dia": "07/12",
       "no_horario": 0,
-      "fora_do_horario": 1
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "08/12",
+      "no_horario": 1,
+      "fora_do_horario": 0
     }
   ]
 }

@@ -86,13 +86,14 @@ def _visao(loja, slug: str) -> dict:
         "nota": {"dados": NOTA_DADOS, "regras": NOTA_REGRAS}.get(slug) or config_tela.NOTAS_ASSUNTO.get(assunto, ""),
         "texto_confirmar": (config_tela.texto_confirmar(assunto) if slug not in SEM_DESFAZER
                             else "Valores confirmados com a loja ou no contrato (tira a marca 'a confirmar')"),
-        "versao": int(loja.versao_config),
+        "versao": config_assunto.versao_do_assunto(loja.id, [c.chave for c in campos]),
         "ultima_alteracao": ultima,
         "a_confirmar": sum(1 for c in campos if c.chave in faltam),
         "campos": [{
             "chave": c.chave, "rotulo": c.rotulo, "tipo": c.tipo, "ajuda": c.ajuda,
             "padrao": config_tela.formatar(c, config_tela.padrao(c)),
-            "opcoes": _opcoes(c), "valor": config_tela.para_tela(c, loja.get(c.chave)),
+            "opcoes": _opcoes(c), "valor": config_tela.valor_para_tela(loja, c),
+            "exemplo": config_tela.exemplo(c),
             "a_confirmar": c.chave in faltam, "so_operador": c.dono == "operador", "grupo": c.grupo,
         } for c in campos],
         "pode_desfazer": slug not in SEM_DESFAZER,
@@ -145,13 +146,23 @@ def salvar(loja_id: int, slug: str, entrada: Salvar, sessao: dict = Depends(exig
                               if e.startswith(c.rotulo + ":")} or None)
     if not mudancas:
         return {**_visao(loja, slug), "mensagem": "Nada mudou neste assunto."}
+
+    def gravar(atual):
+        # OPa: a versão conferida é a do assunto; a da loja só trava a gravação (relida a cada tentativa)
+        novas, _ = config_tela.mudancas_da_tela(atual, entrada.valores, entrada.confirmar)
+        if novas:
+            salvar_config(atual.id, novas, sessao["nome"], papel="operador", versao_esperada=atual.versao_config)
+        return novas
+
     with ator(sessao):
         try:
-            salvar_config(loja.id, mudancas, sessao["nome"], papel="operador", versao_esperada=entrada.versao)
+            mudancas = config_assunto.gravar_no_assunto(loja.id, permitidas, entrada.versao, gravar)
         except ConflitoDeVersao:
             raise ErroApi("conflito", mensagem=CONFLITO) from None
         except ConfigInvalida as erro:
             raise _erro_de_config(erro) from None
+    if not mudancas:
+        return {**_visao(carregar_loja(loja.id), slug), "mensagem": "Nada mudou neste assunto."}
     return {**_visao(carregar_loja(loja.id), slug), "mensagem": f"{len(mudancas)} valor(es) salvo(s)."}
 
 
@@ -163,8 +174,10 @@ def desfazer(loja_id: int, slug: str, entrada: Desfazer, sessao: dict = Depends(
         raise ErroApi("recusado", mensagem="Este assunto não tem Desfazer.")
     with ator(sessao):
         try:
-            config_assunto.desfazer_ultima(loja.id, assunto, sessao["nome"], "operador",
-                                           versao_esperada=entrada.versao)
+            config_assunto.gravar_no_assunto(
+                loja.id, [c.chave for c in _campos(slug)], entrada.versao,
+                lambda atual: config_assunto.desfazer_ultima(atual.id, assunto, sessao["nome"], "operador",
+                                                             versao_esperada=atual.versao_config))
         except (config_assunto.NadaParaDesfazer, config_assunto.DesfazerRecusado) as erro:
             raise recusado(erro) from None
         except ConflitoDeVersao:

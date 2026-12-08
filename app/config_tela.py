@@ -67,6 +67,10 @@ class Campo:
     ajuda: str = ""
     opcoes: tuple = ()
     dono: str = "cliente"   # quem edita: "cliente" ou "operador"
+    # OPa: o padrão do produto NÃO vale sem a loja informar (ex.: a taxa da simulação: sem taxa da loja, o
+    # assistente não simula). A tela mostra o campo vazio, com o padrão só como exemplo apagado; vazio ao salvar
+    # = "ainda não informado" (não grava nem confirma o padrão).
+    so_da_loja: bool = False
 
 
 CAMPOS: tuple[Campo, ...] = (
@@ -130,7 +134,7 @@ CAMPOS: tuple[Campo, ...] = (
           "vendedor. Padrão 30.", dono="operador"),
     Campo("financiamento.taxa_mensal", "Taxa da simulação", "percentual", "Financiamento",
           "Usada nas simulações do agente. Entre 0,1% e 6% ao mês. Sem a taxa salva pela loja, o "
-          "assistente não simula: passa o pedido para a equipe."),
+          "assistente não simula: passa o pedido para a equipe.", so_da_loja=True),
     Campo("financiamento.entrada_minima_pct", "Entrada mínima (% do valor do carro)", "inteiro_opcional",
           "Financiamento", "Opcional, de 0 a 90. Abaixo dela, o assistente avisa o cliente na simulação. "
           "Vazio = sem mínimo."),
@@ -482,6 +486,30 @@ def da_tela(c: Campo, valor):
     return valor
 
 
+def _vazio(valor) -> bool:
+    return valor is None or (isinstance(valor, str) and not valor.strip())
+
+
+def informado_pela_loja(loja: Loja, c: Campo) -> bool:
+    """A loja cadastrou este valor (não é só o padrão do produto)?"""
+    from app.lojas import tem_valor_proprio
+    return tem_valor_proprio(loja.id, c.chave)
+
+
+def valor_para_tela(loja: Loja, c: Campo):
+    """O valor que o formulário mostra. Campo 'so_da_loja' sem valor da loja: vazio (None), nunca o padrão."""
+    if c.so_da_loja and not informado_pela_loja(loja, c):
+        return None
+    return para_tela(c, loja.get(c.chave))
+
+
+def exemplo(c: Campo) -> str | None:
+    """O padrão do produto como exemplo apagado (placeholder) dos campos 'so_da_loja'."""
+    if not c.so_da_loja:
+        return None
+    return formatar(c, padrao(c))
+
+
 def mudancas_da_tela(loja: Loja, valores: dict, confirmar: bool = False) -> tuple[dict, list[str]]:
     """Compara o que está na tela com a configuração atual.
     Entra em 'mudancas' o que mudou, e também o que ainda estava 'a confirmar'
@@ -490,6 +518,11 @@ def mudancas_da_tela(loja: Loja, valores: dict, confirmar: bool = False) -> tupl
     mudancas, erros = {}, []
     for chave, valor_tela in valores.items():
         c = _POR_CHAVE[chave]
+        if c.so_da_loja and _vazio(valor_tela):
+            # vazio = a loja ainda não informou: não grava o padrão nem tira o "a confirmar"
+            if informado_pela_loja(loja, c):
+                erros.append(f"{c.rotulo}: preencha o valor (a loja já tinha informado; não dá para deixar vazio)")
+            continue
         try:
             novo = da_tela(c, valor_tela)
         except (ValueError, TypeError) as erro:

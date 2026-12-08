@@ -10,7 +10,7 @@ import streamlit as st
 
 from app.config_tela import (
     DIAS, NOTAS_ASSUNTO, NOTAS_GRUPO, ROTULO_OPCAO, campos_do, campos_do_assunto, formatar,
-    grupos_do, mudancas_da_tela, padrao, para_tela, texto_confirmar, traduzir_erro,
+    exemplo, grupos_do, mudancas_da_tela, padrao, texto_confirmar, traduzir_erro, valor_para_tela,
 )
 from app.config_assunto import (
     DesfazerRecusado, NadaParaDesfazer, desfazer_ultima, o_que_desfazer, ultima_alteracao,
@@ -29,11 +29,16 @@ _SLUGS = {"Identidade": "identidade", "Atendimento": "atendimento", "Equipe": "e
 
 
 def _widget(loja, faltam, campo, chave_widget):
-    valor = para_tela(campo, loja.get(campo.chave))
+    valor = valor_para_tela(loja, campo)
     rotulo = campo.rotulo + ("  ·  ⚠️ padrão, a confirmar" if campo.chave in faltam else "")
     ajuda = (campo.ajuda + " " if campo.ajuda else "") + \
-        f"Padrão do produto: {formatar(campo, padrao(campo))}."
+        (f"Exemplo: {exemplo(campo)}. Não vale até a loja informar." if campo.so_da_loja
+         else f"Padrão do produto: {formatar(campo, padrao(campo))}.")
     t = campo.tipo
+    if t == "percentual" and valor is None:
+        # OPa: vazio até a loja informar (o padrão só como exemplo apagado)
+        return st.number_input(rotulo + " (% ao mês)", value=None, step=0.1, format="%.2f", help=ajuda,
+                               placeholder=f"ex.: {exemplo(campo)}", key=chave_widget)
     if t == "texto_longo":
         return st.text_area(rotulo, value=valor, help=ajuda, key=chave_widget, height=80)
     if t == "inteiro":

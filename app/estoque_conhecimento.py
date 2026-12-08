@@ -27,7 +27,9 @@ ACOES_CONHECIMENTO = conhecimento.ACOES
 ACOES_DO_ASSUNTO = {"Estoque": ACOES_ESTOQUE, "Conhecimento": ACOES_CONHECIMENTO}
 ACOES_S4C = ACOES_ESTOQUE + ACOES_CONHECIMENTO
 
-FONTE_DO_ESTOQUE = "cadastro feito neste painel"
+# OPa: em linguagem simples (antes: "cadastro feito neste painel"). A tela mostra "De onde vêm os carros: ..."
+FONTE_DO_ESTOQUE = ("o que a loja ou o operador cadastra ou importa aqui no painel; "
+                    "o sistema não busca o estoque em outro lugar")
 NOTA_ESTOQUE = ("Os carros que o assistente oferece: só os Disponíveis. A venda é registrada "
                 "na conversa do cliente, em \"Registrar venda\".")
 NOTA_CONHECIMENTO = ("Políticas que o assistente consulta: financiamento, troca, garantia, "

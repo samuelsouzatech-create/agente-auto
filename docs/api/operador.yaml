@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Léo — API do painel do operador
-  version: 0.5.0
+  version: 0.6.0
   description: |
     Contrato da API do OPERADOR (Maratona 9, decisões D2 e D4). Separada da API do painel do cliente
     (openapi.yaml): outro processo, outro prefixo, outro cookie. Só o operador (papel operador, sem loja) entra.
@@ -2047,6 +2047,13 @@ components:
         onde: {type: string, description: "Tela do painel onde o passo é feito (ex.: configuracao/equipe)."}
         completo: {type: boolean, description: Todos os obrigatórios do passo feitos.}
         tudo_feito: {type: boolean}
+        situacao:
+          type: string
+          enum: [feito, falta, opcional]
+          description: >-
+            OPa (0.6.0): feito = todos os itens do passo feitos (só este fica verde); falta = algum obrigatório por
+            fazer; opcional = nenhum obrigatório faltando, mas item recomendado ou opcional ainda não feito.
+        situacao_rotulo: {type: string, description: "Texto da situação para a tela (ex.: Opcional, ainda não feito)."}
         itens: {type: array, items: {$ref: "#/components/schemas/ItemDoChecklist"}}
     Implantacao:
       type: object
@@ -2110,7 +2117,13 @@ components:
         ajuda: {type: string}
         padrao: {type: string, description: O valor padrão do produto, em texto.}
         opcoes: {type: array, items: {$ref: "#/components/schemas/OpcaoSimples"}}
-        valor: {description: "Valor como a tela mostra (texto, número, sim/não ou lista de dias)."}
+        valor: {description: "Valor como a tela mostra (texto, número, sim/não ou lista de dias). Null quando o campo só vale com o valor da loja e ela ainda não informou (ver exemplo)."}
+        exemplo:
+          type: [string, "null"]
+          description: >-
+            OPa (0.6.0): só nos campos cujo padrão do produto não vale sem a loja informar (ex.: a taxa da simulação).
+            É o padrão como exemplo, para mostrar apagado dentro do campo vazio. Vazio ao salvar = ainda não informado
+            (não grava nem confirma o padrão).
         a_confirmar: {type: boolean}
         so_operador: {type: boolean}
         grupo: {type: string, description: Grupo do campo (para separar o formulário em blocos).}
@@ -2122,7 +2135,7 @@ components:
         titulo: {type: string}
         nota: {type: string}
         texto_confirmar: {type: string}
-        versao: {type: integer, description: Versão da configuração mostrada (volta no salvar e no desfazer).}
+        versao: {type: integer, description: "Versão DESTE assunto como a tela viu (volta no salvar e no desfazer). Desde a 0.6.0 só muda quando alguém salva, confirma ou desfaz um campo deste assunto; salvar outro assunto não muda."}
         ultima_alteracao: {$ref: "#/components/schemas/QuemQuando"}
         a_confirmar: {type: integer}
         campos: {type: array, items: {$ref: "#/components/schemas/CampoDeConfig"}}

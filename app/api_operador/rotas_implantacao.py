@@ -37,7 +37,8 @@ def _visao(loja) -> dict:
     return {
         "no_ar": situacao_da_loja(loja.id)["estado"] == NO_AR,
         "chave_geral": {"texto": chave["texto"], "tudo_ligado": not chave["desligadas"]},
-        "passos": [{**{k: p[k] for k in ("chave", "titulo", "descricao", "onde", "completo", "tudo_feito")},
+        "passos": [{**{k: p[k] for k in ("chave", "titulo", "descricao", "onde", "completo", "tudo_feito",
+                                               "situacao", "situacao_rotulo")},
                     "itens": [_item(loja, i) for i in p["itens"]]} for p in g["passos"]],
         "revisao": g["revisao"], "faltando": g["faltando"], "pode_colocar_no_ar": g["pode_colocar_no_ar"],
         "proximo": g["proximo"], "feitos": g["feitos"], "total": g["total"],

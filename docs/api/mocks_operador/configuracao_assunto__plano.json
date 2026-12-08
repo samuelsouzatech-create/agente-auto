@@ -3,7 +3,7 @@
   "titulo": "Plano e limites",
   "nota": "O que a loja contratou e os limites de uso. Só o operador altera.",
   "texto_confirmar": "Confirmado no contrato (tira a marca 'a confirmar')",
-  "versao": 1,
+  "versao": 0,
   "ultima_alteracao": null,
   "a_confirmar": 20,
   "campos": [
@@ -15,6 +15,7 @@
       "padrao": "desligado",
       "opcoes": [],
       "valor": false,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Módulos"
@@ -27,6 +28,7 @@
       "padrao": "ligado",
       "opcoes": [],
       "valor": true,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Módulos"
@@ -39,6 +41,7 @@
       "padrao": "ligado",
       "opcoes": [],
       "valor": true,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Módulos"
@@ -51,6 +54,7 @@
       "padrao": "desligado",
       "opcoes": [],
       "valor": false,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Módulos"
@@ -63,6 +67,7 @@
       "padrao": "desligado",
       "opcoes": [],
       "valor": false,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Módulos"
@@ -75,6 +80,7 @@
       "padrao": "ligado",
       "opcoes": [],
       "valor": true,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Módulos"
@@ -87,6 +93,7 @@
       "padrao": "48",
       "opcoes": [],
       "valor": 48,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Handoff"
@@ -99,6 +106,7 @@
       "padrao": "10",
       "opcoes": [],
       "valor": 10,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Handoff"
@@ -111,6 +119,7 @@
       "padrao": "20",
       "opcoes": [],
       "valor": 20,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Handoff"
@@ -123,6 +132,7 @@
       "padrao": "30",
       "opcoes": [],
       "valor": 30,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Handoff"
@@ -135,6 +145,7 @@
       "padrao": "5",
       "opcoes": [],
       "valor": 5,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Remarketing"
@@ -147,6 +158,7 @@
       "padrao": "2",
       "opcoes": [],
       "valor": 2,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Remarketing"
@@ -159,6 +171,7 @@
       "padrao": "9",
       "opcoes": [],
       "valor": 9,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Remarketing"
@@ -171,6 +184,7 @@
       "padrao": "20",
       "opcoes": [],
       "valor": 20,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Remarketing"
@@ -183,6 +197,7 @@
       "padrao": "6",
       "opcoes": [],
       "valor": 6,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Remarketing"
@@ -195,6 +210,7 @@
       "padrao": "vazio",
       "opcoes": [],
       "valor": "",
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Remarketing"
@@ -207,6 +223,7 @@
       "padrao": "50",
       "opcoes": [],
       "valor": 50,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Remarketing"
@@ -219,6 +236,7 @@
       "padrao": "30",
       "opcoes": [],
       "valor": 30,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Remarketing"
@@ -231,6 +249,7 @@
       "padrao": "20",
       "opcoes": [],
       "valor": 20,
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Instagram"
@@ -243,6 +262,7 @@
       "padrao": "vazio",
       "opcoes": [],
       "valor": "",
+      "exemplo": null,
       "a_confirmar": true,
       "so_operador": true,
       "grupo": "Custos"

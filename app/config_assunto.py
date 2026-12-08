@@ -25,7 +25,7 @@ from banco import conectar
 from app.apresentacao import horario_para_tela
 from app.chaves import exigir_loja
 from app.config_tela import campo, campos_do_assunto, formatar
-from app.lojas import Loja, carregar_loja, salvar_config
+from app.lojas import ConflitoDeVersao, Loja, carregar_loja, salvar_config
 from app.relogio import do_banco
 
 MESMO_SALVAR = timedelta(seconds=1)
@@ -109,6 +109,46 @@ def _mesmo_salvar(loja_id, primeira) -> list[dict]:
         grupo.append(l)
         anterior = l
     return grupo
+
+
+# ------------------------------------------------------------ versão do assunto (OPa)
+
+TENTATIVAS = 3
+
+
+def versao_do_assunto(loja_id, chaves) -> int:
+    """A versão que a tela de UM assunto viu: o último registro do histórico de um campo deste assunto
+    (0 = nunca salvo). Muda quando alguém salva, confirma ou desfaz um campo DESTE assunto; salvar outro
+    assunto, o nome da loja ou a régua não muda. (Antes a tela mandava a versão única da loja inteira: quem
+    deixava dois assuntos abertos e salvava um recebia "Outra pessoa salvou" no outro, sozinho na tela.)"""
+    loja_id = exigir_loja(loja_id)
+    chaves = list(chaves)
+    if not chaves:
+        return 0
+    marcas = ",".join("?" * len(chaves))
+    conexao = conectar()
+    try:
+        linha = conexao.execute(
+            f"SELECT MAX(id) AS ultimo FROM config_historico WHERE loja_id = ? AND chave IN ({marcas})",
+            (loja_id, *chaves)).fetchone()
+    finally:
+        conexao.close()
+    return int(linha["ultimo"] or 0) if linha else 0
+
+
+def gravar_no_assunto(loja_id, chaves, versao_vista, gravar):
+    """Confere a versão do assunto e grava com a trava da loja inteira (versao_config), sem janela entre os dois:
+    lê a loja, confere o assunto, chama gravar(loja) com a versão da loja lida. Se outro assunto foi salvo
+    nesse meio-tempo (a trava da loja recusa), tenta de novo; se foi ESTE assunto, ConflitoDeVersao."""
+    for _ in range(TENTATIVAS):
+        loja = carregar_loja(loja_id)
+        if versao_do_assunto(loja.id, chaves) != versao_vista:
+            raise ConflitoDeVersao("Outra pessoa salvou este assunto enquanto você editava. Nada foi gravado.")
+        try:
+            return gravar(loja)
+        except ConflitoDeVersao:
+            continue
+    raise ConflitoDeVersao("A configuração mudou enquanto você editava. Recarregue.")
 
 
 # ------------------------------------------------------------ leituras
