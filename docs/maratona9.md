@@ -372,3 +372,12 @@ Financiamento foi recusado com "Outra pessoa salvou a configuração desta loja 
    isso não mudei.
 2. "Pulado" (marcar um passo opcional como pulado de propósito) não existe hoje: a tela mostra "Opcional, ainda não
    feito". Quer um botão "Pular" que vá ao Registro?
+
+### Docker (08/12/2026)
+- **Backup cifrado antes:** `backups\leo_2026-12-08_202718.dump.cifrado`, conferido ("Tudo igual"): 6 lojas
+  (a Capibaribe 2 do Samuel incluída, sem mexer), 361 mensagens, 38 itens, 156 linhas no Registro, 17 usuários.
+- `docker compose --profile demo --profile telegram up -d --build` a partir de `operador-a` e `operador-web-a`.
+  Sem migração nova (schema segue **v33**); postgres e redis não foram recriados. **12 peças "healthy"** de primeira.
+- Contagens depois: **iguais** às de antes (conferência de novo contra o mesmo backup: "Tudo igual").
+  Código novo conferido dentro dos contêineres (API do operador e tela em `https://localhost:8503`).
+- **Energia:** script de manter acordado parado e suspensão/hibernação na tomada restauradas (15 min / 3 h).
