@@ -482,3 +482,86 @@ Comando: `scripts/e2e.py --sem-compilar --ia-real -k "test_a_implantacao_guiada 
 | npm run build / build:operador | ok / ok |
 | scripts/e2e.py | 14 passaram (6 min) |
 | tests/test_se0_utf8.py | 2 passaram |
+
+## FECHAMENTO (09/12/2026, tarde)
+
+- **Antes:** `docker compose ps` com 12 peças "healthy", perfis **demo** e **telegram** (api-operador, api-painel,
+  backup, operador, porteiro, postgres, redis, relogio, simulador, telegram, vigia, webhook). Banco **v33**: 6 lojas,
+  361 mensagens, 38 carros, 156 linhas no Registro, 17 usuários, 7 vendas. A Capibaribe e a Capibaribe 2 ficaram
+  intactas.
+- **Backup cifrado:** `backups\leo_2026-12-09_155224.dump.cifrado` (280 KB). Conferido com `scripts/backup.py conferir`:
+  restaurado num banco temporário, todas as tabelas com contagens iguais, "Tudo igual"; o banco temporário foi apagado.
+- **Docker:** `docker compose --profile demo --profile telegram up -d --build` a partir de `opb-7` e `operador-web-b5`.
+  O `migrar` aplicou a **34** ("Tabelas criadas/migradas (schema v34)"). Postgres e redis não foram recriados.
+  **12 peças "healthy"** de primeira, sem o problema da rede da Maratona 9.
+- **Depois:** banco **v34**; as contagens são **iguais** às de antes (6 lojas, 361 mensagens, 38 carros, 156 no Registro,
+  17 usuários, 7 vendas).
+- **Conferências no ar:**
+  - `https://localhost:8503` responde 200;
+  - a rota nova `.../implantacao/o-que-pedir` sem login responde 401;
+  - `app.pedido_a_loja` existe dentro do contêiner `api-operador`.
+- **Capturas finais:** `docs/capturas_maratona10/final/`, 75 imagens (25 telas em 1280, 1440 e tablet), 8 MB. Vêm da
+  bateria final, com dados fictícios e sem senha na tela.
+- **Energia:** o script de manter acordado (PID 14332) foi parado. Na tomada, a suspensão voltou a 15 min (900 s) e a
+  hibernação a 3 h (10.800 s), conferidas no `powercfg /query`. O PC não suspendeu durante o trabalho: o sinal de vida
+  foi conferido em cada parte.
+
+## RELATÓRIO FINAL da Maratona 10
+
+### Branches, commits e tags
+| Parte | agente-auto | leo-painel-web |
+|---|---|---|
+| E2E | `opb-1` acff9b5, tag `e2e1` | (bateria no agente-auto) |
+| OB1 | `opb-2` ce81657, tag `ob1` | `operador-web-b2` 0a7412f, tag `obw1` |
+| OB2 | `opb-3` 7299fcc, tag `ob2` | `operador-web-b3` 3a87196, tag `obw2` |
+| OB3 | `opb-4` 377ce60 (`ob3-incompleto`), dd1c5c2, tag `ob3` | `operador-web-b4` 0cdac0a (`obw3-incompleto`), b8ebca8, tag `obw3` |
+| OB4 | `opb-5` 725b952, tag `ob4` | `operador-web-b5` d00d4c8, tag `obw4` |
+| JORNADA | `opb-6` 9484395 e 30fa39e, tag `jornada` | — |
+| LEV | `opb-7` 809420f, tag `lev1` (+ commit do fechamento, sem tag) | — |
+
+### Totais das suítes na última parte
+pytest 3883 passaram (0 falhas); npm test 159; build e build:operador ok; e2e 14 passaram; axe sem violação nas 25
+telas.
+
+### Defeitos
+**Consertados nesta maratona:**
+- e2e c e e perto da meia-noite (OB1);
+- cache da Visão geral sujando outro teste (OB2);
+- conferências da migração 34 e do contrato (OB4);
+- área rolável de Custos sem teclado (OB4);
+- os 12 itens da revisão como usuário (OB4);
+- saída da JORNADA fora de UTF-8 (LEV).
+
+**Para decidir:** as listas das partes OB1 a OB4 neste diário e a seção "O que o analista precisa decidir" de
+`docs/roteiro_ate_primeira_loja.md`.
+
+**Já existente, só anotado:** `test_es2_fotos_vendido_ficha` falha quando roda sozinho e passa na suíte inteira.
+
+### Revisão como usuário e mapeamento
+A lista da revisão como usuário está na parte OB4 (12 consertos e 9 pontos para o analista). A tabela de mapeamento
+das cores está na parte OB3.
+
+### Custo do Gemini
+US$ 0,0250 no total, só na JORNADA: 19 chamadas, 94.076 tokens de entrada e 930 de saída. Teto US$ 0,50; parada
+US$ 0,40.
+
+### Banco e Docker
+Banco na versão **34**. `docker compose ps`: 12 peças "healthy" (perfis demo e telegram).
+
+### Documentos
+- `docs/roteiro_ate_primeira_loja.md`: 14,0 KB (14.312 bytes).
+- `docs/testes_e2e.md`: 6,8 KB (6.951 bytes).
+
+### Comando único da bateria
+`.venv-teste\Scripts\python scripts\e2e.py` (com IA real, só sob demanda: `--ia-real`).
+
+### Comandos de merge (NÃO executados; só depois da validação do analista)
+```
+cd C:\Users\Samuel\agente-auto
+git checkout main
+git merge --no-ff opb-7 -m "Merge Maratona 10: painel do operador pronto para a primeira loja"
+git push origin main
+git tag agente-maratona10 && git push origin agente-maratona10
+```
+leo-painel-web: pela regra do repositório (CLAUDE.md), a `main` fica só com o primeiro commit; a branch em uso é
+`operador-web-b5` (tag `obw4`).
