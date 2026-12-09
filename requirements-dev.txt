@@ -6,3 +6,6 @@ jsonschema
 openapi-spec-validator
 # SE1: o teste de carga (tests/test_pg3_carga.py) importa o psutil ao ser lido
 psutil==7.2.2
+# M10 (E2E): a bateria de ponta a ponta (scripts/e2e.py): navegador automático e as planilhas de teste
+playwright==1.65.3
+openpyxl==3.1.5
