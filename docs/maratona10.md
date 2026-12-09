@@ -459,3 +459,26 @@ Comando: `scripts/e2e.py --sem-compilar --ia-real -k "test_a_implantacao_guiada 
 |---|---|
 | scripts/e2e.py (sem IA real, depois da ferramenta nova) | 14 passaram (7 min) |
 | pytest, npm test, builds | sem mudança de código de `app/` nem do painel nesta parte; rodam completos no fim da LEV |
+
+## Parte LEV — Roteiro até a primeira loja (branch opb-7)
+
+- `docs/roteiro_ate_primeira_loja.md`: uma tabela por área (Painel do operador, Painel do lojista, Léo, Banco,
+  Segurança, Hospedagem, Meta/canais, LGPD/documentos), com o que falta, a gravidade (GRAVE ou pode esperar), quem faz,
+  se depende do servidor e a origem. No fim, a ordem recomendada e o que o analista precisa decidir. Os segredos
+  aparecem só pelo nome. Conferido contra o código: o e-mail só tem os provedores `arquivo` e `nenhum`; não há CSP no
+  Caddyfile; o TOTP não existe; o id de webhook fica 24 h no Redis (`app/dedup.py`); a retenção existe e está
+  desligada. Também entrou o resultado da JORNADA.
+- **Defeito achado (consertado):**
+  - **Onde:** os arquivos `docs/jornada_maratona10/saida_da_bateria*.txt`.
+  - **Passo:** `tests/test_se0_utf8.py`.
+  - **Efeito:** não eram UTF-8, porque a saída do `e2e.py` mistura a página de código do Windows.
+  - **Conserto:** foram regravados em UTF-8 sem mudar o texto. O conserto entra nesta branch, e a tag `jornada` não foi movida.
+
+### Suítes da parte LEV
+| Suíte | Resultado |
+|---|---|
+| pytest (agente-auto) | 3883 passaram, 0 falhas (30 min) |
+| npm test (leo-painel-web) | 159 passaram (19 arquivos) |
+| npm run build / build:operador | ok / ok |
+| scripts/e2e.py | 14 passaram (6 min) |
+| tests/test_se0_utf8.py | 2 passaram |
