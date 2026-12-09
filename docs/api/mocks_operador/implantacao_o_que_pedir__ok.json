@@ -1,0 +1,93 @@
+{
+  "titulo": "O que pedir à loja antes da implantação",
+  "introducao": "Leve esta lista à primeira conversa com a loja. Com tudo em mãos, a implantação anda sem voltas. O que a loja não tiver ainda fica marcado para depois.",
+  "secoes": [
+    {
+      "titulo": "Endereço e horário",
+      "itens": [
+        "Endereço completo, com ponto de referência.",
+        "Horário de atendimento de cada dia da semana, incluindo sábado, domingo e feriados.",
+        "Horário em que há alguém da equipe para assumir uma conversa."
+      ]
+    },
+    {
+      "titulo": "Equipe",
+      "itens": [
+        "Nome e telefone de cada pessoa que vai atender pelo painel.",
+        "Quem é o dono ou o gerente (quem decide e recebe os avisos).",
+        "Quem pode registrar venda."
+      ]
+    },
+    {
+      "titulo": "Financiamento",
+      "itens": [
+        "Taxa de juros ao mês que a loja usa para simular.",
+        "Entrada mínima, em reais ou em porcentagem do valor do carro.",
+        "Prazos aceitos (por exemplo 12, 24, 36, 48 e 60 meses)."
+      ]
+    },
+    {
+      "titulo": "Estoque",
+      "itens": [
+        "Planilha do estoque no modelo abaixo (uma linha por carro).",
+        "Fotos de cada carro, boas e com luz do dia."
+      ]
+    },
+    {
+      "titulo": "Políticas da loja",
+      "itens": [
+        "Como funciona a troca (aceita carro na troca? como avalia?).",
+        "Garantia: quanto tempo e o que cobre.",
+        "Documentos que o cliente precisa trazer para comprar e para financiar.",
+        "Test-drive: quando pode, o que precisa levar e se precisa marcar."
+      ]
+    }
+  ],
+  "colunas": [
+    {
+      "coluna": "codigo",
+      "rotulo": "Código da loja",
+      "obrigatorio": false
+    },
+    {
+      "coluna": "marca",
+      "rotulo": "Marca",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "modelo",
+      "rotulo": "Modelo",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "ano",
+      "rotulo": "Ano",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "km",
+      "rotulo": "Km",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "cor",
+      "rotulo": "Cor",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "cambio",
+      "rotulo": "Câmbio",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "preco",
+      "rotulo": "Preço",
+      "obrigatorio": true
+    },
+    {
+      "coluna": "final_placa",
+      "rotulo": "Final da placa",
+      "obrigatorio": false
+    }
+  ]
+}

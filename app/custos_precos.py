@@ -138,6 +138,17 @@ _SQL_MES = """
     ORDER BY l.id"""
 
 
+def _situacao_na_linha(loja_id, reserva: str) -> str:
+    """M10 OB4 (revisão como usuário): Custos dizia "No ar" para loja Encerrada. Agora usa a mesma linha da
+    situação da lista de lojas e da Visão geral (app/linha_da_loja)."""
+    from app.linha_da_loja import linha_da_loja
+    from app.lojas import LojaNaoEncontrada, carregar_loja
+    try:
+        return linha_da_loja(carregar_loja(loja_id))["rotulo"]
+    except LojaNaoEncontrada:
+        return reserva
+
+
 def custos_do_mes(ano: int, mes: int) -> dict:
     """Custo cheio do mês (Brasília) por loja e o total. Uma consulta."""
     inicio, fim = intervalo_do_mes(ano, mes)
@@ -150,7 +161,7 @@ def custos_do_mes(ano: int, mes: int) -> dict:
     for l in linhas:
         item = _conta(l["conversas"], l["custo_ia"], l["custo_meta"], l["incompletas"])
         estado = l["estado"] or EM_TESTE
-        item.update(loja_id=l["id"], loja=l["nome"], situacao=ROTULOS_ESTADO.get(estado, estado))
+        item.update(loja_id=l["id"], loja=l["nome"], situacao=_situacao_na_linha(l["id"], ROTULOS_ESTADO.get(estado, estado)))
         lojas.append(item)
     total = _conta(sum(l["conversas"] for l in lojas), sum(l["custo_ia"] for l in lojas),
                    sum(l["custo_meta"] for l in lojas), sum(l["incompletas"] for l in lojas))

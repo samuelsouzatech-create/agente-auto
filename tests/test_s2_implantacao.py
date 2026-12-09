@@ -40,7 +40,8 @@ def _item(loja, chave):
 
 def _preparar(loja, monkeypatch, bot="123456"):
     """Deixa todos os obrigatórios prontos."""
-    salvar_config(loja, {"nome_agente": "Léo", "tom": "simples, cordial e direto",
+    # M10 (OB1): a Identidade pede o ENDEREÇO confirmado (nome e tom não têm mais a marca "a confirmar")
+    salvar_config(loja, {"endereco": "Av. Agamenon Magalhães, 100", "nome_agente": "Léo",
                          "atendimento.horario_humano": "09:00-18:00",
                          "atendimento.dias_humano": [0, 1, 2, 3, 4, 5]}, "Samuel")
     salvar_config(loja, {"remarketing.limite_mensal": 500}, "Samuel", papel="operador")   # M7 IM: obrigatório

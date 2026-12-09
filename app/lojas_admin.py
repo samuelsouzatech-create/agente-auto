@@ -66,14 +66,21 @@ def renomear_loja(loja_id: int, nome: str) -> bool:
     nome = (nome or "").strip()
     if not 1 <= len(nome) <= 80:
         raise ValueError("o nome precisa ter entre 1 e 80 caracteres")
+    # M10 OB4: a troca de nome vai ao Registro (nome antigo e novo), na mesma transação; sem ator, nada muda.
+    from app.registro import registrar           # aqui dentro: evita import circular
     conexao = conectar()
     try:
-        cursor = conexao.execute(
+        antes = conexao.execute("SELECT nome FROM lojas WHERE id = ?", (loja_id,)).fetchone()
+        if antes is None:
+            return False
+        conexao.execute(
             "UPDATE lojas SET nome = ?, versao_config = versao_config + 1 WHERE id = ?",
             (nome, loja_id),
         )
+        registrar("renomear_loja", loja_id, {"nome": antes["nome"]}, {"nome": nome},
+                  conexao=conexao, alvo="loja")
         conexao.commit()
-        return cursor.rowcount > 0
+        return True
     finally:
         conexao.close()
 

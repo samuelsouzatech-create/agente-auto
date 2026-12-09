@@ -96,7 +96,7 @@ def test_regras_salvam_pela_tela_sem_mexer_na_outra_loja(loja, outra, monkeypatc
     novo = 1 if carregar_loja(loja).get("remarketing.max_toques") != 1 else 2
     at = _abrir(MENSAGENS, loja, monkeypatch)
     campo = next(n for n in at.number_input
-                 if str(n.label).startswith("Máximo de toques por lead"))
+                 if str(n.label).startswith("Máximo de toques por cliente"))
     campo.set_value(novo)
     _botao(at, f"💾 Salvar {REGRAS_DAS_MENSAGENS}").click().run()
     assert not at.exception, at.exception

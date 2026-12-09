@@ -485,6 +485,12 @@
     "status": "200",
     "tipo": "resposta"
   },
+  "implantacao_o_que_pedir__ok.json": {
+    "rota": "/lojas/{loja_id}/implantacao/o-que-pedir",
+    "metodo": "get",
+    "status": "200",
+    "tipo": "resposta"
+  },
   "instagram__ok.json": {
     "rota": "/lojas/{loja_id}/instagram",
     "metodo": "get",

@@ -7,11 +7,11 @@
     "nome": "Instagram · final 0001",
     "ativo": true,
     "situacao": "Ativo",
-    "chave_texto": "encontrada no servidor",
+    "chave_texto": "Chave encontrada no servidor.",
     "ultima_mensagem": "nenhuma ainda"
   },
   "webhook_configurado": false,
-  "ultimo_comentario": "hoje 17:21",
+  "ultimo_comentario": "hoje 10:19",
   "respondidos_na_ultima_hora": 1,
   "limite_por_hora": 20,
   "semana": [

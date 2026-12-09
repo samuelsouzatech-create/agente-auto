@@ -118,7 +118,7 @@ CAMPOS: tuple[Campo, ...] = (
           "Desligado: só simula e mostra na tela o que sairia.", dono="operador"),
     Campo("handoff.reaviso_min", "Minutos até o re-aviso ao vendedor", "inteiro", "Handoff",
           "Já define a cor amarela da fila."),
-    Campo("handoff.gestor_min", "Minutos até avisar o gestor", "inteiro", "Handoff",
+    Campo("handoff.gestor_min", "Minutos até avisar o gerente", "inteiro", "Handoff",
           "Já define a cor vermelha da fila."),
     Campo("handoff.fechar_parado_h", "Horas até fechar um chamado parado", "inteiro", "Handoff",
           "Chamado sem nenhuma mensagem (cliente, vendedor ou assistente) por este tempo fecha sozinho, "
@@ -126,7 +126,7 @@ CAMPOS: tuple[Campo, ...] = (
     Campo("handoff.assumido_reaviso_min", "Minutos até lembrar o vendedor (cliente sem resposta)", "inteiro",
           "Handoff", "Com um vendedor na conversa, o cliente escreveu e ninguém respondeu: o vendedor recebe "
           "um lembrete depois destes minutos do horário da equipe. Padrão 10.", dono="operador"),
-    Campo("handoff.assumido_gestor_min", "Minutos até avisar o gestor (cliente sem resposta)", "inteiro",
+    Campo("handoff.assumido_gestor_min", "Minutos até avisar o gerente (cliente sem resposta)", "inteiro",
           "Handoff", "Mesma situação: o gestor é avisado depois destes minutos. Padrão 20.", dono="operador"),
     Campo("handoff.assumido_leo_volta_min", "Minutos até o assistente responder o básico", "inteiro",
           "Handoff", "Mesma situação: depois destes minutos (ou na hora, fora do horário da equipe) o "
@@ -155,7 +155,7 @@ CAMPOS: tuple[Campo, ...] = (
     Campo("remarketing.intervalos_h", "Intervalos entre toques (horas)", "lista_numeros",
           "Remarketing", 'Separados por vírgula: o 2º e o 3º números são as horas até o 2º e o 3º toques '
           '(padrão "48, 48, 120"; o 1º toque usa o campo próprio). Cada um com no mínimo 24.', dono="operador"),
-    Campo("remarketing.max_toques", "Máximo de toques por lead", "inteiro", "Remarketing",
+    Campo("remarketing.max_toques", "Máximo de toques por cliente", "inteiro", "Remarketing",
           "No máximo 3 (regra do produto)."),
     Campo("remarketing.horario_envio", "Horário de envio", "horario", "Remarketing",
           "Entre 08:00 e 21:00."),
@@ -238,6 +238,130 @@ def grupos_do(dono: str) -> list[str]:
     """Só os grupos que têm ao menos um campo daquele dono (sem aba vazia)."""
     presentes = {c.grupo for c in campos_do(dono)}
     return [g for g in GRUPOS if g in presentes]
+
+
+# ---------------------------------------------------------------------
+# M10 (OB1, decisão do Samuel e do analista, 08/12/2026): cada campo tem um NÍVEL, que diz quando ele aparece.
+#   essencial   : o que toda loja precisa para entrar no ar. A implantação guiada mostra só estes.
+#   quando_pede : o que muda quando a loja pede. Sem a marca "a confirmar"; toda mudança vai ao Registro
+#                 (config_historico) e tem Desfazer.
+#   avancado    : decisão de produto. Na tela fica fechado, com aviso; valor diferente do padrão mostra
+#                 "Personalizado" e o botão "Voltar ao padrão do produto".
+# Esta é a ÚNICA lista: mudar um campo de nível = trocar uma palavra aqui. Um teste confere que todo campo
+# tem nível. Nenhum campo sai do código; o ajuste por loja continua igual (salvar_config).
+# ---------------------------------------------------------------------
+ESSENCIAL, QUANDO_PEDE, AVANCADO = "essencial", "quando_pede", "avancado"
+NIVEIS = (ESSENCIAL, QUANDO_PEDE, AVANCADO)
+ROTULOS_NIVEL = {ESSENCIAL: "Essencial", QUANDO_PEDE: "Quando a loja pede", AVANCADO: "Avançado"}
+AVISO_AVANCADO = "Decisão de produto; mude só com motivo."
+
+NIVEL_DO_CAMPO: dict[str, str] = {
+    # --- Identidade
+    "nome_agente": ESSENCIAL,
+    "cidade": ESSENCIAL,                          # não estava na lista do pedido: vai com o endereço
+    "endereco": ESSENCIAL,
+    "aceita_troca": QUANDO_PEDE,                  # não estava na lista do pedido
+    "tom": QUANDO_PEDE,
+    "fuso": ESSENCIAL,                            # não estava na lista do pedido: faz parte do horário
+    # --- Atendimento
+    "atendimento.horario_humano": ESSENCIAL,
+    "atendimento.dias_humano": ESSENCIAL,
+    "atendimento.horario_semana": ESSENCIAL,
+    "atendimento.debounce_s": AVANCADO,           # juntar mensagens
+    "atendimento.aguardando_vendedor": QUANDO_PEDE,   # não estava na lista do pedido
+    # --- Módulos contratados
+    "modulos.instagram": ESSENCIAL,
+    "modulos.agendamento": ESSENCIAL,
+    "modulos.fotos": ESSENCIAL,
+    "modulos.remarketing": ESSENCIAL,
+    "modulos.pos_venda": ESSENCIAL,
+    "modulos.estoque": ESSENCIAL,
+    # --- Envios
+    "modo_sombra": AVANCADO,
+    "envio_real.remarketing": ESSENCIAL,
+    "envio_real.pos_venda": ESSENCIAL,
+    "envio_real.reativacao": ESSENCIAL,
+    # --- Chamado (handoff)
+    "handoff.reaviso_min": QUANDO_PEDE,           # não estava na lista do pedido (chamado esperando vendedor)
+    "handoff.gestor_min": QUANDO_PEDE,            # não estava na lista do pedido
+    "handoff.fechar_parado_h": AVANCADO,
+    "handoff.assumido_reaviso_min": AVANCADO,     # vendedor sumido 10
+    "handoff.assumido_gestor_min": AVANCADO,      # vendedor sumido 20
+    "handoff.assumido_leo_volta_min": AVANCADO,   # vendedor sumido 30
+    # --- Financiamento
+    "financiamento.taxa_mensal": ESSENCIAL,
+    "financiamento.entrada_minima_pct": ESSENCIAL,
+    "financiamento.prazo_maximo_meses": ESSENCIAL,
+    # --- Retomadas (remarketing)
+    "remarketing.cutucada_min": AVANCADO,
+    "remarketing.primeiro_toque_h": AVANCADO,
+    "remarketing.faixa_inicio": AVANCADO,
+    "remarketing.faixa_fim": AVANCADO,
+    "remarketing.max_toques_30d": AVANCADO,
+    "remarketing.intervalos_h": AVANCADO,         # toques 48/48/120 h
+    "remarketing.max_toques": QUANDO_PEDE,        # não estava na lista do pedido
+    "remarketing.horario_envio": QUANDO_PEDE,
+    "remarketing.dias_envio": QUANDO_PEDE,
+    "remarketing.limite_mensal": ESSENCIAL,
+    "remarketing.max_por_dia": AVANCADO,
+    "remarketing.limite_diario_reativacao": AVANCADO,
+    "remarketing.carencia_dias": QUANDO_PEDE,
+    # --- Pós-venda
+    "pos_venda.revisao_meses": QUANDO_PEDE,
+    "pos_venda.troca_avista_meses": AVANCADO,     # reabordar troca 12 meses
+    "pos_venda.troca_financiado_meses_restantes": AVANCADO,   # não estava na lista: par do de cima
+    # --- Instagram
+    "instagram.responder_comentarios": QUANDO_PEDE,   # não estava na lista do pedido
+    "instagram.palavras_comentario": QUANDO_PEDE,
+    "instagram.posts_comentario": QUANDO_PEDE,        # não estava na lista do pedido
+    "instagram.resposta_publica": QUANDO_PEDE,        # não estava na lista do pedido
+    "instagram.limite_private_replies_h": AVANCADO,   # não estava na lista do pedido (limite da Meta)
+    "instagram.texto_private_reply": QUANDO_PEDE,     # não estava na lista do pedido
+    "instagram.texto_comentario_item": QUANDO_PEDE,   # não estava na lista do pedido
+    "instagram.texto_comentario_vendido": QUANDO_PEDE,    # não estava na lista do pedido
+    "instagram.texto_resposta_publica": QUANDO_PEDE,  # não estava na lista do pedido
+    "instagram.comentarios_prazo_dias": QUANDO_PEDE,  # não estava na lista do pedido
+    "instagram.oferecer_whatsapp": QUANDO_PEDE,       # não estava na lista do pedido
+    "instagram.whatsapp_da_loja": QUANDO_PEDE,        # não estava na lista do pedido
+    "instagram.prazo_mesmo_cliente_dias": AVANCADO,   # não estava na lista do pedido (regra do "mesmo cliente")
+    # --- Custos, Dados
+    "custos.teto_diario_llm": QUANDO_PEDE,        # não estava na lista do pedido
+    "dados.retencao_dias": QUANDO_PEDE,           # não estava na lista do pedido
+    # --- Experiência
+    "experiencia.dias_padrao": ESSENCIAL,
+    "experiencia.cutucada": QUANDO_PEDE,          # não estava na lista do pedido
+    "experiencia.primeiro_toque": QUANDO_PEDE,    # não estava na lista do pedido
+    "experiencia.demais_toques": QUANDO_PEDE,     # não estava na lista do pedido
+    "experiencia.reativacao": QUANDO_PEDE,        # não estava na lista do pedido
+    "experiencia.pos_venda": QUANDO_PEDE,         # não estava na lista do pedido
+}
+
+# A marca "a confirmar" só vale nestes campos (horário, endereço e taxa). "Colocar no ar" fica travado enquanto
+# horário ou endereço estiverem "a confirmar", e a taxa também, se a loja simula (taxa informada).
+CHAVES_COM_SELO = ("endereco", "atendimento.horario_humano", "atendimento.dias_humano",
+                   "atendimento.horario_semana", "financiamento.taxa_mensal")
+
+
+def nivel(chave: str) -> str:
+    return NIVEL_DO_CAMPO[campo(chave).chave]
+
+
+def chaves_a_confirmar(loja: Loja) -> set[str]:
+    """As chaves que mostram a marca "a confirmar" (só horário, endereço e taxa, ainda não confirmados).
+    A taxa que a loja nunca informou não conta: sem taxa o assistente não simula, não há o que confirmar."""
+    faltam = set(pendentes(loja)) & set(CHAVES_COM_SELO)
+    taxa = campo("financiamento.taxa_mensal")
+    if taxa.chave in faltam and not informado_pela_loja(loja, taxa):
+        faltam.discard(taxa.chave)
+    return faltam
+
+
+def personalizado(loja: Loja, c: Campo) -> bool:
+    """O valor da loja é diferente do padrão do produto (a etiqueta "Personalizado" dos campos avançados)."""
+    try:
+        return loja.get(c.chave) != padrao(c)
+    except KeyError:
+        return False
 
 
 # ---------------------------------------------------------------------
@@ -534,7 +658,7 @@ def mudancas_da_tela(loja: Loja, valores: dict, confirmar: bool = False) -> tupl
 
 
 def traduzir_erro(mensagem: str) -> str:
-    """'remarketing.max_toques: ...' -> 'Máximo de toques por lead: ...'"""
+    """'remarketing.max_toques: ...' -> 'Máximo de toques por cliente: ...'"""
     chave, separador, resto = mensagem.partition(":")
     if separador and chave in ROTULO:
         return f"{ROTULO[chave]}:{resto}"

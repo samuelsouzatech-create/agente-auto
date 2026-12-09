@@ -75,7 +75,7 @@
     {
       "loja_id": 1,
       "loja": "Loja 1",
-      "situacao": "No ar",
+      "situacao": "Cliente",
       "incompletas": 0,
       "conversas": 0,
       "custo_ia": 0,
@@ -172,7 +172,7 @@
     "USD",
     "BRL"
   ],
-  "hoje": "2026-12-08",
+  "hoje": "2026-12-09",
   "lojas_para_escolher": [
     {
       "valor": "0",

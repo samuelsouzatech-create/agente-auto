@@ -13,7 +13,7 @@ import asyncio
 
 import httpx
 
-from app.config import WHATSAPP_API_VERSION
+from app.config import WHATSAPP_API_VERSION, whatsapp_api_url
 from app.credenciais import SemCredencial, credencial_whatsapp
 from app.humanizador import dividir_em_bolhas
 from app.resultado_envio import ResultadoEnvio
@@ -48,7 +48,7 @@ async def _postar_detalhado(loja_id, corpo: dict, descricao: str, para: str) -> 
     except SemCredencial as erro:
         _log.info(f"[WhatsApp][loja {loja_id}] {descricao} não enviado: {erro}.")
         return ResultadoEnvio(ok=False, detalhe=f"sem credencial: {erro}")
-    url = f"https://graph.facebook.com/{WHATSAPP_API_VERSION}/{cred.phone_number_id}/messages"
+    url = f"{whatsapp_api_url()}/{WHATSAPP_API_VERSION}/{cred.phone_number_id}/messages"
     cabecalhos = {"Authorization": f"Bearer {cred.token}", "Content-Type": "application/json"}
     try:
         async with httpx.AsyncClient(timeout=30) as cliente:

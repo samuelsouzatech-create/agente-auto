@@ -16,19 +16,19 @@
       "cliente": "Cliente sem nome (…0001)",
       "o_que": "Não procurar mais (nenhuma retomada, pós-venda ou reativação)",
       "quem": "Operador Exemplo",
-      "quando": "hoje 17:21"
+      "quando": "hoje 10:19"
     }
   ],
   "pausas": [
     {
-      "quando": "hoje 17:21",
+      "quando": "hoje 10:19",
       "acao": "Retomou",
       "quem": "Operador Exemplo",
       "papel": "operador",
       "motivo": ""
     },
     {
-      "quando": "hoje 17:21",
+      "quando": "hoje 10:19",
       "acao": "Pausou",
       "quem": "Operador Exemplo",
       "papel": "operador",

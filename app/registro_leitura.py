@@ -54,6 +54,7 @@ ROTULOS = {
     "definir_email_acesso": "Mudou e-mail de acesso",
     "redefinir_senha": "Redefiniu senha",
     "criar_loja": "Criou a loja",
+    "renomear_loja": "Trocou o nome da loja",
     "marcar_item_implantacao": "Marcou item da implantação",
     "desmarcar_item_implantacao": "Desmarcou item da implantação",
     "mensagem_canal_sem_cadastro": "Mensagem de canal sem cadastro",
@@ -336,4 +337,15 @@ ROTULOS.update({
     "experiencia_prorrogar": "Prorrogou a experiência",
     "experiencia_converter": "Converteu a experiência em cliente",
     "experiencia_encerrar": "Encerrou a experiência",
+})
+
+# M10 OB4 (revisão como usuário): ações que apareciam com o nome cru na tela.
+ROTULOS.update({
+    "token_guardado_no_cofre": "Guardou a chave do canal",
+    "vendido_na_loja": "Marcou carro como vendido na loja",
+    "alterar_ficha": "Alterou a ficha do carro",
+    "apagar_carro": "Apagou um carro (importação)",
+    "importar_estoque": "Importou o estoque",
+    "numero_telegram_descoberto": "Ligou um número de teste no Telegram",
+    "reativar_contato": "Reativou o contato do cliente",
 })

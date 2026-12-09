@@ -4,8 +4,9 @@
   "nota": "Como o assistente se apresenta e fala com os clientes.",
   "texto_confirmar": "O cliente confirmou estes valores (tira a marca 'a confirmar')",
   "versao": 0,
+  "aviso_avancado": "Decisão de produto; mude só com motivo.",
   "ultima_alteracao": null,
-  "a_confirmar": 6,
+  "a_confirmar": 1,
   "campos": [
     {
       "chave": "nome_agente",
@@ -16,9 +17,12 @@
       "opcoes": [],
       "valor": "Léo",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Identidade"
+      "grupo": "Identidade",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": "Léo"
     },
     {
       "chave": "cidade",
@@ -29,9 +33,12 @@
       "opcoes": [],
       "valor": "",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Identidade"
+      "grupo": "Identidade",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": ""
     },
     {
       "chave": "endereco",
@@ -44,7 +51,10 @@
       "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
-      "grupo": "Identidade"
+      "grupo": "Identidade",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": ""
     },
     {
       "chave": "aceita_troca",
@@ -68,9 +78,12 @@
       ],
       "valor": "nao_informado",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Identidade"
+      "grupo": "Identidade",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": "nao_informado"
     },
     {
       "chave": "tom",
@@ -81,9 +94,12 @@
       "opcoes": [],
       "valor": "simples, cordial e direto",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Identidade"
+      "grupo": "Identidade",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": "simples, cordial e direto"
     },
     {
       "chave": "fuso",
@@ -94,9 +110,12 @@
       "opcoes": [],
       "valor": "America/Recife",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Identidade"
+      "grupo": "Identidade",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": "America/Recife"
     }
   ],
   "pode_desfazer": true,

@@ -14,7 +14,7 @@ inclusive a leitura dos tokens (uso_da_resposta).
 import httpx
 from google import genai
 
-from app.config import WHATSAPP_API_VERSION, GOOGLE_API_KEY, MODELO_LLM
+from app.config import WHATSAPP_API_VERSION, whatsapp_api_url, GOOGLE_API_KEY, MODELO_LLM
 from app.credenciais import SemCredencial, credencial_whatsapp
 from app.chaves import exigir_loja
 from app.custos import Uso, registrar_uso
@@ -117,7 +117,7 @@ async def transcrever_audio(id_audio: str, *, loja_id: int) -> str | None:
     cabecalho = {"Authorization": f"Bearer {cred.token}"}
     try:
         async with httpx.AsyncClient(timeout=30) as cliente:
-            url_meta = f"https://graph.facebook.com/{WHATSAPP_API_VERSION}/{id_audio}"
+            url_meta = f"{whatsapp_api_url()}/{WHATSAPP_API_VERSION}/{id_audio}"
             resp = await cliente.get(url_meta, headers=cabecalho)
             resp.raise_for_status()
             dados_midia = resp.json()

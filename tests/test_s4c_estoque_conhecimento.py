@@ -160,7 +160,8 @@ def test_conflito_no_carro():
 def test_desfazer_volta_a_ultima_edicao_do_carro():
     c = _carro()
     _editar(c)
-    assert "R$ 59.000,00 → R$ 62.000,00" in o_que_desfazer(1, "Estoque")["texto"]
+    texto = o_que_desfazer(1, "Estoque")["texto"]          # M10 OB4: diz o que mudou e que o Desfazer devolve
+    assert "R$ 62.000,00 → R$ 59.000,00" in texto and "Desfazer devolve como estava" in texto
     desfazer_ultima(1, "Estoque")
     assert estoque.buscar_carro(c, 1)["preco"] == 62000.0
 

@@ -4,6 +4,18 @@
   "ativa": true,
   "situacao": "em_teste",
   "situacao_rotulo": "Em teste",
+  "linha": {
+    "etapa": "em_teste",
+    "rotulo": "Em teste",
+    "texto": "Em teste",
+    "passos": [
+      "Em teste",
+      "Experiência (14 dias)",
+      "Cliente"
+    ],
+    "atual": 0,
+    "detalhe": ""
+  },
   "segmento_rotulo": "Veículos",
   "cidade": "",
   "no_ar_desde": null,
@@ -21,7 +33,7 @@
     {
       "nome": "Telegram · final 0001",
       "ativo": true,
-      "chave_texto": "não encontrada no servidor"
+      "chave_texto": "Chave não encontrada no servidor."
     }
   ],
   "numeros": {

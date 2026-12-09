@@ -36,6 +36,12 @@ WHATSAPP_APP_SECRET = os.getenv("WHATSAPP_APP_SECRET", "")
 # Versão da API da Meta (Graph API). v21.0 é estável em 2026.
 WHATSAPP_API_VERSION = "v21.0"
 
+
+def whatsapp_api_url() -> str:
+    """M10 (E2E): o endereço da API da Meta para o WhatsApp. Padrão: a Meta de verdade. A bateria de ponta a
+    ponta aponta para a Meta falsa (WHATSAPP_API_URL), como o INSTAGRAM_API_URL. Lido a cada envio."""
+    return (os.getenv("WHATSAPP_API_URL") or "https://graph.facebook.com").rstrip("/")
+
 # --- Credenciais do Telegram (ficam no .env, nunca no código) ---
 # Token do bot criado no @BotFather. É uma senha: controla o bot inteiro.
 TELEGRAM_TOKEN = os.getenv("TELEGRAM_TOKEN", "")

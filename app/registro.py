@@ -52,6 +52,7 @@ ACOES_RELEVANTES = {
     "redefinir_senha": "app.autenticacao.definir_senha",
     # S2
     "criar_loja": "app.lojas_admin.criar_loja",
+    "renomear_loja": "app.lojas_admin.renomear_loja",          # M10 OB4
     "marcar_item_implantacao": "app.implantacao.marcar_item",
     "desmarcar_item_implantacao": "app.implantacao.desmarcar_item",
 }

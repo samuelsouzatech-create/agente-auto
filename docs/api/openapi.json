@@ -420,6 +420,17 @@
               }
             ],
             "title": "Meses Financiamento"
+          },
+          "veio_do_leo": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Veio Do Leo"
           }
         },
         "required": [

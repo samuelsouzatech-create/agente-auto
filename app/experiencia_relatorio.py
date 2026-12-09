@@ -19,11 +19,16 @@ from app.relogio import agora_utc, do_banco, fuso, no_horario, para_banco
 from banco import conectar
 
 NAO_MEDIDO = "não medido"
-JANELA_DA_VOLTA = timedelta(days=7)        # "voltou": escreveu em até 7 dias depois do envio
+JANELA_DA_VOLTA = timedelta(hours=48)      # M10 OB4: "voltou" = escreveu em até 48 h depois do envio (era 7 dias)
 RESPOSTA_ATE = timedelta(hours=1)          # resposta do assistente que conta no tempo médio
 LIMITE_DE_MENSAGENS = 50000                # teto de leitura (uma loja em 14 dias fica muito abaixo)
 MAIS_PROCURADOS = 5
 
+
+
+def _plural(n: int, palavra: str) -> str:
+    """M10 OB4: "1 segundo", "2 segundos" (antes saía "1 segundos")."""
+    return f"{n} {palavra}" if n == 1 else f"{n} {palavra}s"
 
 def _ler(sql: str, args: tuple) -> list[dict]:
     conexao = conectar(somente_leitura=True)
@@ -95,7 +100,7 @@ def relatorio(loja_id, agora: datetime | None = None) -> dict | None:
     toques = _ler("SELECT lead_id, COALESCE(enviado_em, criado_em) AS q FROM remarketing_envios WHERE loja_id = ? "
                   "AND toque = 1 AND estado = 'enviado' AND COALESCE(enviado_em, criado_em) >= ? "
                   "AND COALESCE(enviado_em, criado_em) < ?", (loja_id, a, b))
-    # Para "voltou", vale a fala do cliente até 7 dias depois do envio, mesmo depois do fim do período.
+    # Para "voltou", vale a fala do cliente até 48 h depois do envio, mesmo depois do fim do período.
     if cutucadas or toques:
         depois = _ler("SELECT lead_id, criado_em FROM mensagens WHERE loja_id = ? AND direcao = 'cliente' "
                       "AND criado_em >= ? AND criado_em < ? LIMIT ?",
@@ -111,6 +116,12 @@ def relatorio(loja_id, agora: datetime | None = None) -> dict | None:
     contagem = Counter(int(i["veiculo_id"]) for i in interesses)
     procurados = [{"item": titulos.get(v, "Item que saiu do cadastro"), "clientes": n}
                   for v, n in contagem.most_common(MAIS_PROCURADOS)]
+    # M10 OB4: vendas do período (data da venda no dia da loja) e quantas a loja marcou como "Veio do Léo"
+    dia_ini = ini.astimezone(fuso(loja)).date().isoformat()
+    dia_fim = (fim - timedelta(seconds=1)).astimezone(fuso(loja)).date().isoformat()
+    vendas = _ler("SELECT COUNT(*) AS n, COUNT(*) FILTER (WHERE veio_do_leo) AS do_leo, "
+                  "COUNT(*) FILTER (WHERE veio_do_leo IS NULL) AS sem_info FROM vendas "
+                  "WHERE loja_id = ? AND data_venda >= ? AND data_venda <= ?", (loja_id, dia_ini, dia_fim))[0]
     custo = _ler("SELECT COALESCE(SUM(custo_llm), 0) AS ia, COUNT(*) AS n FROM uso_custos WHERE loja_id = ? "
                  "AND criado_em >= ? AND criado_em < ?", (loja_id, a, b))[0]
 
@@ -126,7 +137,7 @@ def relatorio(loja_id, agora: datetime | None = None) -> dict | None:
               f"{len(fora_conversas)} conversa(s), {fora_msgs} mensagem(ns){_pct(len(fora_conversas), conversas)}",
               "Mensagens de clientes que chegaram fora do horário de atendimento do cadastro"),
         _item("Tempo médio de resposta", None if media is None else round(media),
-              "" if media is None else (f"{round(media)} segundos" if media < 90 else f"{round(media / 60)} minutos"),
+              "" if media is None else (_plural(round(media), "segundo") if media < 90 else _plural(round(media / 60), "minuto")),
               "Da mensagem do cliente até a resposta do assistente (respostas em até 1 hora)"),
         _item("Visitas marcadas", int(visitas), f"{int(visitas)} visita(s)",
               "Agendamentos criados no período"),
@@ -135,10 +146,14 @@ def relatorio(loja_id, agora: datetime | None = None) -> dict | None:
               "Chamados abertos no período; atendido = um vendedor assumiu"),
         _item("Voltaram depois da cutucada", voltou_cutucada,
               f"{voltou_cutucada} de {len({str(c['lead_id']) for c in cutucadas})} cliente(s)",
-              "Clientes que escreveram em até 7 dias depois de uma cutucada enviada"),
+              "Clientes que escreveram em até 48 horas depois de uma cutucada enviada"),
         _item("Voltaram depois do 1º toque", voltou_toque,
               f"{voltou_toque} de {len({str(t['lead_id']) for t in toques})} cliente(s)",
-              "Clientes que escreveram em até 7 dias depois do 1º toque enviado"),
+              "Clientes que escreveram em até 48 horas depois do 1º toque enviado"),
+        _item("Vendas que vieram do Léo", int(vendas["do_leo"]),
+              f"{int(vendas['do_leo'])} de {int(vendas['n'])} venda(s) registrada(s)"
+              + (f" ({int(vendas['sem_info'])} sem essa informação)" if int(vendas["sem_info"]) else ""),
+              "Vendas registradas no período em que a loja marcou \"Veio do Léo\" (o assistente atendeu o cliente)"),
         _item("Custo de IA", round(float(custo["ia"]), 4), dinheiro(custo["ia"], 2),
               "Custo das chamadas de IA desta loja no período (tabela de custos)"),
     ]
@@ -147,5 +162,5 @@ def relatorio(loja_id, agora: datetime | None = None) -> dict | None:
             "periodo": f"{ini.astimezone(fuso(loja)):%d/%m/%Y} a {(fim - timedelta(seconds=1)).astimezone(fuso(loja)):%d/%m/%Y}",
             "numeros": numeros, "mais_procurados": procurados,
             "mais_procurados_fonte": "Item de interesse que o assistente anotou na conversa (o último de cada cliente)",
-            "nao_medido": ["Vendas fechadas por causa do assistente: a venda é registrada pela loja, sem a origem "
-                           "do cliente.", "Clientes que foram à loja sem marcar visita."]}
+            "nao_medido": ["Vendas que a loja fechou sem registrar no painel.",
+                           "Clientes que foram à loja sem marcar visita."]}

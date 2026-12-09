@@ -87,7 +87,7 @@ def test_erro_de_digitacao_vira_mensagem_com_rotulo():
 
 def test_traduzir_erro_troca_chave_por_rotulo():
     msg = "remarketing.max_toques: precisa estar entre 1 e 3"
-    assert config_tela.traduzir_erro(msg) == "Máximo de toques por lead: precisa estar entre 1 e 3"
+    assert config_tela.traduzir_erro(msg) == "Máximo de toques por cliente: precisa estar entre 1 e 3"
 
 
 # ====================================================== Usuários

@@ -15,9 +15,9 @@ from app.config_tela import (
 from app.config_assunto import (
     DesfazerRecusado, NadaParaDesfazer, desfazer_ultima, o_que_desfazer, ultima_alteracao,
 )
-from app.lojas import ConfigInvalida, ConflitoDeVersao, dono_da_chave, historico_config, pendentes, salvar_config
+from app.lojas import ConfigInvalida, ConflitoDeVersao, dono_da_chave, historico_config, salvar_config
 from app.apresentacao import horario_para_tela
-from app.config_tela import ROTULO
+from app.config_tela import ROTULO, chaves_a_confirmar
 from paginas.comum import avisar, para_streamlit
 
 CONFLITO = ("Outra pessoa salvou a configuração desta loja enquanto você editava. "
@@ -61,7 +61,7 @@ def _widget(loja, faltam, campo, chave_widget):
 
 def mostrar_formularios(loja, dono: str, papel: str, usuario: str, texto_confirmar: str) -> None:
     campos = campos_do(dono)
-    faltam = set(pendentes(loja)) & {c.chave for c in campos}
+    faltam = chaves_a_confirmar(loja) & {c.chave for c in campos}   # M10 OB1: só horário, endereço e taxa
     st.metric("Variáveis confirmadas", f"{len(campos) - len(faltam)} de {len(campos)}")
 
     grupos = grupos_do(dono)
@@ -168,7 +168,7 @@ def mostrar_assunto(loja, assunto: str, papel: str, usuario: str) -> None:
     ultima = ultima_alteracao(loja.id, assunto)
     st.caption(f"Última alteração: {ultima['quando']}, por {para_streamlit(ultima['quem'])}"
                if ultima else "Última alteração: nenhuma ainda.")
-    faltam = set(pendentes(loja)) & {c.chave for c in campos}
+    faltam = chaves_a_confirmar(loja) & {c.chave for c in campos}   # M10 OB1: só horário, endereço e taxa
     if faltam:
         st.caption(f"⚠️ {len(faltam)} de {len(campos)} valor(es) ainda no padrão do produto, "
                    "a confirmar.")
@@ -228,7 +228,7 @@ def mostrar_campos(loja, titulo: str, campos: list, slug: str, papel: str, usuar
     st.subheader(titulo)
     if nota:
         st.caption(nota)
-    faltam = set(pendentes(loja)) & {c.chave for c in campos}
+    faltam = chaves_a_confirmar(loja) & {c.chave for c in campos}   # M10 OB1: só horário, endereço e taxa
     if faltam:
         st.caption(f"⚠️ {len(faltam)} de {len(campos)} valor(es) ainda no padrão do produto, "
                    "a confirmar.")

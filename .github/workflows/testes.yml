@@ -74,6 +74,80 @@ jobs:
           echo "$(wc -l < parte.txt) arquivos de teste nesta parte"
           python -m pytest -q -p no:cacheprovider $(cat parte.txt)
 
+  e2e:
+    # M10 (E2E): a bateria de ponta a ponta (docs/testes_e2e.md). As telas vêm do repositório leo-painel-web,
+    # que é privado: precisa do segredo LEO_PAINEL_WEB_TOKEN (token só de leitura daquele repositório). Sem ele,
+    # este trabalho avisa e pula (não reprova). Tudo falso: IA, Meta, Telegram; nada sai da máquina do GitHub.
+    name: bateria de ponta a ponta
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17.12
+        env:
+          POSTGRES_USER: leo
+          POSTGRES_PASSWORD: senha-so-do-actions
+          POSTGRES_DB: leo
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U leo -d leo" --health-interval 5s --health-timeout 3s --health-retries 20
+      redis:
+        image: redis:7.4.7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      PAINEL_WEB_TOKEN: ${{ secrets.LEO_PAINEL_WEB_TOKEN }}
+      E2E_PG_SENHA: senha-so-do-actions
+      E2E_TELA_PASTA: ${{ github.workspace }}/leo-painel-web
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tem acesso às telas?
+        id: acesso
+        run: |
+          if [ -z "$PAINEL_WEB_TOKEN" ]; then
+            echo "tem=nao" >> "$GITHUB_OUTPUT"
+            echo "::notice::Bateria de ponta a ponta pulada: falta o segredo LEO_PAINEL_WEB_TOKEN (docs/testes_e2e.md)."
+          else
+            echo "tem=sim" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.acesso.outputs.tem == 'sim'
+        with:
+          repository: samuelsouzatech-create/leo-painel-web
+          token: ${{ secrets.LEO_PAINEL_WEB_TOKEN }}
+          path: leo-painel-web
+      - uses: actions/setup-python@v5
+        if: steps.acesso.outputs.tem == 'sim'
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - uses: actions/setup-node@v4
+        if: steps.acesso.outputs.tem == 'sim'
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: leo-painel-web/package-lock.json
+      - name: Instalar
+        if: steps.acesso.outputs.tem == 'sim'
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-dev.txt
+          python -m playwright install --with-deps chromium
+          npm ci --prefix leo-painel-web
+      - name: Bateria
+        if: steps.acesso.outputs.tem == 'sim'
+        run: python scripts/e2e.py --sem-docker
+      - name: Capturas e falhas
+        if: always() && steps.acesso.outputs.tem == 'sim'
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e
+          path: logs/e2e/
+          retention-days: 7
+
   seguranca:
     name: segurança (pacotes, segredos, UTF-8)
     runs-on: ubuntu-24.04

@@ -51,10 +51,10 @@ NOTA_NUMEROS = ("Enquanto a loja está em teste, só estes números conversam co
                 "No Telegram, use o número do chat da pessoa.")
 
 TEXTO_CHAVE = {
-    ENCONTRADA: "encontrada no servidor",
-    NAO_ENCONTRADA: "não encontrada no servidor",
-    OUTRO_ROBO: "a chave encontrada é de outro robô",
-    SEM_CONFERENCIA: "conferência ainda não disponível para este canal",
+    ENCONTRADA: "Chave encontrada no servidor.",          # M10 OB4: frase inteira (vinha colada à seguinte)
+    NAO_ENCONTRADA: "Chave não encontrada no servidor.",
+    OUTRO_ROBO: "A chave encontrada é de outro robô.",
+    SEM_CONFERENCIA: "Conferência da chave ainda não disponível para este canal.",
 }
 TEXTO_TESTE = {
     ENCONTRADA: ("Chave encontrada no servidor. Por enquanto o teste confere só a chave; "

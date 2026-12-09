@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Léo — API do painel do operador
-  version: 0.6.0
+  version: 0.9.0
   description: |
     Contrato da API do OPERADOR (Maratona 9, decisões D2 e D4). Separada da API do painel do cliente
     (openapi.yaml): outro processo, outro prefixo, outro cookie. Só o operador (papel operador, sem loja) entra.
@@ -180,6 +180,17 @@ paths:
           content: {application/json: {schema: {$ref: "#/components/schemas/Implantacao"}}}
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/implantacao/o-que-pedir:
+    parameters: [{$ref: "#/components/parameters/LojaId"}]
+    get:
+      tags: [Implantação]
+      summary: "0.9 (M10 OB4): o que pedir à loja antes da implantação (lista para imprimir e colunas do modelo de planilha)"
+      responses:
+        "200":
+          description: A lista.
+          content: {application/json: {schema: {$ref: "#/components/schemas/OQuePedir"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
   /lojas/{loja_id}/implantacao/itens/{item}:
     parameters:
       - {$ref: "#/components/parameters/LojaId"}
@@ -240,6 +251,7 @@ paths:
     parameters:
       - {$ref: "#/components/parameters/LojaId"}
       - {$ref: "#/components/parameters/Slug"}
+      - {$ref: "#/components/parameters/Nivel"}
     get:
       tags: [Configuração]
       summary: Um assunto (campos, valores, a confirmar, última alteração e o que o Desfazer faria)
@@ -268,6 +280,7 @@ paths:
     parameters:
       - {$ref: "#/components/parameters/LojaId"}
       - {$ref: "#/components/parameters/Slug"}
+      - {$ref: "#/components/parameters/Nivel"}
     post:
       tags: [Configuração]
       summary: Desfazer a última alteração do assunto
@@ -1584,6 +1597,14 @@ components:
     sessao: {type: apiKey, in: cookie, name: leo_operador}
   parameters:
     LojaId: {name: loja_id, in: path, required: true, schema: {type: integer}}
+    Nivel:
+      name: nivel
+      in: query
+      required: false
+      description: >-
+        M10 OB1 (0.7.0): só os campos deste nível (a implantação guiada pede "essencial"). A versão continua sendo a
+        do assunto inteiro. Sem o parâmetro: todos os campos.
+      schema: {type: string, enum: [essencial, quando_pede, avancado]}
     Slug:
       name: slug
       in: path
@@ -1791,6 +1812,20 @@ components:
         tipo: {type: string}
         loja_id: {type: [integer, "null"], description: null = alerta do servidor (sem loja).}
         texto: {type: string}
+    LinhaDaLoja:
+      type: object
+      description: >-
+        M10 OB2 (0.8.0): a situação numa linha só, igual na lista, na ficha e na Visão geral:
+        Em teste -> Experiência (dia X de N) -> Cliente; ou Pausada / Encerrada (atual = null, fora da linha).
+      required: [etapa, rotulo, texto, passos, atual, detalhe]
+      additionalProperties: false
+      properties:
+        etapa: {type: string, enum: [em_teste, experiencia, cliente, pausada, encerrada]}
+        rotulo: {type: string}
+        texto: {type: string}
+        passos: {type: array, items: {type: string}, minItems: 3, maxItems: 3}
+        atual: {type: [integer, "null"], minimum: 0, maximum: 2}
+        detalhe: {type: string}
     Situacao:
       type: string
       description: em_teste, no_ar ou desativada (a experiência entra no OP5, campo novo).
@@ -1814,6 +1849,7 @@ components:
         ativa: {type: boolean}
         situacao: {$ref: "#/components/schemas/Situacao"}
         situacao_rotulo: {type: string}
+        linha: {$ref: "#/components/schemas/LinhaDaLoja"}
         conversas_hoje: {type: integer}
         esperando: {type: integer}
         esperando_vermelho: {type: integer}
@@ -1849,6 +1885,7 @@ components:
         ativa: {type: boolean}
         situacao: {$ref: "#/components/schemas/Situacao"}
         situacao_rotulo: {type: string}
+        linha: {$ref: "#/components/schemas/LinhaDaLoja"}
     ListaDeLojas:
       type: object
       required: [lojas]
@@ -1929,6 +1966,7 @@ components:
         ativa: {type: boolean}
         situacao: {$ref: "#/components/schemas/Situacao"}
         situacao_rotulo: {type: string}
+        linha: {$ref: "#/components/schemas/LinhaDaLoja"}
         segmento_rotulo: {type: string}
         cidade: {type: string}
         no_ar_desde: {type: [string, "null"]}
@@ -1967,6 +2005,7 @@ components:
       properties:
         situacao: {$ref: "#/components/schemas/Situacao"}
         situacao_rotulo: {type: string}
+        linha: {$ref: "#/components/schemas/LinhaDaLoja"}
         chave_geral: {$ref: "#/components/schemas/ChaveGeral"}
         numeros: {$ref: "#/components/schemas/HojeEMes"}
         alertas:
@@ -2055,10 +2094,44 @@ components:
             fazer; opcional = nenhum obrigatório faltando, mas item recomendado ou opcional ainda não feito.
         situacao_rotulo: {type: string, description: "Texto da situação para a tela (ex.: Opcional, ainda não feito)."}
         itens: {type: array, items: {$ref: "#/components/schemas/ItemDoChecklist"}}
+    OQuePedir:
+      type: object
+      required: [titulo, introducao, secoes, colunas]
+      properties:
+        titulo: {type: string}
+        introducao: {type: string}
+        secoes:
+          type: array
+          items:
+            type: object
+            required: [titulo, itens]
+            properties:
+              titulo: {type: string}
+              itens: {type: array, items: {type: string}}
+        colunas:
+          type: array
+          description: As colunas que a importação de estoque aceita (ramo da loja). Vazio se o ramo não importa.
+          items:
+            type: object
+            required: [coluna, rotulo, obrigatorio]
+            properties:
+              coluna: {type: string}
+              rotulo: {type: string}
+              obrigatorio: {type: boolean}
     Implantacao:
       type: object
       required: [no_ar, chave_geral, passos, revisao, faltando, pode_colocar_no_ar, proximo, feitos, total]
       properties:
+        opcoes_no_ar:
+          description: "M10 OB2 (0.8.0): as duas escolhas do Colocar no ar, com o texto pronto."
+          type: array
+          items:
+            type: object
+            required: [valor, rotulo, ajuda]
+            properties:
+              valor: {type: string, enum: [experiencia, cliente]}
+              rotulo: {type: string}
+              ajuda: {type: string}
         no_ar: {type: boolean}
         chave_geral: {$ref: "#/components/schemas/ChaveGeral"}
         passos: {type: array, items: {$ref: "#/components/schemas/PassoDaImplantacao"}}
@@ -2086,6 +2159,10 @@ components:
       required: [nome_digitado]
       properties:
         nome_digitado: {type: string}
+        como:
+          type: string
+          enum: [experiencia, cliente]
+          description: "M10 OB2 (0.8.0): experiencia = entra no ar e a experiência começa hoje; cliente = já como cliente."
     Assuntos:
       type: object
       required: [nome, assuntos]
@@ -2127,6 +2204,15 @@ components:
         a_confirmar: {type: boolean}
         so_operador: {type: boolean}
         grupo: {type: string, description: Grupo do campo (para separar o formulário em blocos).}
+        nivel:
+          type: string
+          enum: [essencial, quando_pede, avancado]
+          description: >-
+            M10 OB1 (0.7.0): quando o campo aparece. essencial (a implantação mostra só estes), quando_pede (sem
+            "a confirmar"; vai ao Registro com Desfazer), avancado (fechado na tela, com aviso). Desde a 0.7.0 a_confirmar
+            só é verdadeiro em horário, endereço e taxa.
+        personalizado: {type: boolean, description: "M10 OB1 (0.7.0): o valor da loja é diferente do padrão do produto."}
+        valor_padrao: {description: "M10 OB1 (0.7.0): o padrão do produto como a tela mostra (para o botão Voltar ao padrão do produto)."}
     Assunto:
       type: object
       required: [slug, titulo, nota, texto_confirmar, versao, ultima_alteracao, a_confirmar, campos, pode_desfazer, desfazer]
@@ -2138,6 +2224,7 @@ components:
         versao: {type: integer, description: "Versão DESTE assunto como a tela viu (volta no salvar e no desfazer). Desde a 0.6.0 só muda quando alguém salva, confirma ou desfaz um campo deste assunto; salvar outro assunto não muda."}
         ultima_alteracao: {$ref: "#/components/schemas/QuemQuando"}
         a_confirmar: {type: integer}
+        aviso_avancado: {type: string, description: "M10 OB1 (0.7.0): o aviso do grupo Avançado."}
         campos: {type: array, items: {$ref: "#/components/schemas/CampoDeConfig"}}
         pode_desfazer: {type: boolean}
         desfazer:

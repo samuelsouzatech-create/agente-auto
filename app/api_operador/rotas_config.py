@@ -16,7 +16,7 @@ from app import config_assunto, config_tela, regua
 from app.api_operador.comum import loja_do_endereco
 from app.api_operador.dependencias import ator, exigir_csrf, operador_logado
 from app.api_operador.erros import ErroApi, recusado
-from app.lojas import ConfigInvalida, ConflitoDeVersao, carregar_loja, pendentes, salvar_config
+from app.lojas import ConfigInvalida, ConflitoDeVersao, carregar_loja, salvar_config
 from app.lojas_admin import renomear_loja
 
 router = APIRouter(tags=["Configuração"])
@@ -75,10 +75,13 @@ def _opcoes(c) -> list[dict]:
     return [{"valor": o, "rotulo": config_tela.ROTULO_OPCAO.get(o, o)} for o in c.opcoes]
 
 
-def _visao(loja, slug: str) -> dict:
+def _visao(loja, slug: str, nivel: str | None = None) -> dict:
+    """nivel (M10 OB1): só os campos daquele nível (a implantação guiada pede "essencial"). A versão continua
+    sendo a do assunto INTEIRO: o salvar confere com todos os campos do assunto (o 409 do OPa não volta)."""
     assunto = _assunto(slug)
-    campos = _campos(slug)
-    faltam = set(pendentes(loja))
+    todos = _campos(slug)
+    campos = [c for c in todos if nivel is None or config_tela.nivel(c.chave) == nivel]
+    faltam = config_tela.chaves_a_confirmar(loja)
     desfazer = None if slug in SEM_DESFAZER else config_assunto.o_que_desfazer(loja.id, assunto)
     ultima = None if slug in SEM_DESFAZER else config_assunto.ultima_alteracao(loja.id, assunto)
     return {
@@ -86,7 +89,8 @@ def _visao(loja, slug: str) -> dict:
         "nota": {"dados": NOTA_DADOS, "regras": NOTA_REGRAS}.get(slug) or config_tela.NOTAS_ASSUNTO.get(assunto, ""),
         "texto_confirmar": (config_tela.texto_confirmar(assunto) if slug not in SEM_DESFAZER
                             else "Valores confirmados com a loja ou no contrato (tira a marca 'a confirmar')"),
-        "versao": config_assunto.versao_do_assunto(loja.id, [c.chave for c in campos]),
+        "versao": config_assunto.versao_do_assunto(loja.id, [c.chave for c in todos]),
+        "aviso_avancado": config_tela.AVISO_AVANCADO,
         "ultima_alteracao": ultima,
         "a_confirmar": sum(1 for c in campos if c.chave in faltam),
         "campos": [{
@@ -95,6 +99,8 @@ def _visao(loja, slug: str) -> dict:
             "opcoes": _opcoes(c), "valor": config_tela.valor_para_tela(loja, c),
             "exemplo": config_tela.exemplo(c),
             "a_confirmar": c.chave in faltam, "so_operador": c.dono == "operador", "grupo": c.grupo,
+            "nivel": config_tela.nivel(c.chave), "personalizado": config_tela.personalizado(loja, c),
+            "valor_padrao": config_tela.para_tela(c, config_tela.padrao(c)),
         } for c in campos],
         "pode_desfazer": slug not in SEM_DESFAZER,
         "desfazer": ({"quem": desfazer["quem"], "quando": desfazer["quando"],
@@ -116,7 +122,7 @@ def _erro_de_config(erro: ConfigInvalida) -> ErroApi:
 @router.get("/lojas/{loja_id}/configuracao")
 def assuntos(loja_id: int, sessao: dict = Depends(operador_logado)):
     loja = loja_do_endereco(loja_id)
-    faltam = set(pendentes(loja))
+    faltam = config_tela.chaves_a_confirmar(loja)
     saida = []
     for slug, assunto in SLUGS.items():
         if slug in FORA_DA_CONFIGURACAO:
@@ -127,12 +133,20 @@ def assuntos(loja_id: int, sessao: dict = Depends(operador_logado)):
 
 
 @router.get("/lojas/{loja_id}/configuracao/{slug}")
-def ver_assunto(loja_id: int, slug: str, sessao: dict = Depends(operador_logado)):
-    return _visao(loja_do_endereco(loja_id), slug)
+def ver_assunto(loja_id: int, slug: str, nivel: str | None = None, sessao: dict = Depends(operador_logado)):
+    return _visao(loja_do_endereco(loja_id), slug, _nivel_valido(nivel))
+
+
+def _nivel_valido(nivel: str | None) -> str | None:
+    if nivel is not None and nivel not in config_tela.NIVEIS:
+        raise ErroApi("invalido", campos={"nivel": "Use essencial, quando_pede ou avancado."})
+    return nivel
 
 
 @router.put("/lojas/{loja_id}/configuracao/{slug}")
-def salvar(loja_id: int, slug: str, entrada: Salvar, sessao: dict = Depends(exigir_csrf)):
+def salvar(loja_id: int, slug: str, entrada: Salvar, nivel: str | None = None,
+           sessao: dict = Depends(exigir_csrf)):
+    nivel = _nivel_valido(nivel)
     loja = loja_do_endereco(loja_id)
     _assunto(slug)
     permitidas = {c.chave for c in _campos(slug)}
@@ -145,7 +159,7 @@ def salvar(loja_id: int, slug: str, entrada: Salvar, sessao: dict = Depends(exig
                       campos={c.chave: e.split(":", 1)[-1].strip() for e in erros for c in _campos(slug)
                               if e.startswith(c.rotulo + ":")} or None)
     if not mudancas:
-        return {**_visao(loja, slug), "mensagem": "Nada mudou neste assunto."}
+        return {**_visao(loja, slug, nivel), "mensagem": "Nada mudou neste assunto."}
 
     def gravar(atual):
         # OPa: a versão conferida é a do assunto; a da loja só trava a gravação (relida a cada tentativa)
@@ -162,12 +176,14 @@ def salvar(loja_id: int, slug: str, entrada: Salvar, sessao: dict = Depends(exig
         except ConfigInvalida as erro:
             raise _erro_de_config(erro) from None
     if not mudancas:
-        return {**_visao(carregar_loja(loja.id), slug), "mensagem": "Nada mudou neste assunto."}
-    return {**_visao(carregar_loja(loja.id), slug), "mensagem": f"{len(mudancas)} valor(es) salvo(s)."}
+        return {**_visao(carregar_loja(loja.id), slug, nivel), "mensagem": "Nada mudou neste assunto."}
+    return {**_visao(carregar_loja(loja.id), slug, nivel), "mensagem": f"{len(mudancas)} valor(es) salvo(s)."}
 
 
 @router.post("/lojas/{loja_id}/configuracao/{slug}/desfazer")
-def desfazer(loja_id: int, slug: str, entrada: Desfazer, sessao: dict = Depends(exigir_csrf)):
+def desfazer(loja_id: int, slug: str, entrada: Desfazer, nivel: str | None = None,
+             sessao: dict = Depends(exigir_csrf)):
+    nivel = _nivel_valido(nivel)
     loja = loja_do_endereco(loja_id)
     assunto = _assunto(slug)
     if slug in SEM_DESFAZER:
@@ -184,7 +200,7 @@ def desfazer(loja_id: int, slug: str, entrada: Desfazer, sessao: dict = Depends(
             raise ErroApi("conflito", mensagem=CONFLITO) from None
         except ConfigInvalida as erro:
             raise _erro_de_config(erro) from None
-    return {**_visao(carregar_loja(loja.id), slug), "mensagem": "Última alteração desfeita."}
+    return {**_visao(carregar_loja(loja.id), slug, nivel), "mensagem": "Última alteração desfeita."}
 
 
 @router.put("/lojas/{loja_id}/nome")

@@ -464,3 +464,19 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
      levantar o que o "registrar venda" já tem).
   8. Teste grátis sem resumo diário ao dono e sem degustação (decisão do Samuel).
   Banco na versão 33; próxima migração livre: 34.
+- 08/12/2026, Maratona 10 (Painel do operador pronto para a primeira loja): **DECISÕES do Samuel e do analista.**
+  (1) Bateria de ponta a ponta (Playwright) contra as APIs reais (operador, painel da loja, webhook), banco e Redis
+  próprios da bateria; IA, Meta e Telegram falsos; relógio controlado pelo teste; um comando só (`scripts/e2e.py`,
+  `docs/testes_e2e.md`); entra na suíte padrão de cada parte e no GitHub Actions. (2) Configuração em 3 grupos
+  (essencial / quando a loja pede / avançado) a partir de UMA lista; a implantação mostra só o essencial; avançado
+  fechado, com aviso "decisão de produto; mude só com motivo", etiqueta "Personalizado" e "Voltar ao padrão do produto";
+  "a confirmar" só em horário, endereço e taxa; horário já vem 09:00-18:00 seg-sáb, mas "Colocar no ar" fica travado
+  com horário, endereço ou taxa (se a simulação estiver ligada) "a confirmar". (3) A situação da loja numa linha só:
+  Em teste -> Experiência (dia X de 14) -> Cliente; ou Pausada / Encerrada; a mesma linha na lista, na ficha e na visão
+  geral; "Colocar no ar" pergunta "Começar a experiência de 14 dias" ou "Já como cliente". (4) Tema carbono só no
+  painel do operador (o do cliente não muda), fontes Geist pelo npm; Cliente=ok, Em teste=atenção,
+  Experiência=exp, Com erro=erro, Pausada/Encerrada=círculo vazio neutro. (5) "Voltou" do relatório da experiência:
+  48 h; renomear a loja vai para o Registro; ajuda curta do Conhecimento; "Veio do Léo" no registro de venda (painéis
+  e relatório); página para imprimir "O que pedir à loja antes da implantação" e planilha modelo. (6) Uma rodada com
+  o Gemini real só na parte JORNADA (teto US$ 0,50, parar em US$ 0,40). O Streamlit do operador continua (D3).
+  O prompt do Léo não muda. Próxima migração livre: 34.

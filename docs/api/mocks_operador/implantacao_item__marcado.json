@@ -34,22 +34,22 @@
           "manual": false,
           "nivel": "obrigatorio",
           "nivel_rotulo": "Obrigatório",
-          "ajuda": "Cidade preenchida; nome do assistente e tom de voz confirmados em Configuração.",
+          "ajuda": "Cidade preenchida e endereço confirmado com a loja, em Configuração > Identidade.",
           "feito": false,
-          "detalhe": "Falta: cidade, tom de voz.",
+          "detalhe": "Falta: cidade.",
           "marcado_por": null,
           "marcado_em": null,
           "observacao": null
         },
         {
           "chave": "horario",
-          "rotulo": "Horário e fuso",
+          "rotulo": "Horário de atendimento",
           "manual": false,
           "nivel": "obrigatorio",
           "nivel_rotulo": "Obrigatório",
-          "ajuda": "Fuso, horário e dias de atendimento confirmados em Configuração.",
+          "ajuda": "Horário e dias da equipe confirmados com a loja, em Configuração > Atendimento.",
           "feito": false,
-          "detalhe": "Falta: fuso horário, horário de atendimento, dias de atendimento.",
+          "detalhe": "Falta: horário de atendimento confirmado, dias de atendimento confirmados.",
           "marcado_por": null,
           "marcado_em": null,
           "observacao": null
@@ -60,7 +60,7 @@
           "manual": false,
           "nivel": "recomendado",
           "nivel_rotulo": "Recomendado",
-          "ajuda": "Taxa mensal da loja, em Configuração > Financiamento. Sem ela o assistente não simula parcelas.",
+          "ajuda": "Taxa mensal da loja, em Configuração > Financiamento. Sem ela o assistente não simula parcelas. Taxa informada e ainda a confirmar trava o \"Colocar no ar\".",
           "feito": false,
           "detalhe": "Sem a taxa da loja: o assistente não simula parcelas.",
           "marcado_por": null,
@@ -264,7 +264,7 @@
           "feito": true,
           "detalhe": "",
           "marcado_por": "Operador Exemplo",
-          "marcado_em": "hoje 17:21",
+          "marcado_em": "hoje 10:19",
           "observacao": "Conversa de teste completa"
         },
         {
@@ -304,7 +304,7 @@
   },
   "faltando": [
     "Identidade preenchida",
-    "Horário e fuso",
+    "Horário de atendimento",
     "Equipe",
     "Estoque",
     "Canal conectado",
@@ -314,5 +314,17 @@
   "pode_colocar_no_ar": false,
   "proximo": "dados",
   "feitos": 3,
-  "total": 14
+  "total": 14,
+  "opcoes_no_ar": [
+    {
+      "valor": "experiencia",
+      "rotulo": "Começar a experiência de 14 dias",
+      "ajuda": "A loja entra no ar e a experiência começa hoje (14 dias). Depois: converter em cliente, prorrogar ou encerrar."
+    },
+    {
+      "valor": "cliente",
+      "rotulo": "Já como cliente",
+      "ajuda": "A loja entra no ar já como cliente, sem experiência."
+    }
+  ]
 }

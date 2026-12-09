@@ -2,7 +2,7 @@
 A imagem só fica na memória durante o turno: nada é gravado em disco nem no banco."""
 import httpx
 
-from app.config import WHATSAPP_API_VERSION
+from app.config import WHATSAPP_API_VERSION, whatsapp_api_url
 from app.credenciais import SemCredencial, credencial_whatsapp
 
 from app.limites_midia import LIMITE_FOTO_BYTES as LIMITE_BYTES, MidiaGrandeDemais, conferir_foto   # N2
@@ -20,7 +20,7 @@ async def baixar_imagem_whatsapp(id_midia: str, *, loja_id: int) -> tuple[bytes,
     cabecalho = {"Authorization": f"Bearer {cred.token}"}
     try:
         async with httpx.AsyncClient(timeout=30) as cliente:
-            resp = await cliente.get(f"https://graph.facebook.com/{WHATSAPP_API_VERSION}/{id_midia}",
+            resp = await cliente.get(f"{whatsapp_api_url()}/{WHATSAPP_API_VERSION}/{id_midia}",
                                      headers=cabecalho)
             resp.raise_for_status()
             dados = resp.json()

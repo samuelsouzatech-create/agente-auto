@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Léo — API do painel do cliente
-  version: 1.5.0
+  version: 1.6.0
   description: |
     Contrato v1 (C1 do Plano Mestre). Escrito antes do código: a API real (C2) tem de obedecer a este arquivo,
     e o front pode ser feito contra os dados falsos de docs/api/mocks/.
@@ -1175,6 +1175,11 @@ components:
         data_venda: {type: string, format: date, description: Não pode ser futura (fuso da loja).}
         forma_pagamento: {type: string, enum: [avista, financiado]}
         meses_financiamento: {type: [integer, 'null'], minimum: 1, maximum: 120, description: Obrigatório se financiado.}
+        veio_do_leo:
+          type: [boolean, 'null']
+          description: >-
+            v1.6 (M10 OB4): a loja diz se o cliente veio do assistente. Sem o campo (ou null), vale a sugestão de
+            carros-para-venda (veio_do_leo_sugerido).
     VendaRegistrada:
       type: object
       required: [venda_id, carro, efeitos]
@@ -1183,6 +1188,7 @@ components:
         carro: {type: string}
         data: {type: string}
         forma: {type: string}
+        veio_do_leo: {type: boolean, description: "v1.6 (M10 OB4): o que ficou gravado na venda."}
         efeitos:
           type: array
           items:
@@ -1659,6 +1665,9 @@ components:
           type: array
           description: Carros não vendidos da loja, o mais novo primeiro.
           items: {$ref: '#/components/schemas/CarroParaVenda'}
+        veio_do_leo_sugerido:
+          type: boolean
+          description: "v1.6 (M10 OB4): o assistente já respondeu este cliente; a caixinha Veio do Léo vem marcada."
     CarroParaVenda:
       type: object
       required: [id, marca, modelo, ano, preco, status, status_rotulo]

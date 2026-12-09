@@ -1,6 +1,18 @@
 {
   "situacao": "em_teste",
   "situacao_rotulo": "Em teste",
+  "linha": {
+    "etapa": "em_teste",
+    "rotulo": "Em teste",
+    "texto": "Em teste",
+    "passos": [
+      "Em teste",
+      "Experiência (14 dias)",
+      "Cliente"
+    ],
+    "atual": 0,
+    "detalhe": ""
+  },
   "chave_geral": {
     "texto": "Envio real DESLIGADO no servidor: nenhuma mensagem automática sai de verdade, em nenhuma loja, até quem cuida do servidor ligar.",
     "tudo_ligado": false
@@ -22,54 +34,54 @@
   "alertas": [],
   "ultimas_mudancas": [
     {
-      "quando": "hoje 17:21",
+      "quando": "hoje 10:19",
       "pessoa": "Operador Exemplo",
       "o_que": "Desmarcou item da implantação"
     },
     {
-      "quando": "hoje 17:21",
+      "quando": "hoje 10:19",
       "pessoa": "Operador Exemplo",
       "o_que": "Marcou item da implantação"
     },
     {
-      "quando": "hoje 17:21",
+      "quando": "hoje 10:19",
+      "pessoa": "Operador Exemplo",
+      "o_que": "Trocou o nome da loja"
+    },
+    {
+      "quando": "hoje 10:19",
+      "pessoa": "Operador Exemplo",
+      "o_que": "Mudou configuração"
+    },
+    {
+      "quando": "hoje 10:19",
+      "pessoa": "Operador Exemplo",
+      "o_que": "Mudou configuração"
+    },
+    {
+      "quando": "hoje 10:19",
+      "pessoa": "Operador Exemplo",
+      "o_que": "Mudou configuração"
+    },
+    {
+      "quando": "hoje 10:19",
+      "pessoa": "Operador Exemplo",
+      "o_que": "Mudou configuração"
+    },
+    {
+      "quando": "hoje 10:19",
       "pessoa": "Operador Exemplo",
       "o_que": "Desativou número de teste"
     },
     {
-      "quando": "hoje 17:21",
-      "pessoa": "Operador Exemplo",
-      "o_que": "Mudou configuração"
-    },
-    {
-      "quando": "hoje 17:21",
-      "pessoa": "Operador Exemplo",
-      "o_que": "Mudou configuração"
-    },
-    {
-      "quando": "hoje 17:21",
-      "pessoa": "Operador Exemplo",
-      "o_que": "Mudou configuração"
-    },
-    {
-      "quando": "hoje 17:21",
-      "pessoa": "Operador Exemplo",
-      "o_que": "Mudou configuração"
-    },
-    {
-      "quando": "hoje 17:21",
+      "quando": "hoje 10:19",
       "pessoa": "Operador Exemplo",
       "o_que": "Cadastrou número de teste"
     },
     {
-      "quando": "hoje 17:21",
+      "quando": "hoje 10:19",
       "pessoa": "Operador Exemplo",
       "o_que": "Cadastrou número de teste"
-    },
-    {
-      "quando": "hoje 17:21",
-      "pessoa": "Operador Exemplo",
-      "o_que": "Ligou canal"
     }
   ],
   "sem_resposta": [],

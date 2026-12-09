@@ -219,6 +219,10 @@ CENARIOS = {
         _prep_nada,
         lambda s: lojas_admin.criar_loja("Loja Nova", "Caruaru", "America/Recife", "veiculos"),
         "SELECT COUNT(*) FROM lojas"),
+    "renomear_loja": (                                       # M10 OB4
+        _prep_nada,
+        lambda s: lojas_admin.renomear_loja(1, "Loja Renomeada"),
+        "SELECT versao_config FROM lojas WHERE id = 1"),
     "marcar_item_implantacao": (
         _prep_nada,
         lambda s: implantacao.marcar_item(1, "teste_conversa"),

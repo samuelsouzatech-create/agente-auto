@@ -116,13 +116,21 @@ def _por_acao(item: dict) -> str:
             partes.append(f"financiado em {d['meses']} meses")
         elif d.get("forma_pagamento"):
             partes.append(FORMAS.get(d["forma_pagamento"], str(d["forma_pagamento"])))
+        if d.get("veio_do_leo") is True:                       # M10 OB4
+            partes.append("veio do Léo")
+        elif d.get("veio_do_leo") is False:
+            partes.append("não veio do Léo")
         return ", ".join(partes)
     if acao == "pausar_envios":
         return f"Motivo: {d['motivo']}" if d.get("motivo") else ""
     if acao == "retomar_envios":
         return ""
     if acao == "colocar_no_ar":
-        return "Saiu de Em teste e passou a No ar"
+        como = {"experiencia": ", começando a experiência", "cliente": ", já como cliente"}.get(d.get("como"), "")
+        return f"Saiu de Em teste e passou a No ar{como}"
+    if acao == "renomear_loja":
+        anterior = a.get("nome")
+        return f"{anterior} → {d.get('nome')}" if anterior else str(d.get("nome") or "")
     if acao == "criar_loja":
         partes = [str(d[k]) for k in ("nome", "cidade") if d.get(k)]
         return " · ".join(partes + ["começou em teste"])
@@ -130,6 +138,30 @@ def _por_acao(item: dict) -> str:
         texto = _rotulo_item(d.get("item") or a.get("item"))
         obs = d.get("observacao") if acao == "marcar_item_implantacao" else None
         return f"{texto} · Observação: {obs}" if obs else texto
+    # M10 OB4 (revisão como usuário): detalhes legíveis no lugar de "chave: valor"
+    if acao == "token_guardado_no_cofre":
+        return f"Canal: {nome_do_canal(d.get('canal'))}"
+    if acao == "vendido_na_loja":
+        return " · ".join(x for x in (str(d.get("carro") or ""),
+                                      f"Motivo: {d['motivo']}" if d.get("motivo") else "") if x)
+    if acao == "alterar_ficha":
+        from app.estoque_conhecimento import ROTULOS_CAMPO_CARRO
+        return ", ".join(f"{ROTULOS_CAMPO_CARRO.get(k, k.replace('_', ' '))}: {a.get(k, '')} → {v}"
+                         for k, v in d.items() if k not in ("fotos",))
+    if acao == "apagar_carro":
+        return "Carro fora da planilha nova"
+    if acao == "importar_estoque":
+        return _generico({k: v for k, v in d.items() if k != "origem"})
+    if acao == "numero_telegram_descoberto":
+        return "Número de teste confirmado pelo código"
+    if acao == "reativar_contato":
+        return "O cliente pode voltar a receber mensagens"
+    if acao == "experiencia_iniciar":
+        return f"{d.get('dias')} dias, a partir de {data_para_tela(d['inicio'])}" if d.get("inicio") else ""
+    if acao == "experiencia_prorrogar":
+        return f"Mais {d.get('mais')} dia(s); agora são {d.get('dias')} dias"
+    if acao in ("experiencia_converter", "experiencia_encerrar"):
+        return ""
     if acao == "mensagem_canal_sem_cadastro":
         return f"Canal: {nome_do_canal(d.get('tipo_canal'))}"
     return _generico(depois) or _generico(antes)
