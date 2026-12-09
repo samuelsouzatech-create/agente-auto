@@ -70,8 +70,24 @@ def _texto_carro(linha) -> str:
     return f"{linha['marca']} {linha['modelo']} {linha['ano']}"
 
 
+def sugestao_veio_do_leo(loja_id, lead_id: str) -> bool:
+    """M10 OB4: o assistente respondeu este cliente alguma vez (há fala do Léo na conversa). É o que a tela já
+    traz marcado em "Veio do Léo"; a loja pode desmarcar."""
+    loja_id = exigir_loja(loja_id)
+    conexao = conectar()
+    try:
+        return conexao.execute(
+            "SELECT 1 FROM mensagens WHERE loja_id = ? AND lead_id = ? AND direcao = 'leo' LIMIT 1",
+            (loja_id, str(lead_id or "").strip())).fetchone() is not None
+    finally:
+        conexao.close()
+
+
 def registrar_venda(loja_id, lead_id, veiculo_id, data_venda, forma_pagamento, *,
-                    meses_financiamento=None, vendedor: str = "", agora: datetime | None = None) -> dict:
+                    meses_financiamento=None, vendedor: str = "", agora: datetime | None = None,
+                    veio_do_leo: bool | None = None) -> dict:
+    """M10 OB4: veio_do_leo = o que a loja marcou; sem resposta (telas antigas, Streamlit), vale a sugestão
+    (o assistente respondeu este cliente)."""
     loja_id = exigir_loja(loja_id)
     exigir_pode_agir(loja_id)        # S5: loja No ar, operador só vê
     agora = agora or agora_utc()
@@ -85,6 +101,10 @@ def registrar_venda(loja_id, lead_id, veiculo_id, data_venda, forma_pagamento, *
     dia = _dia(data_venda)
     if dia > dia_local(loja, agora):
         raise VendaInvalida("A data da venda não pode ser no futuro.")
+
+    if veio_do_leo is None:
+        veio_do_leo = sugestao_veio_do_leo(loja_id, lead_id)
+    veio_do_leo = bool(veio_do_leo)
 
     conexao = conectar()
     try:
@@ -102,8 +122,9 @@ def registrar_venda(loja_id, lead_id, veiculo_id, data_venda, forma_pagamento, *
             raise VendaInvalida("Esta venda já foi registrada.")
         venda_id = conexao.execute(
             "INSERT INTO vendas (loja_id, lead_id, veiculo_id, data_venda, forma_pagamento, "
-            "meses_financiamento, vendedor) VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (loja_id, lead_id, veiculo_id, dia.isoformat(), forma_pagamento, meses, vendedor)).lastrowid
+            "meses_financiamento, vendedor, veio_do_leo) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (loja_id, lead_id, veiculo_id, dia.isoformat(), forma_pagamento, meses, vendedor,
+             veio_do_leo)).lastrowid
         conexao.execute("UPDATE estoque SET status = 'vendido' WHERE id = ? AND loja_id = ?",
                         (veiculo_id, loja_id))
         conexao.execute(
@@ -113,7 +134,7 @@ def registrar_venda(loja_id, lead_id, veiculo_id, data_venda, forma_pagamento, *
                   {"carro_id": veiculo_id, "status_do_carro": carro["status"]},
                   {"venda_id": venda_id, "carro": _texto_carro(carro),
                    "data_venda": dia.isoformat(), "forma_pagamento": forma_pagamento,
-                   "meses": meses},
+                   "meses": meses, "veio_do_leo": veio_do_leo},
                   conexao=conexao, alvo=f"lead:{lead_id}")
         conexao.commit()
     finally:
@@ -125,7 +146,7 @@ def registrar_venda(loja_id, lead_id, veiculo_id, data_venda, forma_pagamento, *
         passos = regua.agendar(loja_id, lead_id, EVENTO, venda_id,
                                datas=datas_da_venda(dia, forma_pagamento, meses),
                                pagamento=forma_pagamento, inicio=dia, agora=agora)
-    return {"venda_id": venda_id, "carro": _texto_carro(carro),
+    return {"venda_id": venda_id, "carro": _texto_carro(carro), "veio_do_leo": veio_do_leo,
             "pos_venda_ligado": ligado, "pos_venda": passos}
 
 

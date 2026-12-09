@@ -1,10 +1,10 @@
 {
-  "nota": "Políticas que o assistente consulta: financiamento, troca, garantia, test-drive, horário. Escreva como explicaria a um vendedor novo. O texto salvo vale na próxima mensagem do cliente.",
+  "nota": "O que pôr aqui: as regras da loja que o assistente explica ao cliente, como financiamento, troca, garantia, test-drive e documentos. Um assunto por documento, escrito como você explicaria a um vendedor novo. Não ponha horário nem endereço (vêm da Configuração) nem carros e preços (vêm do Estoque). O texto salvo vale na próxima mensagem do cliente.",
   "documentos": [
     {
       "id": 3,
       "titulo": "Documentos",
-      "atualizado": "hoje 00:08",
+      "atualizado": "hoje 10:19",
       "versao": {
         "titulo": "Documentos",
         "texto": "RG, CPF e comprovante de residência."
@@ -13,7 +13,7 @@
     {
       "id": 1,
       "titulo": "Garantia",
-      "atualizado": "hoje 00:08",
+      "atualizado": "hoje 10:19",
       "versao": {
         "titulo": "Garantia",
         "texto": "Garantia de 6 meses."
@@ -22,7 +22,7 @@
   ],
   "ultima_alteracao": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 00:08"
+    "quando": "hoje 10:19"
   },
   "desfazer": null,
   "mensagem": "Documentos: documento de volta.",

@@ -118,7 +118,7 @@ CAMPOS: tuple[Campo, ...] = (
           "Desligado: só simula e mostra na tela o que sairia.", dono="operador"),
     Campo("handoff.reaviso_min", "Minutos até o re-aviso ao vendedor", "inteiro", "Handoff",
           "Já define a cor amarela da fila."),
-    Campo("handoff.gestor_min", "Minutos até avisar o gestor", "inteiro", "Handoff",
+    Campo("handoff.gestor_min", "Minutos até avisar o gerente", "inteiro", "Handoff",
           "Já define a cor vermelha da fila."),
     Campo("handoff.fechar_parado_h", "Horas até fechar um chamado parado", "inteiro", "Handoff",
           "Chamado sem nenhuma mensagem (cliente, vendedor ou assistente) por este tempo fecha sozinho, "
@@ -126,7 +126,7 @@ CAMPOS: tuple[Campo, ...] = (
     Campo("handoff.assumido_reaviso_min", "Minutos até lembrar o vendedor (cliente sem resposta)", "inteiro",
           "Handoff", "Com um vendedor na conversa, o cliente escreveu e ninguém respondeu: o vendedor recebe "
           "um lembrete depois destes minutos do horário da equipe. Padrão 10.", dono="operador"),
-    Campo("handoff.assumido_gestor_min", "Minutos até avisar o gestor (cliente sem resposta)", "inteiro",
+    Campo("handoff.assumido_gestor_min", "Minutos até avisar o gerente (cliente sem resposta)", "inteiro",
           "Handoff", "Mesma situação: o gestor é avisado depois destes minutos. Padrão 20.", dono="operador"),
     Campo("handoff.assumido_leo_volta_min", "Minutos até o assistente responder o básico", "inteiro",
           "Handoff", "Mesma situação: depois destes minutos (ou na hora, fora do horário da equipe) o "
@@ -155,7 +155,7 @@ CAMPOS: tuple[Campo, ...] = (
     Campo("remarketing.intervalos_h", "Intervalos entre toques (horas)", "lista_numeros",
           "Remarketing", 'Separados por vírgula: o 2º e o 3º números são as horas até o 2º e o 3º toques '
           '(padrão "48, 48, 120"; o 1º toque usa o campo próprio). Cada um com no mínimo 24.', dono="operador"),
-    Campo("remarketing.max_toques", "Máximo de toques por lead", "inteiro", "Remarketing",
+    Campo("remarketing.max_toques", "Máximo de toques por cliente", "inteiro", "Remarketing",
           "No máximo 3 (regra do produto)."),
     Campo("remarketing.horario_envio", "Horário de envio", "horario", "Remarketing",
           "Entre 08:00 e 21:00."),
@@ -658,7 +658,7 @@ def mudancas_da_tela(loja: Loja, valores: dict, confirmar: bool = False) -> tupl
 
 
 def traduzir_erro(mensagem: str) -> str:
-    """'remarketing.max_toques: ...' -> 'Máximo de toques por lead: ...'"""
+    """'remarketing.max_toques: ...' -> 'Máximo de toques por cliente: ...'"""
     chave, separador, resto = mensagem.partition(":")
     if separador and chave in ROTULO:
         return f"{ROTULO[chave]}:{resto}"

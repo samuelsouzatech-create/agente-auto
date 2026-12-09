@@ -441,7 +441,7 @@ def alertas(lojas: list[dict], saude_atual: dict | None = None) -> list[dict]:
     lista = []
     if saude_atual and saude_atual["relogio"]["nivel"] == VERMELHO:
         lista.append(_alerta(VERMELHO, RELOGIO_PARADO, None,
-                             "Relógio parado: avisos de handoff, alerta de gasto e retomadas "
+                             "Relógio parado: avisos de chamado, alerta de gasto e retomadas "
                              f"não estão rodando. Ligue com: {COMANDO_RELOGIO}"))
     for d in lojas:
         if not d["ativo"]:

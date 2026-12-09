@@ -1,5 +1,5 @@
 {
-  "atualizado_em": "2026-12-09T03:08:33.161374+00:00",
+  "atualizado_em": "2026-12-09T13:19:26.184729+00:00",
   "saude": [
     {
       "chave": "banco",
@@ -30,7 +30,7 @@
       "nivel": "verde",
       "texto": "Recebendo.",
       "detalhes": [
-        "WhatsApp: última mensagem de cliente 04/12 22:08 (há 4 dias)."
+        "WhatsApp: última mensagem de cliente 05/12 08:19 (há 4 dias)."
       ]
     },
     {
@@ -76,7 +76,13 @@
       "nivel": "vermelho",
       "tipo": "relogio_parado",
       "loja_id": null,
-      "texto": "Relógio parado: avisos de handoff, alerta de gasto e retomadas não estão rodando. Ligue com: python -m app.jobs.runner"
+      "texto": "Relógio parado: avisos de chamado, alerta de gasto e retomadas não estão rodando. Ligue com: python -m app.jobs.runner"
+    },
+    {
+      "nivel": "vermelho",
+      "tipo": "cliente_esperando",
+      "loja_id": 2,
+      "texto": "Loja Exemplo Boa Vista: 1 cliente(s) esperando vendedor há 10 min ou mais (contando só o expediente)."
     }
   ],
   "lojas": [
@@ -118,7 +124,7 @@
       "situacao_rotulo": "No ar",
       "conversas_hoje": 0,
       "esperando": 1,
-      "esperando_vermelho": 0,
+      "esperando_vermelho": 1,
       "envios_mes": 0,
       "limite_mes": null,
       "gasto_ia_hoje": 0.0,
@@ -130,8 +136,8 @@
           "situacao": "poucos dados"
         }
       ],
-      "alertas": 0,
-      "alertas_vermelhos": 0,
+      "alertas": 1,
+      "alertas_vermelhos": 1,
       "experiencia": {
         "estado": "em_andamento",
         "rotulo": "Experiência",

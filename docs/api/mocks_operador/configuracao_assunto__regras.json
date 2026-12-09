@@ -90,7 +90,7 @@
     },
     {
       "chave": "remarketing.max_toques",
-      "rotulo": "Máximo de toques por lead",
+      "rotulo": "Máximo de toques por cliente",
       "tipo": "inteiro",
       "ajuda": "No máximo 3 (regra do produto).",
       "padrao": "3",

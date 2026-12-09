@@ -51,14 +51,21 @@
       "valor": 0,
       "texto": "0 de 0 cliente(s)",
       "medido": true,
-      "fonte": "Clientes que escreveram em até 7 dias depois de uma cutucada enviada"
+      "fonte": "Clientes que escreveram em até 48 horas depois de uma cutucada enviada"
     },
     {
       "rotulo": "Voltaram depois do 1º toque",
       "valor": 0,
       "texto": "0 de 0 cliente(s)",
       "medido": true,
-      "fonte": "Clientes que escreveram em até 7 dias depois do 1º toque enviado"
+      "fonte": "Clientes que escreveram em até 48 horas depois do 1º toque enviado"
+    },
+    {
+      "rotulo": "Vendas que vieram do Léo",
+      "valor": 0,
+      "texto": "0 de 0 venda(s) registrada(s)",
+      "medido": true,
+      "fonte": "Vendas registradas no período em que a loja marcou \"Veio do Léo\" (o assistente atendeu o cliente)"
     },
     {
       "rotulo": "Custo de IA",
@@ -71,7 +78,7 @@
   "mais_procurados": [],
   "mais_procurados_fonte": "Item de interesse que o assistente anotou na conversa (o último de cada cliente)",
   "nao_medido": [
-    "Vendas fechadas por causa do assistente: a venda é registrada pela loja, sem a origem do cliente.",
+    "Vendas que a loja fechou sem registrar no painel.",
     "Clientes que foram à loja sem marcar visita."
   ]
 }

@@ -12,20 +12,20 @@
     "estado": "ativo",
     "estado_rotulo": "Léo atendendo",
     "vendedor": null,
-    "ultima": "hoje 00:08"
+    "ultima": "hoje 10:19"
   },
   "mensagens": [
     {
       "de": "cliente",
       "autor": "",
       "texto": "Oi, o Onix ainda está disponível?",
-      "quando": "hoje 00:08"
+      "quando": "hoje 10:19"
     },
     {
       "de": "agente",
       "autor": "",
       "texto": "Está sim! Quer agendar uma visita?",
-      "quando": "hoje 00:08"
+      "quando": "hoje 10:19"
     }
   ],
   "cartao": {

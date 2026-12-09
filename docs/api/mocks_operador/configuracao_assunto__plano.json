@@ -138,7 +138,7 @@
     },
     {
       "chave": "handoff.assumido_gestor_min",
-      "rotulo": "Minutos até avisar o gestor (cliente sem resposta)",
+      "rotulo": "Minutos até avisar o gerente (cliente sem resposta)",
       "tipo": "inteiro",
       "ajuda": "Mesma situação: o gestor é avisado depois destes minutos. Padrão 20.",
       "padrao": "20",

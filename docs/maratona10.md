@@ -343,3 +343,69 @@ O Samuel salvou `leo-painel-web/docs/tema-carbono.md` (293 linhas) e pediu para 
 | npm test (leo-painel-web) | 156 passaram (18 arquivos) |
 | npm run build / build:operador | ok / ok |
 | scripts/e2e.py | 14 passaram (6 min), com contraste estrito: axe sem nenhuma violação nas 24 telas |
+
+## Parte OB4 — Pendências e acabamento (branches opb-5 / operador-web-b5)
+
+### O que foi feito
+1. **"Voltou" em 48 h.** `JANELA_DA_VOLTA` em `app/experiencia_relatorio.py` passou de 7 dias para 48 horas. Os textos de ajuda do relatório agora dizem "em até 48 horas". Teste: uma resposta 47 h depois conta, uma 49 h depois não conta.
+2. **Trocar o nome da loja vai ao Registro.** `lojas_admin.renomear_loja` grava `renomear_loja` com o nome antigo e o novo, na mesma transação; sem quem fez, nada muda. A ação entrou em `ACOES_RELEVANTES` com cenário em `test_p6b_acoes`. Na tela aparece como "Trocou o nome da loja", com detalhe "Nome antigo → Nome novo".
+3. **Ajuda do Conhecimento.** O texto curto da tela foi reescrito: diz o que pôr e o que **não** pôr. A versão antiga citava "horário", o que contradiz o CLAUDE.md: horário e endereço vêm da Configuração, carros e preços do Estoque.
+4. **"Veio do Léo" na venda.**
+   - **O que já existia:** nada. A tabela `vendas` não guardava a origem, e o relatório dizia isso em "não medido".
+   - **Banco:** migração **34** (`034_venda_veio_do_leo.sql`) acrescenta a coluna `vendas.veio_do_leo`, que pode ficar vazia (vendas antigas = "sem essa informação"). Tem teste de subida a partir da 33, sem perder dado.
+   - **Regra (`app/vendas.py`):** a sugestão vem de `sugestao_veio_do_leo`: marcado quando o assistente respondeu aquele cliente. `registrar_venda` (o único caminho da venda) grava o que a loja marcou; sem resposta (Streamlit, telas antigas), vale a sugestão.
+   - **Painel do cliente (só este acréscimo):** caixinha "Veio do Léo" em Registrar venda, já marcada quando o assistente atendeu; a loja pode desmarcar.
+   - **Contrato do cliente 1.6.0:** campos opcionais `VendaEntrada.veio_do_leo`, `VendaRegistrada.veio_do_leo` e `CarrosParaVenda.veio_do_leo_sugerido`. Dados de exemplo atualizados; `conferir_mocks.py` ok.
+   - **Operador:** o Registro mostra "veio do Léo" ou "não veio do Léo" no detalhe da venda.
+   - **Relatório da experiência:** linha nova "Vendas que vieram do Léo: X de Y venda(s) registrada(s)", com aviso quando há vendas sem a informação. O item de "não medido" passou a ser "Vendas que a loja fechou sem registrar no painel."
+5. **"O que pedir à loja antes da implantação"** (operador, página para imprimir).
+   - **Lista:** endereço e horário; equipe com telefones; taxa, entrada e prazos; planilha de estoque; fotos; troca; garantia; documentos; test-drive.
+   - **Código:** a lista está em `app/pedido_a_loja.py`. As colunas do modelo são as mesmas que a importação aceita (do ramo da loja), marcadas como obrigatórias ou opcionais.
+   - **Planilha:** o link baixa o modelo .xlsx que já existia em `estoque/importacao/modelo?formato=xlsx` (mesmas colunas, com exemplos).
+   - **Rota e contrato:** rota nova `GET /lojas/{id}/implantacao/o-que-pedir`; contrato do operador 0.9.0; dados de exemplo gerados de novo.
+   - **Tela:** a Implantação ganhou o link "O que pedir à loja (para imprimir)". Na impressão somem o menu, o topo e os botões, e o papel sai branco com letra preta (cores do sistema, sem cor fixa).
+   - **Ainda não feito:** imprimir de verdade em papel. A tela foi conferida na captura e pelo axe.
+6. **"1 segundos" → "1 segundo"** (e "1 minuto"), pelo `_plural` do relatório.
+
+### Revisão como usuário (item 6)
+Percorri as 26 telas da bateria (1280, 1440 e tablet; a página nova entrou nas capturas) olhando como um operador novo.
+
+**Consertado (texto ou visual):**
+
+| Tela | O que confundia | Conserto |
+|---|---|---|
+| Registro e Resumo ("Últimas mudanças") | Ações com o nome cru: `token_guardado_no_cofre`, `vendido_na_loja`, `alterar_ficha`, `apagar_carro`, `importar_estoque`, `numero_telegram_descoberto`, `reativar_contato` | Nomes em português. Teste novo impede ação gravada sem nome. |
+| Registro | Detalhe da experiência em "chave: valor" ("dias: 14, inicio: 2026-12-09, situacao: em_andamento"; "dias: 19, mais: 5") | "14 dias, a partir de 09/12/2026"; "Mais 5 dia(s); agora são 19 dias" |
+| Registro | Carro vendido na loja: "carro: ..., motivo: ..., status: indisponivel" | "Renault Kwid 2022 · Motivo: ..." |
+| Mensagens automáticas | "Máximo de toques por **lead**" (termo técnico) | "por cliente" |
+| Visão geral (Precisa de atenção) | "avisos de **handoff**" | "avisos de chamado" |
+| Configuração > Passar ao vendedor | "avisar o **gestor**" na tela que fala "gerente" | "avisar o gerente" |
+| Experiência | Loja já convertida em cliente ainda mostrava a barra dos dias (parecia "dia 1") | Barra só enquanto a experiência corre |
+| Estoque (Desfazer) | "Fiat Argo 2020: volta Fotos alteradas" | "Fiat Argo 2020 (Fotos alteradas). Desfazer devolve como estava" |
+| Canais e Resumo | "encontrada no servidor Última mensagem..." (frase sem sujeito e sem ponto) | "Chave encontrada no servidor." |
+| Instagram | "Chave: Chave encontrada..." | Rótulo "Conferência da chave" |
+| Custos e preços | Loja **Encerrada** aparecia como "No ar" | Usa a mesma linha da situação das outras telas |
+| Visão geral e Custos (tablet) | "R$ 0,00" quebrava em duas linhas na tabela | Números não quebram (`.numero`) |
+
+**Para o analista decidir (não mexi):**
+1. **Visão geral, cartões "Lojas ativas" e "No ar":** contam a loja com experiência Encerrada (3 no ar, mas a lista mostra 1 Encerrada). Regra de contagem, não é texto.
+2. **"Ligue com: python -m app.jobs.runner"** na Visão geral é comando de terminal na tela (regra 7). Pergunta antiga, ainda aberta.
+3. **Palavras técnicas que ficaram:** "Colar o **token**" (botão em Canais; usado pelos testes e2e), "**Webhook** no servidor", "Conta e webhook", "Respondido no **direct**", "**Remarketing**" (Plano e limites), "IA: **tokens** de entrada" (Custos), "Redis (memória rápida)". Trocar mexe em nomes que aparecem em vários lugares e testes; proponho um glossário único antes.
+4. **Caixinha de confirmação com três textos diferentes:** "Valores confirmados com a loja ou no contrato", "Confirmado no contrato" e "O cliente confirmou estes valores". Um texto só?
+5. **"Atualizar a consulta do assistente"** (Conhecimento): não diz quando usar.
+6. **Custos, coluna "Dias incompletos":** não explica o que é.
+7. **Escolher arquivo (Clientes, Estoque):** o botão do navegador aparece em inglês ("Choose File") no navegador da bateria. Em navegador em português sai em português. Trocar por botão próprio?
+8. **"Mudou aqui, vale na próxima rodada do relógio"** (Mensagens): "relógio" é nome interno.
+9. **Resumo, "Últimas mudanças":** mostra mudanças da "Bateria e2e" sem papel ("—"). Só acontece no ambiente de teste.
+
+### Defeito achado na suíte (consertado)
+- **Tela:** Custos e preços, tabela "Últimos 12 meses". **Passo:** a bateria passa o axe na tela. **Efeito:** com os números sem quebrar, a tabela rola de lado e o axe acusou "área rolável sem acesso pelo teclado" (grave). **Conserto:** a área da tabela comum (`tabela.tsx`) recebe foco e nome.
+- Na primeira rodada do pytest, três conferências ficaram para trás com a migração 34 e o contrato 1.6.0: `openapi.json` exportado de novo; a coluna `vendas.veio_do_leo` e a migração 34 entraram nas listas de `test_pg1_banco` e `test_se3_tranca`. Esses três arquivos rodaram de novo e passaram (87).
+
+### Suítes da parte OB4
+| Suíte | Resultado |
+|---|---|
+| pytest (agente-auto) | 3880 passaram e 3 falharam (conferências da migração 34 e do contrato; consertadas, os 3 arquivos rodaram de novo: 87 passaram), 29 min |
+| npm test (leo-painel-web) | 159 passaram (19 arquivos) |
+| npm run build / build:operador | ok / ok |
+| scripts/e2e.py | 1ª rodada 13 passaram e 1 falhou (axe em Custos, acima); 2ª rodada 14 passaram, axe sem violação nas 25 telas |

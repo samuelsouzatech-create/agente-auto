@@ -32,9 +32,11 @@ FONTE_DO_ESTOQUE = ("o que a loja ou o operador cadastra ou importa aqui no pain
                     "o sistema não busca o estoque em outro lugar")
 NOTA_ESTOQUE = ("Os carros que o assistente oferece: só os Disponíveis. A venda é registrada "
                 "na conversa do cliente, em \"Registrar venda\".")
-NOTA_CONHECIMENTO = ("Políticas que o assistente consulta: financiamento, troca, garantia, "
-                     "test-drive, horário. Escreva como explicaria a um vendedor novo. "
-                     "O texto salvo vale na próxima mensagem do cliente.")
+# M10 OB4: ajuda curta da tela. Antes citava "horário", que NÃO vai aqui (CLAUDE.md: a fonte do horário é o cadastro).
+NOTA_CONHECIMENTO = ("O que pôr aqui: as regras da loja que o assistente explica ao cliente, como financiamento, "
+                     "troca, garantia, test-drive e documentos. Um assunto por documento, escrito como você "
+                     "explicaria a um vendedor novo. Não ponha horário nem endereço (vêm da Configuração) nem "
+                     "carros e preços (vêm do Estoque). O texto salvo vale na próxima mensagem do cliente.")
 AJUDA_FOTOS = "Links das fotos, separados por vírgula."
 ROTULOS_STATUS = {"disponivel": "Disponível", "reservado": "Reservado",
                   "indisponivel": "Indisponível", "vendido": "Vendido"}
@@ -181,7 +183,8 @@ def o_que_desfazer(loja_id, assunto, agora=None) -> dict | None:
     a, d = _json(l["antes"]) or {}, _json(l["depois"]) or {}
     if l["acao"] == "alterar_carro":
         alvo = _id(l["alvo"], "carro")
-        texto = f"{d.get('carro') or 'Carro'}: volta {_mudancas_carro(d, a)}"
+        # M10 OB4 (revisão como usuário): "volta Fotos alteradas" confundia; diz o que mudou e o que o Desfazer faz
+        texto = f"{d.get('carro') or 'Carro'} ({_mudancas_carro(a, d)}). Desfazer devolve como estava"
     elif l["acao"] == "alterar_documento":
         alvo = _id(l["alvo"], "documento")
         texto = f"Documento \"{a.get('titulo')}\": volta ao texto anterior"

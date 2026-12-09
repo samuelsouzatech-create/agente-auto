@@ -3,6 +3,7 @@
   "carro": "HB20 Comfort 2020",
   "data": "06/11/2026",
   "forma": "Financiado em 48 meses",
+  "veio_do_leo": true,
   "efeitos": [
     {
       "codigo": "venda",

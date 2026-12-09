@@ -157,6 +157,8 @@ def test_gerar(monkeypatch):
 
     # implantação
     guardar("implantacao__ok", "/lojas/{loja_id}/implantacao", "get", c.get(L + "/implantacao"))
+    guardar("implantacao_o_que_pedir__ok", "/lojas/{loja_id}/implantacao/o-que-pedir", "get",
+            c.get(L + "/implantacao/o-que-pedir"))
     guardar("implantacao_item__marcado", "/lojas/{loja_id}/implantacao/itens/{item}", "post",
             c.post(L + "/implantacao/itens/teste_conversa", json={"observacao": "Conversa de teste completa"},
                    headers=h))

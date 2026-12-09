@@ -50,6 +50,7 @@ class VendaEntrada(BaseModel):
     data_venda: date
     forma_pagamento: str = ""
     meses_financiamento: Optional[int] = None
+    veio_do_leo: Optional[bool] = None        # M10 OB4: sem o campo, vale a sugestão (o assistente atendeu)
 
 
 # ------------------------------------------------------------ apoio
@@ -138,7 +139,9 @@ def carros_para_venda(alvo: tuple = Depends(ler_conversa)):
     """v1.1: a lista do Registrar venda. Só a loja da sessão; vale com o módulo Estoque desligado."""
     sessao, lead = alvo
     _fatos_ou_404(sessao["loja_id"], lead)
-    return montar_carros_para_venda(sessao["loja_id"])
+    # M10 OB4: a caixinha "Veio do Léo" já vem marcada quando o assistente atendeu este cliente
+    return {**montar_carros_para_venda(sessao["loja_id"]),
+            "veio_do_leo_sugerido": vendas.sugestao_veio_do_leo(sessao["loja_id"], lead)}
 
 
 @router.post("/{lead}/assumir")
@@ -215,7 +218,7 @@ def registrar_venda(entrada: VendaEntrada, alvo: tuple = Depends(escrever_conver
             feito = vendas.registrar_venda(loja_id, lead, entrada.carro_id, entrada.data_venda,
                                            entrada.forma_pagamento,
                                            meses_financiamento=entrada.meses_financiamento,
-                                           vendedor=nome)
+                                           vendedor=nome, veio_do_leo=entrada.veio_do_leo)
         except vendas.VendaInvalida as erro:
             texto = str(erro)
             campo = "Escolha um carro do estoque." if texto == CARRO_FORA_DO_ESTOQUE else texto
@@ -228,7 +231,7 @@ def registrar_venda(entrada: VendaEntrada, alvo: tuple = Depends(escrever_conver
         efeitos.append({"codigo": "pos_venda", "texto": "Pós-venda agendado"})
     return {"venda_id": feito["venda_id"], "carro": feito["carro"],
             "data": data_para_tela(entrada.data_venda), "forma": _forma(entrada),
-            "efeitos": efeitos}
+            "veio_do_leo": feito["veio_do_leo"], "efeitos": efeitos}
 
 
 # ------------------------------------------------------------ C2d: reativar contato

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Léo — API do painel do operador
-  version: 0.8.0
+  version: 0.9.0
   description: |
     Contrato da API do OPERADOR (Maratona 9, decisões D2 e D4). Separada da API do painel do cliente
     (openapi.yaml): outro processo, outro prefixo, outro cookie. Só o operador (papel operador, sem loja) entra.
@@ -178,6 +178,17 @@ paths:
         "200":
           description: Os passos.
           content: {application/json: {schema: {$ref: "#/components/schemas/Implantacao"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/implantacao/o-que-pedir:
+    parameters: [{$ref: "#/components/parameters/LojaId"}]
+    get:
+      tags: [Implantação]
+      summary: "0.9 (M10 OB4): o que pedir à loja antes da implantação (lista para imprimir e colunas do modelo de planilha)"
+      responses:
+        "200":
+          description: A lista.
+          content: {application/json: {schema: {$ref: "#/components/schemas/OQuePedir"}}}
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
   /lojas/{loja_id}/implantacao/itens/{item}:
@@ -2083,6 +2094,30 @@ components:
             fazer; opcional = nenhum obrigatório faltando, mas item recomendado ou opcional ainda não feito.
         situacao_rotulo: {type: string, description: "Texto da situação para a tela (ex.: Opcional, ainda não feito)."}
         itens: {type: array, items: {$ref: "#/components/schemas/ItemDoChecklist"}}
+    OQuePedir:
+      type: object
+      required: [titulo, introducao, secoes, colunas]
+      properties:
+        titulo: {type: string}
+        introducao: {type: string}
+        secoes:
+          type: array
+          items:
+            type: object
+            required: [titulo, itens]
+            properties:
+              titulo: {type: string}
+              itens: {type: array, items: {type: string}}
+        colunas:
+          type: array
+          description: As colunas que a importação de estoque aceita (ramo da loja). Vazio se o ramo não importa.
+          items:
+            type: object
+            required: [coluna, rotulo, obrigatorio]
+            properties:
+              coluna: {type: string}
+              rotulo: {type: string}
+              obrigatorio: {type: boolean}
     Implantacao:
       type: object
       required: [no_ar, chave_geral, passos, revisao, faltando, pode_colocar_no_ar, proximo, feitos, total]

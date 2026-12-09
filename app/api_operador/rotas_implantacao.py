@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from app.experiencia import ExperienciaInvalida
-from app import implantacao, implantacao_guiada, modo_envio
+from app import implantacao, implantacao_guiada, modo_envio, pedido_a_loja
 from app.api_operador.comum import loja_do_endereco, quando
 from app.api_operador.dependencias import ator, exigir_csrf, operador_logado
 from app.api_operador.erros import ErroApi, recusado
@@ -51,6 +51,12 @@ def _visao(loja) -> dict:
 @router.get("/lojas/{loja_id}/implantacao")
 def ver(loja_id: int, sessao: dict = Depends(operador_logado)):
     return _visao(loja_do_endereco(loja_id))
+
+
+@router.get("/lojas/{loja_id}/implantacao/o-que-pedir")
+def o_que_pedir(loja_id: int, sessao: dict = Depends(operador_logado)):
+    """M10 OB4: a lista para imprimir e as colunas do modelo de planilha (o .xlsx vem de estoque/importacao/modelo)."""
+    return pedido_a_loja.o_que_pedir(loja_do_endereco(loja_id).id)
 
 
 @router.post("/lojas/{loja_id}/implantacao/itens/{item}")

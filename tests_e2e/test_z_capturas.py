@@ -21,7 +21,7 @@ CONTRASTE_PENDENTE = False
 def _telas(s, pagina, loja: int) -> list[tuple[str, str]]:
     base = f"/lojas/{loja}"
     telas = [("visao-geral", "/"), ("lojas", "/lojas"), ("custos", "/custos"), ("registro-geral", "/registro")]
-    for t in ("implantacao", "resumo", "estoque", "conhecimento", "experiencia", "instagram", "mensagens",
+    for t in ("implantacao", "o-que-pedir", "resumo", "estoque", "conhecimento", "experiencia", "instagram", "mensagens",
               "clientes", "recados", "ver-como", "registro"):
         telas.append((t, f"{base}/{t}"))
     assuntos = pagina.request.get(f"{s.operador.url}/api/operador/v1/lojas/{loja}/configuracao").json()
