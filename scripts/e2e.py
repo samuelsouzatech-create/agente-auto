@@ -132,6 +132,8 @@ def main(argv=None) -> int:
     p.add_argument("--manter", action="store_true", help="não derruba os contêineres no fim (para investigar)")
     p.add_argument("--sem-compilar", action="store_true", help="usa as telas já compiladas em logs/e2e/telas")
     p.add_argument("-k", default="", help="só os cenários com este texto no nome")
+    p.add_argument("--ia-real", action="store_true",
+                   help="M10 JORNADA: o modelo do atendimento é o Gemini de verdade (gasta; para em US$ 0,40)")
     args, resto = p.parse_known_args(argv)
     SAIDA.mkdir(parents=True, exist_ok=True)
     for pasta in ("emails", "fotos", "capturas"):
@@ -145,6 +147,17 @@ def main(argv=None) -> int:
                              int(os.environ.get("E2E_PG_PORTA", PORTA_PG if not args.sem_docker else 5432)),
                              os.environ.get("E2E_REDIS_HOST", "127.0.0.1"),
                              int(os.environ.get("E2E_REDIS_PORTA", PORTA_REDIS if not args.sem_docker else 6379)))
+        if args.ia_real:
+            # Só a chave do Gemini sai do .env, lida aqui dentro e passada ao pytest; nunca é mostrada nem gravada.
+            from dotenv import dotenv_values
+            chave = (dotenv_values(RAIZ / ".env").get("GOOGLE_API_KEY") or "").strip()
+            if not chave or chave.startswith("chave-falsa"):
+                print("[e2e] GOOGLE_API_KEY real não encontrada. Nada foi gasto.")
+                return 2
+            amb.update({"GOOGLE_API_KEY": chave, "LEO_E2E_IA_REAL": "1", "LEO_API_TETO_USD": "0.50",
+                        "E2E_PARAR_USD": "0.40"})
+            del chave
+            print("[e2e] IA REAL ligada (Gemini). Limite: para em US$ 0,40; teto US$ 0,50.")
         if args.sem_docker and os.environ.get("E2E_PG_SENHA"):
             amb["BANCO_URL_DONO"] = amb["BANCO_URL_DONO"].replace(SENHA_DONO, os.environ["E2E_PG_SENHA"])
         cmd = [sys.executable, "-m", "pytest", "-c", str(RAIZ / "tests_e2e" / "pytest.ini"), "-q",

@@ -79,3 +79,18 @@ O trabalho "bateria de ponta a ponta" (em `.github/workflows/testes.yml`) roda a
 Como o repositório `leo-painel-web` é privado, falta um passo que só o Samuel pode fazer: criar no GitHub do `agente-auto` o segredo `LEO_PAINEL_WEB_TOKEN`. Ele é um token só de leitura do `leo-painel-web`, criado em Settings > Developer settings > Fine-grained tokens, com permissão Contents: Read-only.
 
 Sem esse segredo, o trabalho avisa e pula, sem reprovar.
+
+## Rodada com o Gemini de verdade (Maratona 10, JORNADA)
+
+`python scripts/e2e.py --ia-real -k "test_a or test_b or test_c or test_e"` (no ambiente `.venv-teste`).
+
+- Só o modelo do atendimento é real. Meta, canais, e-mail, Telegram e o índice do conhecimento continuam falsos. A
+  leitura do texto colado também continua falsa.
+- A chave `GOOGLE_API_KEY` é lida do `.env` pelo próprio `scripts/e2e.py` e passada ao pytest. Não aparece na tela nem
+  em arquivo.
+- A rede para fora continua bloqueada, menos `generativelanguage.googleapis.com` (`tests_e2e/conftest.py`).
+- O gasto é contado pelos tokens que o Gemini devolve, com os preços da bancada (`tests_e2e/ia_real.py`). A rodada
+  **para** antes de passar de US$ 0,40 (`E2E_PARAR_USD`); o teto é US$ 0,50 (`LEO_API_TETO_USD`).
+- Saída em `logs/e2e/jornada/`: `chamadas.jsonl` (cada chamada, com pedido, resposta e tokens), `conversas.md`
+  (todas as conversas do banco da bateria, texto completo) e `gasto.json`.
+- Gasta dinheiro: só sob demanda, nunca a cada commit.

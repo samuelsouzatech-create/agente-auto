@@ -156,10 +156,16 @@ class Sistema:
         self.pecas.append(self.meta_linha)
         os.environ["WHATSAPP_API_URL"] = self.meta_linha.url.replace("localhost", "127.0.0.1")
         os.environ["INSTAGRAM_API_URL"] = os.environ["WHATSAPP_API_URL"]
+        self.contador = None
         if os.environ.get("LEO_E2E_IA_REAL") != "1":
             self.llm = LLMRegras()
             agent.llm = self.llm
-            importar_estoque._chamar_ia = ler_texto_colado
+        else:                                                  # M10 JORNADA: Gemini real, com contador e limite
+            from tests_e2e.ia_real import Contador, ModeloContado
+            self.contador = Contador(SAIDA / "jornada")
+            agent.llm = ModeloContado(agent.llm, self.contador)
+            self.llm = None
+        importar_estoque._chamar_ia = ler_texto_colado          # a leitura do texto colado continua falsa
         self.indice = IndiceFalso()
         conhecimento._indice = lambda: self.indice
         import tools.buscar_conhecimento as busca

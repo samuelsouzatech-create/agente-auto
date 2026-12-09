@@ -55,10 +55,17 @@ class RedeBloqueada(OSError):
     pass
 
 
+if os.environ.get("LEO_E2E_IA_REAL") == "1":                 # M10 JORNADA: só o Gemini
+    REDE_PERMITIDA_EXTRA.add("generativelanguage.googleapis.com")
+
+
 def _getaddrinfo(host, *a, **k):
     if not _e_local(host) and str(host) not in REDE_PERMITIDA_EXTRA:
         raise RedeBloqueada(f"[e2e] rede para fora bloqueada: {host}")
-    return _getaddrinfo_original(host, *a, **k)
+    resultado = _getaddrinfo_original(host, *a, **k)
+    if not _e_local(host):                                    # libera só os endereços deste nome permitido
+        REDE_PERMITIDA_EXTRA.update(str(r[4][0]) for r in resultado)
+    return resultado
 
 
 socket.getaddrinfo = _getaddrinfo
@@ -89,6 +96,9 @@ def sistema():
     s = ambiente.Sistema()
     s.ligar()
     yield s
+    if getattr(s, "contador", None) is not None:              # M10 JORNADA: conversas e gasto, antes de desligar
+        from tests_e2e.ia_real import gravar_conversas
+        gravar_conversas(s.contador)
     s.desligar()
 
 
