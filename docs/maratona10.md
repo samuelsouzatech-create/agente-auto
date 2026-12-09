@@ -287,3 +287,59 @@ A demo e as lojas do banco de uso não foram tocadas; o Docker não foi reinicia
 
 **Para retomar:** salvar `docs\tema-carbono.md` no leo-painel-web e pedir para continuar da OB3 (branches `opb-4` /
 `operador-web-b4`, já criadas a partir da OB2).
+
+## Parte OB3 — Tema carbono: RETOMADA e FEITA (09/12/2026, manhã)
+
+O Samuel salvou `leo-painel-web/docs/tema-carbono.md` (293 linhas) e pediu para terminar. Retomei nas mesmas branches
+(`opb-4`, `operador-web-b4`); as tags `ob3-incompleto` / `obw3-incompleto` ficam como registro da parada. Tags finais:
+`ob3` e `obw3`. O arquivo do tema entrou no Git na branch `operador-web-b4`.
+
+### O que achei sobre o Tailwind e as cores (decisão 3 do analista: escrever e seguir)
+- Tailwind **v3.4** (`tailwind.config.ts`), com config SEPARADO para o operador (`operador/tailwind.config.ts`), usado só
+  pelo `vite.operador.config.ts`. Por isso o tema pôde mudar só o operador: o config do lojista nem é lido no build dele.
+- O operador já usava só tokens (bg-superficie, text-marca...); o azul-petróleo era `marca` (#0F5C6E). Cor solta só em
+  7 lugares (`bg-black/30` nos fundos de janela, `text-white` em botão e círculos de etapa).
+- O lojista já citava a fonte Geist antes (pelo link do Google no `index.html` dele). Não mexi (o painel do cliente não muda);
+  anoto para o analista: o painel do CLIENTE depende do Google Fonts.
+
+### O plano (seguido)
+1. Cores como variáveis CSS (`operador/src/estilo.css`, seção 4.1) ligadas ao Tailwind com os nomes semânticos (seção 4.2):
+   bg, surface, elevated, line, field, fg, muted, accent (fg, soft), ok, warn, err, exp (soft). Raio 5/6 px, tamanhos de
+   fonte da seção 4.2.
+2. Fontes **Geist e Geist Mono pelo npm** (`@fontsource/geist`, `@fontsource/geist-mono`), importadas no CSS e empacotadas
+   no build (57 arquivos de fonte em `dist-operador/assets`). O `@import` do Google do arquivo NÃO foi usado (decisão 2).
+3. Troca das classes antigas pelas novas em todas as telas com UM script de mapeamento (27 arquivos), depois revisão à mão.
+4. Componentes da seção 6: botão principal (limão), secundário (borda field), destrutivo (contorno vermelho); campo/select
+   (fundo bg, borda field, foco limão); cartão sem sombra; menu (item ativo accent-soft/limão); tabela (cabeçalho muted,
+   números mono à direita, rolagem horizontal); barra de progresso fina; passo a passo (feito = círculo ok com visto,
+   atual = limão com faixa à esquerda, pendente = contorno field); selos Obrigatório/Opcional; gráfico de barras accent-soft.
+5. **Situação = forma + cor + nome** (seção 6): ok = círculo, warn = triângulo, err = quadrado, exp = losango; **neutro =
+   círculo vazado, cor muted** (decisão 4): Pausada, Encerrada, "Sem dados", "Sem como saber", loja desativada.
+   Mapeamento: Cliente / No ar / Certo = ok; Em teste / Atenção = warn; Experiência = exp; Com erro / Problema = err.
+6. Números (contagens, horários) em Geist Mono (classe `numero`).
+7. Seção 8: em tela estreita o menu lateral agora EMPILHA acima do conteúdo (antes era uma gaveta com botão "Menu").
+8. Ajuste meu: na linha da situação (OB2) os passos anteriores ficavam riscados; numa loja que foi direto a Cliente isso
+   parecia dizer que a experiência aconteceu. Agora ficam só apagados (muted).
+
+### Conferência (seção 8) em teste automático
+- `operador/src/testes/ob3-carbono.test.ts`: zero cores antigas no código do operador (tokens velhos, classes soltas do
+  Tailwind como bg-white/text-gray-*/teal, azul-petróleo, preto e branco puros); as cores do CSS são as da seção 3; fontes
+  do npm e nenhum link do Google; campos e botão secundário com borda `field`; selo com forma; neutro vazado.
+- Painel do cliente: teste de que o tema e as fontes não entram no build do lojista; e `git diff obw2 -- src
+  tailwind.config.ts index.html` vazio.
+- Bateria e2e: `CONTRASTE_PENDENTE = False` em `tests_e2e/test_z_capturas.py`. As 24 telas passaram no axe-core
+  **sem nenhuma violação** (nem as leves). Capturas novas: `docs/capturas_maratona10/ob3/` (24 telas em 1280 e 3 em tablet).
+- Foco pelo teclado: contorno limão (`:focus-visible`) em tudo.
+
+### Fica para o analista
+- Ícones de traço (lucide-react) da seção 6 não foram instalados: as faixas de aviso usam só cor + texto (e os selos têm
+  forma). Instalar um pacote novo só para o triângulo do aviso pareceu fora do necessário; fácil de pôr depois.
+- O painel do cliente carrega fontes do Google (antigo, fora do escopo "o cliente não muda").
+
+### Suítes da parte OB3
+| Suíte | Resultado |
+|---|---|
+| pytest (agente-auto) | 3871 passaram, 0 falhas (24 min) |
+| npm test (leo-painel-web) | 156 passaram (18 arquivos) |
+| npm run build / build:operador | ok / ok |
+| scripts/e2e.py | 14 passaram (6 min), com contraste estrito: axe sem nenhuma violação nas 24 telas |

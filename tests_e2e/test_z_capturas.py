@@ -13,10 +13,9 @@ from tests_e2e.test_a_implantacao import ESTADO
 
 LARGURAS = {"1280": (1280, 900), "1440": (1440, 900), "tablet": (768, 1024)}
 NIVEIS_QUE_REPROVAM = ("serious", "critical")
-# Defeito conhecido (Maratona 10, E2E): contraste das etiquetas de situação (ok, neutro, a confirmar) na paleta
-# atual do operador. A paleta é refeita na parte OB3 (tema carbono), que torna esta conferência estrita
-# (CONTRASTE_PENDENTE = False). Até lá, o contraste é anotado, não reprova.
-CONTRASTE_PENDENTE = True
+# Maratona 10: na parte E2E o contraste das etiquetas de situação ficou pendente; a OB3 (tema Carbono) refez a
+# paleta e esta conferência passou a ser estrita: contraste ruim reprova como qualquer problema grave.
+CONTRASTE_PENDENTE = False
 
 
 def _telas(s, pagina, loja: int) -> list[tuple[str, str]]:
