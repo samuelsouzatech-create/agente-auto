@@ -180,6 +180,10 @@ def banco_limpo(banco_de_teste, monkeypatch, tmp_path):
     banco.apontar_para(banco_de_teste, dono=_DONO_DE_TESTE["url"])
     monkeypatch.setattr(logs, "PASTA_LOGS", str(tmp_path / "logs"))
     lojas.limpar_cache()
+    # M10 OB2: o cache curto da Visão geral tem chave (loja, versão da config, estado); com o banco limpo os números
+    # das lojas se repetem e uma loja nova herdava o nome da loja de outro teste.
+    from app import visao_geral
+    visao_geral.limpar_cache()
     limpar_banco()
     yield banco_de_teste
     banco.apontar_para(banco_de_teste, dono=_DONO_DE_TESTE["url"])

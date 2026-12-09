@@ -264,7 +264,7 @@
           "feito": true,
           "detalhe": "",
           "marcado_por": "Operador Exemplo",
-          "marcado_em": "hoje 22:57",
+          "marcado_em": "hoje 00:08",
           "observacao": "Conversa de teste completa"
         },
         {
@@ -314,5 +314,17 @@
   "pode_colocar_no_ar": false,
   "proximo": "dados",
   "feitos": 3,
-  "total": 14
+  "total": 14,
+  "opcoes_no_ar": [
+    {
+      "valor": "experiencia",
+      "rotulo": "Começar a experiência de 14 dias",
+      "ajuda": "A loja entra no ar e a experiência começa hoje (14 dias). Depois: converter em cliente, prorrogar ou encerrar."
+    },
+    {
+      "valor": "cliente",
+      "rotulo": "Já como cliente",
+      "ajuda": "A loja entra no ar já como cliente, sem experiência."
+    }
+  ]
 }

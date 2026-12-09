@@ -135,9 +135,9 @@
       "item": "IA: tokens de entrada (texto)",
       "unidade": "por 1 milhão de tokens",
       "valor": "US$ 0,3000",
-      "vale_desde": "08/12/2026",
+      "vale_desde": "09/12/2026",
       "situacao": "Em vigor",
-      "rotulo_para_apagar": "IA: tokens de entrada (texto) · US$ 0,3000 · desde 08/12/2026 · Em vigor"
+      "rotulo_para_apagar": "IA: tokens de entrada (texto) · US$ 0,3000 · desde 09/12/2026 · Em vigor"
     }
   ],
   "itens_de_preco": [
@@ -181,7 +181,7 @@
     "USD",
     "BRL"
   ],
-  "hoje": "2026-12-08",
+  "hoje": "2026-12-09",
   "lojas_para_escolher": [
     {
       "valor": "0",

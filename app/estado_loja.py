@@ -104,9 +104,10 @@ def inicio_da_contagem(loja_id) -> str | None:
     return str(linha["no_ar_em"])[:19] if linha else None
 
 
-def colocar_no_ar(loja_id, agora=None) -> bool:
+def colocar_no_ar(loja_id, agora=None, como: str | None = None) -> bool:
     """Só o operador. Devolve True se mudou; False se a loja já estava no ar
-    (nesse caso nada é gravado). Estado e Registro na mesma transação."""
+    (nesse caso nada é gravado). Estado e Registro na mesma transação.
+    M10 (OB2): como = "experiencia" ou "cliente" (a escolha do operador vai junto no Registro)."""
     loja_id = exigir_loja(loja_id)
     ator = _exigir_operador(loja_id, "Só o operador coloca a loja no ar.")
     from app.registro import registrar      # aqui dentro: evita import circular
@@ -126,7 +127,7 @@ def colocar_no_ar(loja_id, agora=None) -> bool:
         if cursor.rowcount == 0:
             return False                         # já estava no ar: nada gravado
         registrar(ACAO_NO_AR, loja_id, {"estado": EM_TESTE},
-                  {"estado": NO_AR, "no_ar_em": momento},
+                  {"estado": NO_AR, "no_ar_em": momento, **({"como": como} if como else {})},
                   conexao=conexao, alvo="loja", agora=agora)
         conexao.commit()
     finally:

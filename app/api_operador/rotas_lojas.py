@@ -31,10 +31,12 @@ class Confirmacao(BaseModel):
 
 
 def _situacao(loja) -> dict:
+    from app.linha_da_loja import linha_da_loja       # M10 (OB2): a mesma linha da lista e da Visão geral
     s = situacao_da_loja(loja.id)
+    linha = linha_da_loja(loja)
     if not loja.ativo:
-        return {"situacao": "desativada", "situacao_rotulo": "Desativada"}
-    return {"situacao": s["estado"], "situacao_rotulo": ROTULOS.get(s["estado"], s["estado"])}
+        return {"situacao": "desativada", "situacao_rotulo": "Desativada", "linha": linha}
+    return {"situacao": s["estado"], "situacao_rotulo": ROTULOS.get(s["estado"], s["estado"]), "linha": linha}
 
 
 @router.get("/opcoes/nova-loja")

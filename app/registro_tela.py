@@ -122,7 +122,8 @@ def _por_acao(item: dict) -> str:
     if acao == "retomar_envios":
         return ""
     if acao == "colocar_no_ar":
-        return "Saiu de Em teste e passou a No ar"
+        como = {"experiencia": ", começando a experiência", "cliente": ", já como cliente"}.get(d.get("como"), "")
+        return f"Saiu de Em teste e passou a No ar{como}"
     if acao == "criar_loja":
         partes = [str(d[k]) for k in ("nome", "cidade") if d.get(k)]
         return " · ".join(partes + ["começou em teste"])

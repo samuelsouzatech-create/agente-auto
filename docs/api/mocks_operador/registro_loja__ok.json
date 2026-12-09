@@ -1,203 +1,203 @@
 {
   "linhas": [
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Desfez importação",
       "detalhe": "compras apagadas: 1, contatos apagados: 2"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Cancelou fila de reativação",
       "detalhe": "cancelados: 1"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Montou fila de reativação",
-      "detalhe": "ignorados: {'tem_pos_venda': 1}, lote: 2026-12-09 01:57:46, maximo: 50, meses: 6, na fila: 1, publico: todos"
+      "detalhe": "ignorados: {'tem_pos_venda': 1}, lote: 2026-12-09 03:08:30, maximo: 50, meses: 6, na fila: 1, publico: todos"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Importou a base",
       "detalhe": "arquivo: base.csv, compras novas: 1, consentimento: True, contatos atualizados: 0, contatos novos: 2, recusadas: 1"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Desfez bloqueio",
       "detalhe": "Cliente: Cliente sem nome (…0001) · ativo: False"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Bloqueou envio",
       "detalhe": "Cliente: Cliente sem nome (…0001) · tipo: todos"
     },
     {
-      "quando": "hoje 22:57",
-      "quem": "Operador Exemplo",
-      "papel": "Operador",
-      "o_que": "Retomou os envios",
-      "detalhe": "—"
-    },
-    {
-      "quando": "hoje 22:57",
-      "quem": "Operador Exemplo",
-      "papel": "Operador",
-      "o_que": "Pausou os envios",
-      "detalhe": "Motivo: Feriado"
-    },
-    {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Devolveu ao assistente",
       "detalhe": "Cliente: Cliente sem nome (…0001) · estado: encerrado"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Registrou venda",
-      "detalhe": "Cliente: Cliente sem nome (…0001) · Chevrolet Onix LT 2021, venda em 08/12/2026, financiado em 48 meses"
+      "detalhe": "Cliente: Cliente sem nome (…0001) · Chevrolet Onix LT 2021, venda em 09/12/2026, financiado em 48 meses"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Assumiu conversa",
       "detalhe": "Cliente: Cliente sem nome (…0001) · estado: humano_assumiu, vendedor: Operador Exemplo"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Retomou os envios",
+      "detalhe": "—"
+    },
+    {
+      "quando": "hoje 00:08",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Pausou os envios",
+      "detalhe": "Motivo: Feriado"
+    },
+    {
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Desativou recado",
-      "detalhe": "ativo: False, texto: Revisão grátis para quem fechar esta semana, valido ate: 2026-12-13"
+      "detalhe": "ativo: False, texto: Revisão grátis para quem fechar esta semana, valido ate: 2026-12-14"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Criou texto do conhecimento",
       "detalhe": "Documentos · criado"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Apagou texto do conhecimento",
       "detalhe": "Documentos · apagado"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Mudou texto do conhecimento",
       "detalhe": "Garantia · texto alterado"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Criou texto do conhecimento",
       "detalhe": "Documentos · criado"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Criou texto do conhecimento",
       "detalhe": "Garantia · criado"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "vendido_na_loja",
       "detalhe": "carro: Chevrolet Onix LT 2021, motivo: Venda no balcão, status: indisponivel"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Desfez importação",
       "detalhe": "apagados: 2, indisponiveis: 0, mantidos: 0, voltaram: 0"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "apagar_carro",
       "detalhe": "carro: 4"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "apagar_carro",
       "detalhe": "carro: 3"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "importar_estoque",
       "detalhe": "alterados: 0, ignorados: 0, novos: 2, origem: planilha"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Cadastrou carro",
       "detalhe": "Toyota Corolla XEi 2020 · Disponível · R$ 112.000,00"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Cadastrou carro",
       "detalhe": "Chevrolet Onix LT 1.0 2021 · Disponível · R$ 69.900,00"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Mudou carro",
       "detalhe": "Chevrolet Onix LT 2021 · Fotos alteradas"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Mudou carro",
       "detalhe": "Chevrolet Onix LT 2021 · Preço: R$ 67.900,00 → R$ 69.900,00"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Mudou carro",
       "detalhe": "Chevrolet Onix LT 2021 · Preço: R$ 69.900,00 → R$ 67.900,00"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Cadastrou carro",
       "detalhe": "Toyota Corolla XEi 2020 · Reservado · R$ 112.000,00"
     },
     {
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Cadastrou carro",
@@ -290,8 +290,8 @@
     }
   ],
   "periodo_padrao": {
-    "inicio": "2026-11-09",
-    "fim": "2026-12-08"
+    "inicio": "2026-11-10",
+    "fim": "2026-12-09"
   },
   "no_limite": false,
   "limite": 200

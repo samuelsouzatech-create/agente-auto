@@ -199,3 +199,67 @@ A marca passou de "padrão, a confirmar" para "a confirmar".
 | npm test (leo-painel-web) | 150 passaram (16 arquivos) |
 | npm run build / build:operador | ok / ok |
 | scripts/e2e.py | 14 passaram (17 min; rodada entre 23:45 e 00:03, o cenário c esperou a meia-noite) |
+
+## Parte OB2 — Situação da loja numa linha só
+
+Branches: `opb-3` (agente-auto) e `operador-web-b3` (leo-painel-web). Tags: `ob2` e `obw2`.
+
+Na tela: **Em teste → Experiência (dia X de 14) → Cliente**; ou **Pausada** / **Encerrada** (fora da linha, só o nome e
+uma frase curta). A regra interna não mudou: `app/linha_da_loja.py` só LÊ os estados que já existem. A lista de lojas,
+o Resumo (ficha) da loja e a Visão geral recebem da API o mesmo campo `linha` (teste:
+`test_lista_ficha_resumo_e_visao_geral_mandam_a_mesma_linha`). O cabeçalho e a busca de loja mostram o passo atual.
+
+### Tabela do mapeamento (vale o primeiro que bater)
+| Estado que existe hoje | Onde | Na linha |
+|---|---|---|
+| loja desligada (`lojas.ativo` falso) | tabela lojas | Encerrada ("Loja desligada.") |
+| experiência encerrada | `experiencias.situacao = encerrada` | Encerrada ("Experiência encerrada sem virar cliente.") |
+| em teste | `estado_lojas.estado = em_teste` (ou sem linha) | Em teste (passo 1) |
+| envios pausados, loja no ar | `pausas_envio` (app/pausa.py) | Pausada ("Envios automáticos pausados. O assistente continua respondendo.") |
+| no ar + experiência em andamento | `experiencias.situacao = em_andamento` | Experiência (dia X de N) (passo 2) |
+| no ar + experiência vencida (sem escolha) | em andamento, passou do último dia | Experiência (venceu; escolher) (passo 2) |
+| no ar + experiência convertida | `experiencias.situacao = convertida` | Cliente (passo 3) |
+| no ar, nunca teve experiência | sem linha em experiencias | Cliente (passo 3) |
+
+**Para o analista (escolhas minhas, fáceis de trocar em `app/linha_da_loja.py`):**
+1. Não existe "pausar a loja". O único "pausar" do sistema é **pausar os envios automáticos** (o assistente continua
+   respondendo). Usei isso para "Pausada". Se "Pausada" deve ser outra coisa (ex.: atendimento desligado), é regra nova.
+2. Não existe tela nem função para desligar uma loja (`ativo` só muda direto no banco); se acontecer, aparece como Encerrada.
+3. Experiência encerrada aparece como Encerrada já no dia em que o operador encerra, mesmo que o atendimento só desligue
+   na data escolhida (`encerrar_em`); a frase do Resumo da experiência continua dizendo quando desliga.
+4. Ordem: Encerrada vence Pausada; Em teste vence Pausada (em teste nada sai mesmo).
+
+### "Colocar no ar"
+A janela (nome digitado, como antes) pergunta **"Começar a experiência de 14 dias"** (o número vem de
+`experiencia.dias_padrao` da loja) ou **"Já como cliente"**; sem escolha o botão fica desligado. No Registro:
+`colocar_no_ar` leva `"como"` (o texto vira "Saiu de Em teste e passou a No ar, começando a experiência" / ", já como
+cliente"); com experiência, também `experiencia_iniciar`. Antes de entrar no ar o sistema confere o que faria a
+experiência ser recusada (modo sombra ligado, experiência já em andamento): recusa sem deixar a loja no ar pela metade.
+O Streamlit (D3) chama sem a escolha e continua igual.
+
+### API do operador (contrato 0.8.0, só cresceu)
+`LinhaDaLoja` (etapa, rotulo, texto, passos, atual, detalhe) como campo opcional `linha` em LojaCurta, LojaDaVisao,
+FichaDaLoja e Resumo; `como` opcional no POST `/no-ar`; `opcoes_no_ar` na Implantação. Dados de exemplo refeitos e conferidos.
+
+### Testes antigos ajustados
+- `operador/src/testes/op5-experiencia.test.tsx`: o contador da experiência na Visão geral agora é o texto da linha
+  ("Experiência (dia 13 de 21)" no lugar de "Experiência: dia 13 de 21").
+- Bateria e2e, cenário a: escolhe "Já como cliente" (o cenário e começa a experiência pela tela de Experiência) e confere
+  a escolha no Registro e a linha "Cliente" no Resumo.
+
+### Defeito de teste achado na OB2 (consertado)
+- **Tela:** nenhuma (suíte pytest). **Passo:** suíte completa. **Efeito:** `test_op1_api_operador::test_visao_geral_mostra_as_duas_lojas_e_obedece_ao_contrato`
+  falhou só na suíte inteira (sozinho passa): a lista de lojas não trazia "Loja B Operador". Causa: o cache curto da
+  Visão geral (`app/visao_geral.py`, chave = loja, versão da configuração e estado) não era limpo entre os testes; com o
+  banco limpo os números das lojas se repetem e a loja nova herdava o nome da loja de um teste anterior. Defeito antigo,
+  exposto pela ordem nova dos arquivos. **Conserto:** `tests/conftest.py` limpa esse cache antes de cada teste.
+- Em produção o mesmo cache pode mostrar o nome antigo por alguns segundos depois de renomear uma loja (o nome não
+  entra na chave). É curto e some sozinho; anotado, não mexi.
+
+### Suítes da parte OB2
+| Suíte | Resultado |
+|---|---|
+| pytest (agente-auto) | 3871 passaram, 0 falhas (2ª rodada, depois do conserto do cache; a 1ª teve 1 falha, explicada acima) |
+| npm test (leo-painel-web) | 152 passaram (17 arquivos) |
+| npm run build / build:operador | ok / ok |
+| scripts/e2e.py | 14 passaram (5 min) |

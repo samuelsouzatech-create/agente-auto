@@ -121,7 +121,15 @@ def _gasto_ia_hoje(agora: datetime) -> dict[int, float]:
     return {int(l["loja_id"]): float(l["ia"]) for l in linhas}
 
 
-def _loja(d: dict, alertas: list[dict], gasto_hoje: dict[int, float], experiencias: dict | None = None) -> dict:
+def _linha(loja_id: int, agora: datetime | None = None) -> dict:
+    """M10 (OB2): a situação numa linha só (app/linha_da_loja.py), a mesma da lista, da ficha e da Visão geral."""
+    from app.linha_da_loja import linha_da_loja
+    from app.lojas import carregar_loja
+    return linha_da_loja(carregar_loja(loja_id), agora)
+
+
+def _loja(d: dict, alertas: list[dict], gasto_hoje: dict[int, float], experiencias: dict | None = None,
+          agora: datetime | None = None) -> dict:
     meus = [a for a in alertas if a.get("loja_id") == d["loja_id"]]
     exp = (experiencias or {}).get(d["loja_id"])
     return {
@@ -136,6 +144,7 @@ def _loja(d: dict, alertas: list[dict], gasto_hoje: dict[int, float], experienci
         # M9 (OP5): o contador da experiência (None = a loja não tem experiência)
         "experiencia": None if exp is None else {k: exp[k] for k in ("estado", "rotulo", "texto", "dia", "dias",
                                                                        "faltam")},
+        "linha": _linha(d["loja_id"], agora),
     }
 
 
@@ -154,7 +163,7 @@ def visao_geral(agora: datetime | None = None, cliente=None) -> dict:
                  "texto": f"{nomes.get(loja_id, 'Loja')}: {e['aviso']}"}
                 for loja_id, e in sorted(experiencias.items()) if e["nivel_do_aviso"] and loja_id in nomes]
     gasto_hoje = _gasto_ia_hoje(agora)
-    lojas = [_loja(d, alertas, gasto_hoje, experiencias) for d in dados]
+    lojas = [_loja(d, alertas, gasto_hoje, experiencias, agora) for d in dados]
     ativas = [l for l in lojas if l["ativa"]]
     numeros = {
         "lojas": len(ativas),
@@ -172,5 +181,6 @@ def visao_geral(agora: datetime | None = None, cliente=None) -> dict:
 def lojas_para_escolher() -> list[dict]:
     """A lista curta do seletor de loja (busca por nome): id, nome, situação."""
     return [{"loja_id": d["loja_id"], "nome": d["nome"], "ativa": bool(d["ativo"]),
-             "situacao": d["estado"] if d["ativo"] else "desativada", "situacao_rotulo": d["estado_rotulo"]}
+             "situacao": d["estado"] if d["ativo"] else "desativada", "situacao_rotulo": d["estado_rotulo"],
+             "linha": _linha(d["loja_id"])}
             for d in vg.dados_das_lojas()]

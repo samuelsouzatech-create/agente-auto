@@ -1,5 +1,5 @@
 {
-  "atualizado_em": "2026-12-09T01:57:50.093089+00:00",
+  "atualizado_em": "2026-12-09T03:08:33.161374+00:00",
   "saude": [
     {
       "chave": "banco",
@@ -30,7 +30,7 @@
       "nivel": "verde",
       "texto": "Recebendo.",
       "detalhes": [
-        "WhatsApp: última mensagem de cliente 04/12 20:57 (há 4 dias)."
+        "WhatsApp: última mensagem de cliente 04/12 22:08 (há 4 dias)."
       ]
     },
     {
@@ -69,7 +69,7 @@
     "conversas_hoje": 0,
     "esperando": 1,
     "gasto_ia_hoje": 0.0,
-    "gasto_ia_mes": 0.0
+    "gasto_ia_mes": 0.42
   },
   "alertas": [
     {
@@ -96,7 +96,19 @@
       "canais": [],
       "alertas": 0,
       "alertas_vermelhos": 0,
-      "experiencia": null
+      "experiencia": null,
+      "linha": {
+        "etapa": "cliente",
+        "rotulo": "Cliente",
+        "texto": "Cliente",
+        "passos": [
+          "Em teste",
+          "Experiência (14 dias)",
+          "Cliente"
+        ],
+        "atual": 2,
+        "detalhe": ""
+      }
     },
     {
       "loja_id": 2,
@@ -110,7 +122,7 @@
       "envios_mes": 0,
       "limite_mes": null,
       "gasto_ia_hoje": 0.0,
-      "gasto_ia_mes": 0.0,
+      "gasto_ia_mes": 0.42,
       "canais": [
         {
           "canal": "whatsapp",
@@ -127,6 +139,18 @@
         "dia": 13,
         "dias": 21,
         "faltam": 8
+      },
+      "linha": {
+        "etapa": "experiencia",
+        "rotulo": "Experiência",
+        "texto": "Experiência (dia 13 de 21)",
+        "passos": [
+          "Em teste",
+          "Experiência (dia 13 de 21)",
+          "Cliente"
+        ],
+        "atual": 1,
+        "detalhe": ""
       }
     },
     {
@@ -152,6 +176,18 @@
         "dia": 1,
         "dias": 14,
         "faltam": 13
+      },
+      "linha": {
+        "etapa": "encerrada",
+        "rotulo": "Encerrada",
+        "texto": "Encerrada",
+        "passos": [
+          "Em teste",
+          "Experiência (14 dias)",
+          "Cliente"
+        ],
+        "atual": null,
+        "detalhe": "Experiência encerrada sem virar cliente."
       }
     },
     {
@@ -170,7 +206,19 @@
       "canais": [],
       "alertas": 0,
       "alertas_vermelhos": 0,
-      "experiencia": null
+      "experiencia": null,
+      "linha": {
+        "etapa": "em_teste",
+        "rotulo": "Em teste",
+        "texto": "Em teste",
+        "passos": [
+          "Em teste",
+          "Experiência (14 dias)",
+          "Cliente"
+        ],
+        "atual": 0,
+        "detalhe": ""
+      }
     }
   ]
 }

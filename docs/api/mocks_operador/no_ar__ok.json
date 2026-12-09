@@ -307,5 +307,17 @@
   "proximo": "dados",
   "feitos": 2,
   "total": 14,
+  "opcoes_no_ar": [
+    {
+      "valor": "experiencia",
+      "rotulo": "Começar a experiência de 14 dias",
+      "ajuda": "A loja entra no ar e a experiência começa hoje (14 dias). Depois: converter em cliente, prorrogar ou encerrar."
+    },
+    {
+      "valor": "cliente",
+      "rotulo": "Já como cliente",
+      "ajuda": "A loja entra no ar já como cliente, sem experiência."
+    }
+  ],
   "mensagem": "A loja está no ar. O assistente atende todos os clientes."
 }

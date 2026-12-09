@@ -332,9 +332,25 @@ def desmarcar_item(loja_id, item, agora=None) -> bool:
     return True
 
 
-def colocar_no_ar(loja_id, nome_digitado, agora=None) -> bool:
+COMO_EXPERIENCIA, COMO_CLIENTE = "experiencia", "cliente"
+COMO_NO_AR = (COMO_EXPERIENCIA, COMO_CLIENTE)
+
+
+def opcoes_no_ar(loja) -> list[dict]:
+    """M10 (OB2): as duas escolhas do "Colocar no ar", com o texto pronto para a tela."""
+    dias = int(loja.get("experiencia.dias_padrao") or 14)
+    return [{"valor": COMO_EXPERIENCIA, "rotulo": f"Começar a experiência de {dias} dias",
+             "ajuda": f"A loja entra no ar e a experiência começa hoje ({dias} dias). Depois: converter em cliente, "
+                      "prorrogar ou encerrar."},
+            {"valor": COMO_CLIENTE, "rotulo": "Já como cliente",
+             "ajuda": "A loja entra no ar já como cliente, sem experiência."}]
+
+
+def colocar_no_ar(loja_id, nome_digitado, agora=None, como: str | None = None) -> bool:
     """Só o operador, com o nome da loja digitado e TODOS os obrigatórios feitos.
-    True se colocou; False se a loja já estava no ar."""
+    True se colocou; False se a loja já estava no ar.
+    M10 (OB2): como = "experiencia" (entra no ar e a experiência começa hoje, os dois no Registro) ou "cliente".
+    Sem 'como' (Streamlit, D3): como antes, só entra no ar."""
     loja_id = exigir_loja(loja_id)
     _exigir_operador(loja_id, "Só o operador coloca a loja no ar.")
     loja = carregar_loja(loja_id)
@@ -343,7 +359,21 @@ def colocar_no_ar(loja_id, nome_digitado, agora=None) -> bool:
         raise ConfirmacaoErrada("O nome digitado não é o nome da loja. Nada foi mudado.")
     if esta_no_ar(loja_id):
         return False
+    if como is not None and como not in COMO_NO_AR:
+        raise ConfirmacaoErrada("Escolha: começar a experiência ou já como cliente. Nada foi mudado.")
     faltando = faltando_para_o_ar(loja_id)
     if faltando:
         raise ChecklistIncompleto(faltando)
-    return _colocar_no_ar_no_estado(loja_id, agora=agora)
+    if como == COMO_EXPERIENCIA:
+        # confere ANTES de entrar no ar o que faria a experiência ser recusada (a loja não fica no ar pela metade)
+        from app import experiencia
+        if loja.get("modo_sombra"):
+            raise experiencia.ExperienciaInvalida(
+                "Desligue o modo sombra antes: na experiência o assistente responde de verdade. Nada foi mudado.")
+        if experiencia.em_experiencia(loja_id):
+            raise experiencia.ExperienciaInvalida("Esta loja já está em experiência. Nada foi mudado.")
+    mudou = _colocar_no_ar_no_estado(loja_id, agora=agora, como=como)
+    if mudou and como == COMO_EXPERIENCIA:
+        from app import experiencia
+        experiencia.iniciar(loja_id, agora=agora)
+    return mudou

@@ -10,7 +10,7 @@
   "importacoes": [
     {
       "id": 1,
-      "quando": "hoje 22:57",
+      "quando": "hoje 00:08",
       "arquivo": "base.csv",
       "quem": "Operador Exemplo",
       "contatos_novos": 2,
@@ -18,7 +18,7 @@
       "compras": 1,
       "recusadas": 1,
       "autorizacao": true,
-      "desfeita": "hoje 22:57"
+      "desfeita": "hoje 00:08"
     }
   ],
   "mensagem": "Importação desfeita: 2 contato(s) e 1 compra(s) apagados."

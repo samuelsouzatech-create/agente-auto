@@ -4,6 +4,7 @@ voltar: qualquer resposta 409 da API reprova). No fim, tudo é conferido no BANC
 """
 from __future__ import annotations
 
+import json
 import re
 
 import pytest
@@ -172,8 +173,14 @@ def test_a_implantacao_guiada_pela_tela(sistema, pagina, sem_409, tmp_path):
     pagina.get_by_role("button", name="Colocar no ar", exact=True).click()
     janela = pagina.get_by_role("dialog", name="Colocar a loja no ar")
     janela.get_by_label("Confirmação").fill("Loja E2E Boa Viagem")
+    # M10 OB2: a janela pergunta como a loja entra; sem escolha o botão fica desligado
+    assert janela.get_by_role("button", name="Colocar no ar").is_disabled()
+    assert janela.get_by_text("Começar a experiência de 14 dias").is_visible()
+    janela.get_by_role("radio", name=re.compile("Já como cliente")).check()   # o cenário e começa a experiência
     janela.get_by_role("button", name="Colocar no ar").click()
     pagina.get_by_text("Esta loja já está no ar").wait_for()
+    pagina.goto(f"{s.operador.url}/lojas/{loja}/resumo")                 # a linha da situação: Cliente
+    pagina.get_by_role("list", name="Situação: Cliente").wait_for()
 
     # ---------------------------------------------------------- o BANCO
     from app.lojas import carregar_loja, tem_valor_proprio
@@ -192,6 +199,11 @@ def test_a_implantacao_guiada_pela_tela(sistema, pagina, sem_409, tmp_path):
     com_foto = [c for c, v in carros.items() if (v["fotos"] or "").strip()]
     assert sorted(com_foto) == [f"E0{i}" for i in range(1, 9)], com_foto      # as 8 fotos no carro certo
     assert s.consulta("SELECT estado FROM estado_lojas WHERE loja_id = ?", (loja,))[0]["estado"] == "no_ar"
+    no_ar = s.consulta("SELECT depois FROM registro_acoes WHERE loja_id = ? AND acao = 'colocar_no_ar'", (loja,))
+    depois = no_ar[0]["depois"] if no_ar else None
+    depois = json.loads(depois) if isinstance(depois, str) else depois
+    assert len(no_ar) == 1 and depois.get("como") == "cliente", no_ar               # M10 OB2: a escolha no Registro
+    assert not s.consulta("SELECT 1 FROM experiencias WHERE loja_id = ?", (loja,))
     assert s.consulta("SELECT COUNT(*) AS n FROM conhecimento WHERE loja_id = ?", (loja,))[0]["n"] == 1
     assert s.consulta("SELECT COUNT(*) AS n FROM cofre_credenciais WHERE loja_id = ?", (loja,))[0]["n"] == 1
     ESTADO["pronta"] = True

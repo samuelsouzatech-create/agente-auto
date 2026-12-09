@@ -7,7 +7,7 @@
   "aviso_avancado": "Decisão de produto; mude só com motivo.",
   "ultima_alteracao": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 22:57"
+    "quando": "hoje 00:08"
   },
   "a_confirmar": 0,
   "campos": [
@@ -124,7 +124,7 @@
   "pode_desfazer": true,
   "desfazer": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 22:57",
+    "quando": "hoje 00:08",
     "itens": [
       {
         "rotulo": "Nome do agente",
