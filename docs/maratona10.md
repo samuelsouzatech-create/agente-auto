@@ -263,3 +263,27 @@ FichaDaLoja e Resumo; `como` opcional no POST `/no-ar`; `opcoes_no_ar` na Implan
 | npm test (leo-painel-web) | 152 passaram (17 arquivos) |
 | npm run build / build:operador | ok / ok |
 | scripts/e2e.py | 14 passaram (5 min) |
+
+## Parte OB3 — Tema carbono: INCOMPLETA (parada da maratona)
+
+Branches: `opb-4` (agente-auto) e `operador-web-b4` (leo-painel-web), saídas das da OB2. Tags: `ob3-incompleto` e `obw3-incompleto`.
+
+**Por que parou:** a parte manda "seguir `docs\tema-carbono.md` à risca e fazer commit dele na branch". O arquivo **não
+existe**. Procurei no leo-painel-web (raiz e `docs\`), no agente-auto e em toda a pasta `C:\Users\Samuel` (nomes com
+"carbono" ou "carbon"): nada além de bibliotecas Python sem relação. Sem ele não há paleta, tokens (ok/warn/exp/err),
+lista de "cores antigas" nem a seção 8 de conferência. Inventar o tema seria improvisar (CLAUDE.md: "não improvise").
+Pela regra da maratona ("falha sem conserto: tag com sufixo -incompleto, explicar no diário, PARE"), **parei aqui**.
+
+**Nada da OB3 foi feito no código.** As decisões do analista que valem por cima do arquivo estão anotadas para quando ele
+chegar: só o build do operador (teste de que o painel do cliente não muda); fontes Geist e Geist Mono pelo npm
+(@fontsource), nunca pelo Google; plano e opinião sobre o Tailwind no diário; situação neutra (círculo vazado, cor muted)
+para Pausada e Encerrada, com Cliente=ok, Em teste=warn, Experiência=exp, Com erro=err; todas as telas do operador;
+teste de zero cores antigas, axe sem falha de contraste, capturas novas e `CONTRASTE_PENDENTE = False` em
+`tests_e2e/test_z_capturas.py`.
+
+**O que ficou sem fazer, na ordem do pedido:** OB3, OB4, JORNADA (Gemini real; nenhum centavo gasto nesta maratona),
+LEV, FECHAMENTO (backup, `docker compose up -d --build` a partir das últimas branches, capturas) e o RELATÓRIO FINAL.
+A demo e as lojas do banco de uso não foram tocadas; o Docker não foi reiniciado.
+
+**Para retomar:** salvar `docs\tema-carbono.md` no leo-painel-web e pedir para continuar da OB3 (branches `opb-4` /
+`operador-web-b4`, já criadas a partir da OB2).
