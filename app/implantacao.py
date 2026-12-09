@@ -26,7 +26,7 @@ from app.conhecimento import listar_documentos
 from app.credenciais import SemCredencial, credencial_whatsapp, token_telegram
 from app.estado_loja import SoOperador, esta_no_ar, listar_numeros_de_teste
 from app.estado_loja import colocar_no_ar as _colocar_no_ar_no_estado
-from app.lojas import LojaNaoEncontrada, carregar_loja, pendentes
+from app.lojas import LojaNaoEncontrada, carregar_loja
 from app.relogio import agora_utc, para_banco
 from app.usuarios import listar_usuarios
 
@@ -39,15 +39,15 @@ ROTULOS_NIVEL = {OBRIGATORIO: "Obrigatório", RECOMENDADO: "Recomendado", OPCION
 MAX_OBSERVACAO = 200
 SEGMENTO_COM_ESTOQUE = "veiculos"
 
-# Campos mínimos (proposta do S2, a validar pelo analista).
-CHAVES_IDENTIDADE = ("nome_agente", "tom")
-CHAVES_HORARIO = ("fuso", "atendimento.horario_humano", "atendimento.dias_humano")
+# M10 (OB1, decisão do Samuel e do analista, 08/12/2026): a marca "a confirmar" só existe em horário, endereço e
+# taxa (app/config_tela.CHAVES_COM_SELO). "Colocar no ar" fica travado enquanto horário ou endereço estiverem
+# "a confirmar", e a taxa também se a loja simula (taxa informada). Antes: nome do assistente, tom e fuso.
+CHAVES_IDENTIDADE = ("endereco",)
+CHAVES_HORARIO = ("atendimento.horario_humano", "atendimento.dias_humano")
 ROTULOS_CAMPO = {
-    "nome_agente": "nome do assistente",
-    "tom": "tom de voz",
-    "fuso": "fuso horário",
-    "atendimento.horario_humano": "horário de atendimento",
-    "atendimento.dias_humano": "dias de atendimento",
+    "endereco": "endereço confirmado",
+    "atendimento.horario_humano": "horário de atendimento confirmado",
+    "atendimento.dias_humano": "dias de atendimento confirmados",
 }
 
 
@@ -64,9 +64,9 @@ ITENS = (
     Item("loja_criada", "Loja criada", AUTOMATICO, OBRIGATORIO,
          "A loja existe e começou em teste."),
     Item("identidade", "Identidade preenchida", AUTOMATICO, OBRIGATORIO,
-         "Cidade preenchida; nome do assistente e tom de voz confirmados em Configuração."),
-    Item("horario", "Horário e fuso", AUTOMATICO, OBRIGATORIO,
-         "Fuso, horário e dias de atendimento confirmados em Configuração."),
+         "Cidade preenchida e endereço confirmado com a loja, em Configuração > Identidade."),
+    Item("horario", "Horário de atendimento", AUTOMATICO, OBRIGATORIO,
+         "Horário e dias da equipe confirmados com a loja, em Configuração > Atendimento."),
     Item("equipe", "Equipe", AUTOMATICO, OBRIGATORIO,
          "Ao menos uma pessoa ativa que recebe aviso (com Telegram), em Configuração > Equipe "
          "(botão \"Descobrir o número do Telegram\")."),                                   # M7 IM
@@ -80,7 +80,8 @@ ITENS = (
     Item("limite_mensal", "Limite mensal de mensagens", AUTOMATICO, OBRIGATORIO,
          "Limite mensal do contrato, em Configuração > Plano e limites. Sem ele as retomadas não saem."),
     Item("taxa_financiamento", "Taxa do financiamento", AUTOMATICO, RECOMENDADO,
-         "Taxa mensal da loja, em Configuração > Financiamento. Sem ela o assistente não simula parcelas."),
+         "Taxa mensal da loja, em Configuração > Financiamento. Sem ela o assistente não simula parcelas. "
+         "Taxa informada e ainda a confirmar trava o \"Colocar no ar\"."),
     Item("teste_conversa", "Teste de conversa completo", MANUAL, OBRIGATORIO,
          "Marque depois de conversar do começo ao fim com um número de teste."),
     Item("plano_contrato", "Plano confirmado em contrato", MANUAL, OBRIGATORIO,
@@ -150,15 +151,20 @@ def _carros_disponiveis(loja_id: int) -> int:
 
 def _horario_pendente(loja, pendente) -> list[str]:
     """H13: com o horário de cada dia confirmado, ele vale no lugar do horário único."""
-    falta = [ROTULOS_CAMPO["fuso"]] if "fuso" in pendente else []
     if loja.get("atendimento.horario_semana") and "atendimento.horario_semana" not in pendente:
-        return falta
-    return falta + [ROTULOS_CAMPO[c] for c in CHAVES_HORARIO if c != "fuso" and c in pendente]
+        return []
+    return [ROTULOS_CAMPO[c] for c in CHAVES_HORARIO if c in pendente]
+
+
+def _taxa_a_confirmar(loja, pendente) -> bool:
+    """A loja simula (taxa informada) e a taxa ainda está "a confirmar": trava o "Colocar no ar"."""
+    return "financiamento.taxa_mensal" in pendente
 
 
 def _automaticos(loja) -> dict[str, tuple[bool, str]]:
     """(feito, detalhe) de cada item automático."""
-    pendente = set(pendentes(loja))
+    from app.config_tela import chaves_a_confirmar
+    pendente = chaves_a_confirmar(loja)
     identidade = [] if str(loja.get("cidade") or "").strip() else ["cidade"]
     identidade += [ROTULOS_CAMPO[c] for c in CHAVES_IDENTIDADE if c in pendente]
     horario = _horario_pendente(loja, pendente)
@@ -187,7 +193,8 @@ def _automaticos(loja) -> dict[str, tuple[bool, str]]:
         "limite_mensal": (loja.get("remarketing.limite_mensal") is not None,
                           f"{loja.get('remarketing.limite_mensal')} por mês."
                           if loja.get("remarketing.limite_mensal") is not None else "Ainda não definido."),
-        "taxa_financiamento": _taxa(loja),
+        "taxa_financiamento": ((False, "Taxa informada, ainda a confirmar com a loja.")
+                               if _taxa_a_confirmar(loja, pendente) else _taxa(loja)),
     }
 
 
@@ -231,8 +238,11 @@ def checklist(loja_id) -> list[dict]:
     loja = carregar_loja(loja_id)
     automaticos = _automaticos(loja)
     marcados = _marcados(loja_id)
+    from app.config_tela import chaves_a_confirmar
+    taxa_trava = _taxa_a_confirmar(loja, chaves_a_confirmar(loja))
     saida = []
     for item in ITENS:
+        nivel = OBRIGATORIO if item.chave == "taxa_financiamento" and taxa_trava else item.nivel
         marca = marcados.get(item.chave) if item.como == MANUAL else None
         if item.como == MANUAL:
             feito, detalhe = marca is not None, ""
@@ -240,7 +250,7 @@ def checklist(loja_id) -> list[dict]:
             feito, detalhe = automaticos[item.chave]
         saida.append({
             "chave": item.chave, "rotulo": item.rotulo, "como": item.como,
-            "nivel": item.nivel, "nivel_rotulo": ROTULOS_NIVEL[item.nivel],
+            "nivel": nivel, "nivel_rotulo": ROTULOS_NIVEL[nivel],
             "ajuda": item.ajuda, "feito": bool(feito), "detalhe": detalhe,
             "marcado_por": marca["marcado_por"] if marca else None,
             "marcado_em": marca["marcado_em"] if marca else None,

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Léo — API do painel do operador
-  version: 0.6.0
+  version: 0.7.0
   description: |
     Contrato da API do OPERADOR (Maratona 9, decisões D2 e D4). Separada da API do painel do cliente
     (openapi.yaml): outro processo, outro prefixo, outro cookie. Só o operador (papel operador, sem loja) entra.
@@ -240,6 +240,7 @@ paths:
     parameters:
       - {$ref: "#/components/parameters/LojaId"}
       - {$ref: "#/components/parameters/Slug"}
+      - {$ref: "#/components/parameters/Nivel"}
     get:
       tags: [Configuração]
       summary: Um assunto (campos, valores, a confirmar, última alteração e o que o Desfazer faria)
@@ -268,6 +269,7 @@ paths:
     parameters:
       - {$ref: "#/components/parameters/LojaId"}
       - {$ref: "#/components/parameters/Slug"}
+      - {$ref: "#/components/parameters/Nivel"}
     post:
       tags: [Configuração]
       summary: Desfazer a última alteração do assunto
@@ -1584,6 +1586,14 @@ components:
     sessao: {type: apiKey, in: cookie, name: leo_operador}
   parameters:
     LojaId: {name: loja_id, in: path, required: true, schema: {type: integer}}
+    Nivel:
+      name: nivel
+      in: query
+      required: false
+      description: >-
+        M10 OB1 (0.7.0): só os campos deste nível (a implantação guiada pede "essencial"). A versão continua sendo a
+        do assunto inteiro. Sem o parâmetro: todos os campos.
+      schema: {type: string, enum: [essencial, quando_pede, avancado]}
     Slug:
       name: slug
       in: path
@@ -2127,6 +2137,15 @@ components:
         a_confirmar: {type: boolean}
         so_operador: {type: boolean}
         grupo: {type: string, description: Grupo do campo (para separar o formulário em blocos).}
+        nivel:
+          type: string
+          enum: [essencial, quando_pede, avancado]
+          description: >-
+            M10 OB1 (0.7.0): quando o campo aparece. essencial (a implantação mostra só estes), quando_pede (sem
+            "a confirmar"; vai ao Registro com Desfazer), avancado (fechado na tela, com aviso). Desde a 0.7.0 a_confirmar
+            só é verdadeiro em horário, endereço e taxa.
+        personalizado: {type: boolean, description: "M10 OB1 (0.7.0): o valor da loja é diferente do padrão do produto."}
+        valor_padrao: {description: "M10 OB1 (0.7.0): o padrão do produto como a tela mostra (para o botão Voltar ao padrão do produto)."}
     Assunto:
       type: object
       required: [slug, titulo, nota, texto_confirmar, versao, ultima_alteracao, a_confirmar, campos, pode_desfazer, desfazer]
@@ -2138,6 +2157,7 @@ components:
         versao: {type: integer, description: "Versão DESTE assunto como a tela viu (volta no salvar e no desfazer). Desde a 0.6.0 só muda quando alguém salva, confirma ou desfaz um campo deste assunto; salvar outro assunto não muda."}
         ultima_alteracao: {$ref: "#/components/schemas/QuemQuando"}
         a_confirmar: {type: integer}
+        aviso_avancado: {type: string, description: "M10 OB1 (0.7.0): o aviso do grupo Avançado."}
         campos: {type: array, items: {$ref: "#/components/schemas/CampoDeConfig"}}
         pode_desfazer: {type: boolean}
         desfazer:

@@ -10,11 +10,11 @@
     },
     {
       "rotulo": "Chegaram fora do horário",
-      "valor": "0"
+      "valor": "1"
     },
     {
       "rotulo": "Primeira resposta (média)",
-      "valor": "0 s"
+      "valor": "1 s"
     },
     {
       "rotulo": "Até o vendedor assumir (média)",
@@ -203,8 +203,8 @@
     },
     {
       "dia": "08/12",
-      "no_horario": 1,
-      "fora_do_horario": 0
+      "no_horario": 0,
+      "fora_do_horario": 1
     }
   ]
 }

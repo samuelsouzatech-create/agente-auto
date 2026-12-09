@@ -4,8 +4,9 @@
   "nota": "O que a loja contratou e os limites de uso. Só o operador altera.",
   "texto_confirmar": "Confirmado no contrato (tira a marca 'a confirmar')",
   "versao": 0,
+  "aviso_avancado": "Decisão de produto; mude só com motivo.",
   "ultima_alteracao": null,
-  "a_confirmar": 20,
+  "a_confirmar": 0,
   "campos": [
     {
       "chave": "modulos.instagram",
@@ -16,9 +17,12 @@
       "opcoes": [],
       "valor": false,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Módulos"
+      "grupo": "Módulos",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": false
     },
     {
       "chave": "modulos.agendamento",
@@ -29,9 +33,12 @@
       "opcoes": [],
       "valor": true,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Módulos"
+      "grupo": "Módulos",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": true
     },
     {
       "chave": "modulos.fotos",
@@ -42,9 +49,12 @@
       "opcoes": [],
       "valor": true,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Módulos"
+      "grupo": "Módulos",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": true
     },
     {
       "chave": "modulos.remarketing",
@@ -55,9 +65,12 @@
       "opcoes": [],
       "valor": false,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Módulos"
+      "grupo": "Módulos",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": false
     },
     {
       "chave": "modulos.pos_venda",
@@ -68,9 +81,12 @@
       "opcoes": [],
       "valor": false,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Módulos"
+      "grupo": "Módulos",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": false
     },
     {
       "chave": "modulos.estoque",
@@ -81,9 +97,12 @@
       "opcoes": [],
       "valor": true,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Módulos"
+      "grupo": "Módulos",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": true
     },
     {
       "chave": "handoff.fechar_parado_h",
@@ -94,9 +113,12 @@
       "opcoes": [],
       "valor": 48,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Handoff"
+      "grupo": "Handoff",
+      "nivel": "avancado",
+      "personalizado": false,
+      "valor_padrao": 48
     },
     {
       "chave": "handoff.assumido_reaviso_min",
@@ -107,9 +129,12 @@
       "opcoes": [],
       "valor": 10,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Handoff"
+      "grupo": "Handoff",
+      "nivel": "avancado",
+      "personalizado": false,
+      "valor_padrao": 10
     },
     {
       "chave": "handoff.assumido_gestor_min",
@@ -120,9 +145,12 @@
       "opcoes": [],
       "valor": 20,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Handoff"
+      "grupo": "Handoff",
+      "nivel": "avancado",
+      "personalizado": false,
+      "valor_padrao": 20
     },
     {
       "chave": "handoff.assumido_leo_volta_min",
@@ -133,9 +161,12 @@
       "opcoes": [],
       "valor": 30,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Handoff"
+      "grupo": "Handoff",
+      "nivel": "avancado",
+      "personalizado": false,
+      "valor_padrao": 30
     },
     {
       "chave": "remarketing.cutucada_min",
@@ -146,9 +177,12 @@
       "opcoes": [],
       "valor": 5,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Remarketing"
+      "grupo": "Remarketing",
+      "nivel": "avancado",
+      "personalizado": false,
+      "valor_padrao": 5
     },
     {
       "chave": "remarketing.primeiro_toque_h",
@@ -159,9 +193,12 @@
       "opcoes": [],
       "valor": 2,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Remarketing"
+      "grupo": "Remarketing",
+      "nivel": "avancado",
+      "personalizado": false,
+      "valor_padrao": 2
     },
     {
       "chave": "remarketing.faixa_inicio",
@@ -172,9 +209,12 @@
       "opcoes": [],
       "valor": 9,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Remarketing"
+      "grupo": "Remarketing",
+      "nivel": "avancado",
+      "personalizado": false,
+      "valor_padrao": 9
     },
     {
       "chave": "remarketing.faixa_fim",
@@ -185,9 +225,12 @@
       "opcoes": [],
       "valor": 20,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Remarketing"
+      "grupo": "Remarketing",
+      "nivel": "avancado",
+      "personalizado": false,
+      "valor_padrao": 20
     },
     {
       "chave": "remarketing.max_toques_30d",
@@ -198,9 +241,12 @@
       "opcoes": [],
       "valor": 6,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Remarketing"
+      "grupo": "Remarketing",
+      "nivel": "avancado",
+      "personalizado": false,
+      "valor_padrao": 6
     },
     {
       "chave": "remarketing.limite_mensal",
@@ -211,9 +257,12 @@
       "opcoes": [],
       "valor": "",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Remarketing"
+      "grupo": "Remarketing",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": ""
     },
     {
       "chave": "remarketing.max_por_dia",
@@ -224,9 +273,12 @@
       "opcoes": [],
       "valor": 50,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Remarketing"
+      "grupo": "Remarketing",
+      "nivel": "avancado",
+      "personalizado": false,
+      "valor_padrao": 50
     },
     {
       "chave": "remarketing.limite_diario_reativacao",
@@ -237,9 +289,12 @@
       "opcoes": [],
       "valor": 30,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Remarketing"
+      "grupo": "Remarketing",
+      "nivel": "avancado",
+      "personalizado": false,
+      "valor_padrao": 30
     },
     {
       "chave": "instagram.limite_private_replies_h",
@@ -250,9 +305,12 @@
       "opcoes": [],
       "valor": 20,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Instagram"
+      "grupo": "Instagram",
+      "nivel": "avancado",
+      "personalizado": false,
+      "valor_padrao": 20
     },
     {
       "chave": "custos.teto_diario_llm",
@@ -263,9 +321,12 @@
       "opcoes": [],
       "valor": "",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Custos"
+      "grupo": "Custos",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": ""
     }
   ],
   "pode_desfazer": true,

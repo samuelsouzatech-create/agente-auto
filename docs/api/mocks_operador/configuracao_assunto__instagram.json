@@ -4,8 +4,9 @@
   "nota": "",
   "texto_confirmar": "Valores confirmados com a loja ou no contrato (tira a marca 'a confirmar')",
   "versao": 2,
+  "aviso_avancado": "Decisão de produto; mude só com motivo.",
   "ultima_alteracao": null,
-  "a_confirmar": 11,
+  "a_confirmar": 0,
   "campos": [
     {
       "chave": "instagram.responder_comentarios",
@@ -18,7 +19,10 @@
       "exemplo": null,
       "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Instagram"
+      "grupo": "Instagram",
+      "nivel": "quando_pede",
+      "personalizado": true,
+      "valor_padrao": false
     },
     {
       "chave": "instagram.palavras_comentario",
@@ -29,9 +33,12 @@
       "opcoes": [],
       "valor": "quero, valor, preço, quanto, info, tem, ainda tem, disponível, interesse, financia, parcela, troca, zap, whatsapp",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Instagram"
+      "grupo": "Instagram",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": "quero, valor, preço, quanto, info, tem, ainda tem, disponível, interesse, financia, parcela, troca, zap, whatsapp"
     },
     {
       "chave": "instagram.posts_comentario",
@@ -42,9 +49,12 @@
       "opcoes": [],
       "valor": "todos",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Instagram"
+      "grupo": "Instagram",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": "todos"
     },
     {
       "chave": "instagram.resposta_publica",
@@ -55,9 +65,12 @@
       "opcoes": [],
       "valor": false,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Instagram"
+      "grupo": "Instagram",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": false
     },
     {
       "chave": "instagram.texto_private_reply",
@@ -68,9 +81,12 @@
       "opcoes": [],
       "valor": "Oi! Vi seu comentário, te chamei por aqui para te ajudar.",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Instagram"
+      "grupo": "Instagram",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": "Oi! Vi seu comentário, te chamei por aqui para te ajudar."
     },
     {
       "chave": "instagram.texto_comentario_item",
@@ -81,9 +97,12 @@
       "opcoes": [],
       "valor": "Oi! Vi seu comentário no post do {item}. Ele está disponível. Quer que eu te mande mais fotos?",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Instagram"
+      "grupo": "Instagram",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": "Oi! Vi seu comentário no post do {item}. Ele está disponível. Quer que eu te mande mais fotos?"
     },
     {
       "chave": "instagram.texto_comentario_vendido",
@@ -94,9 +113,12 @@
       "opcoes": [],
       "valor": "Oi! Vi seu comentário. Esse {item} já saiu, mas tenho opções parecidas. Quer que eu te mostre?",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Instagram"
+      "grupo": "Instagram",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": "Oi! Vi seu comentário. Esse {item} já saiu, mas tenho opções parecidas. Quer que eu te mostre?"
     },
     {
       "chave": "instagram.texto_resposta_publica",
@@ -107,9 +129,12 @@
       "opcoes": [],
       "valor": "Te chamei no direct.",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Instagram"
+      "grupo": "Instagram",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": "Te chamei no direct."
     },
     {
       "chave": "instagram.comentarios_prazo_dias",
@@ -120,9 +145,12 @@
       "opcoes": [],
       "valor": 7,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Instagram"
+      "grupo": "Instagram",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": 7
     },
     {
       "chave": "instagram.oferecer_whatsapp",
@@ -142,9 +170,12 @@
       ],
       "valor": "pedido_ou_vendedor",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Instagram"
+      "grupo": "Instagram",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": "pedido_ou_vendedor"
     },
     {
       "chave": "instagram.whatsapp_da_loja",
@@ -155,9 +186,12 @@
       "opcoes": [],
       "valor": "",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Instagram"
+      "grupo": "Instagram",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": ""
     },
     {
       "chave": "instagram.prazo_mesmo_cliente_dias",
@@ -168,9 +202,12 @@
       "opcoes": [],
       "valor": 7,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Instagram"
+      "grupo": "Instagram",
+      "nivel": "avancado",
+      "personalizado": false,
+      "valor_padrao": 7
     }
   ],
   "pode_desfazer": false,

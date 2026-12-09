@@ -4,8 +4,9 @@
   "nota": "",
   "texto_confirmar": "Valores confirmados com a loja ou no contrato (tira a marca 'a confirmar')",
   "versao": 0,
+  "aviso_avancado": "Decisão de produto; mude só com motivo.",
   "ultima_alteracao": null,
-  "a_confirmar": 6,
+  "a_confirmar": 0,
   "campos": [
     {
       "chave": "experiencia.dias_padrao",
@@ -16,9 +17,12 @@
       "opcoes": [],
       "valor": 14,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Experiência"
+      "grupo": "Experiência",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": 14
     },
     {
       "chave": "experiencia.cutucada",
@@ -29,9 +33,12 @@
       "opcoes": [],
       "valor": true,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Experiência"
+      "grupo": "Experiência",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": true
     },
     {
       "chave": "experiencia.primeiro_toque",
@@ -42,9 +49,12 @@
       "opcoes": [],
       "valor": true,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Experiência"
+      "grupo": "Experiência",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": true
     },
     {
       "chave": "experiencia.demais_toques",
@@ -55,9 +65,12 @@
       "opcoes": [],
       "valor": false,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Experiência"
+      "grupo": "Experiência",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": false
     },
     {
       "chave": "experiencia.reativacao",
@@ -68,9 +81,12 @@
       "opcoes": [],
       "valor": false,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Experiência"
+      "grupo": "Experiência",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": false
     },
     {
       "chave": "experiencia.pos_venda",
@@ -81,9 +97,12 @@
       "opcoes": [],
       "valor": false,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Experiência"
+      "grupo": "Experiência",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": false
     }
   ],
   "pode_desfazer": false,

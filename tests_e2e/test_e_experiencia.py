@@ -38,7 +38,11 @@ def test_e_experiencia(sistema, pagina):
     pagina.goto(f"{s.operador.url}/lojas/{loja}/experiencia")
     pagina.get_by_role("button", name="Começar hoje").click()
     pagina.get_by_role("button", name="Converter em cliente").wait_for()
-    inicio = agora_utc()
+    # M10 OB1: meio-dia de HOJE no fuso da loja (antes: agora + 1 h, que virava o dia depois das 23:00 e o aviso
+    # de "3 dias" saía um dia antes do esperado)
+    from zoneinfo import ZoneInfo
+    local = agora_utc().astimezone(ZoneInfo("America/Recife"))
+    inicio = local.replace(hour=11, minute=0, second=0, microsecond=0)
 
     # --- avisos 3d / 1d / último dia / vencida (14 dias: último dia = início + 13)
     from app import experiencia

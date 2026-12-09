@@ -56,7 +56,16 @@ def test_c_chamado_vendedor_responde_e_some(sistema, pagina):
     pagina.reload()
     pagina.get_by_text("Bruno Vendedor").first.wait_for()            # a tela mostra quem está atendendo
 
-    # o cliente escreve e o vendedor some
+    # o cliente escreve e o vendedor some.
+    # M10 OB1: os minutos do "vendedor sumido" contam só no expediente de HOJE (regra do produto, H13: a espera
+    # que atravessa a meia-noite recomeça na abertura). Os ciclos vão até +31 min: perto da meia-noite, espera virar o dia.
+    from zoneinfo import ZoneInfo
+    local = agora_utc().astimezone(ZoneInfo("America/Recife"))
+    if local.hour == 23 and local.minute >= 25:
+        meia_noite = (local + timedelta(days=1)).replace(hour=0, minute=0, second=20, microsecond=0)
+        print(f"[c] perto da meia-noite: esperando {int((meia_noite - local).total_seconds())} s para o dia virar")
+        import time as _espera
+        _espera.sleep((meia_noite - local).total_seconds())
     leo_antes = len(s.enviados_whatsapp(CLIENTE))
     s.cliente_escreve(NUMERO_DA_LOJA, CLIENTE, "E aí, qual seria o valor?", nome="Carla Cliente", esperar=False)
     import time as _t

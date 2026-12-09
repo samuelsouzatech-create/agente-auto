@@ -20,8 +20,8 @@
     },
     {
       "rotulo": "Fora do horário",
-      "valor": 0,
-      "texto": "0 conversa(s), 0 mensagem(ns) (0%)",
+      "valor": 3,
+      "texto": "3 conversa(s), 3 mensagem(ns) (100%)",
       "medido": true,
       "fonte": "Mensagens de clientes que chegaram fora do horário de atendimento do cadastro"
     },

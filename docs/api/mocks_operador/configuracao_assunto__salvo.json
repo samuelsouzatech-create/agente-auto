@@ -4,11 +4,12 @@
   "nota": "Como o assistente se apresenta e fala com os clientes.",
   "texto_confirmar": "O cliente confirmou estes valores (tira a marca 'a confirmar')",
   "versao": 2,
+  "aviso_avancado": "Decisão de produto; mude só com motivo.",
   "ultima_alteracao": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 17:21"
+    "quando": "hoje 22:57"
   },
-  "a_confirmar": 4,
+  "a_confirmar": 0,
   "campos": [
     {
       "chave": "nome_agente",
@@ -21,7 +22,10 @@
       "exemplo": null,
       "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Identidade"
+      "grupo": "Identidade",
+      "nivel": "essencial",
+      "personalizado": true,
+      "valor_padrao": "Léo"
     },
     {
       "chave": "cidade",
@@ -32,9 +36,12 @@
       "opcoes": [],
       "valor": "",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Identidade"
+      "grupo": "Identidade",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": ""
     },
     {
       "chave": "endereco",
@@ -47,7 +54,10 @@
       "exemplo": null,
       "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Identidade"
+      "grupo": "Identidade",
+      "nivel": "essencial",
+      "personalizado": true,
+      "valor_padrao": ""
     },
     {
       "chave": "aceita_troca",
@@ -71,9 +81,12 @@
       ],
       "valor": "nao_informado",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Identidade"
+      "grupo": "Identidade",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": "nao_informado"
     },
     {
       "chave": "tom",
@@ -84,9 +97,12 @@
       "opcoes": [],
       "valor": "simples, cordial e direto",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Identidade"
+      "grupo": "Identidade",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": "simples, cordial e direto"
     },
     {
       "chave": "fuso",
@@ -97,15 +113,18 @@
       "opcoes": [],
       "valor": "America/Recife",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Identidade"
+      "grupo": "Identidade",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": "America/Recife"
     }
   ],
   "pode_desfazer": true,
   "desfazer": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 17:21",
+    "quando": "hoje 22:57",
     "itens": [
       {
         "rotulo": "Nome do agente",

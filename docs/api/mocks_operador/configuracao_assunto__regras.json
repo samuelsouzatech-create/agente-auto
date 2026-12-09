@@ -4,8 +4,9 @@
   "nota": "Envio de verdade desligado: o sistema faz tudo, menos enviar. Ligado: só envia se o envio também estiver liberado no servidor. Mudou aqui, vale na próxima rodada do relógio.",
   "texto_confirmar": "Valores confirmados com a loja ou no contrato (tira a marca 'a confirmar')",
   "versao": 0,
+  "aviso_avancado": "Decisão de produto; mude só com motivo.",
   "ultima_alteracao": null,
-  "a_confirmar": 12,
+  "a_confirmar": 0,
   "campos": [
     {
       "chave": "modo_sombra",
@@ -16,9 +17,12 @@
       "opcoes": [],
       "valor": false,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Envios"
+      "grupo": "Envios",
+      "nivel": "avancado",
+      "personalizado": false,
+      "valor_padrao": false
     },
     {
       "chave": "envio_real.remarketing",
@@ -29,9 +33,12 @@
       "opcoes": [],
       "valor": false,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Envios"
+      "grupo": "Envios",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": false
     },
     {
       "chave": "envio_real.pos_venda",
@@ -42,9 +49,12 @@
       "opcoes": [],
       "valor": false,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Envios"
+      "grupo": "Envios",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": false
     },
     {
       "chave": "envio_real.reativacao",
@@ -55,9 +65,12 @@
       "opcoes": [],
       "valor": false,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Envios"
+      "grupo": "Envios",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": false
     },
     {
       "chave": "remarketing.intervalos_h",
@@ -68,9 +81,12 @@
       "opcoes": [],
       "valor": "48, 48, 120",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Remarketing"
+      "grupo": "Remarketing",
+      "nivel": "avancado",
+      "personalizado": false,
+      "valor_padrao": "48, 48, 120"
     },
     {
       "chave": "remarketing.max_toques",
@@ -81,9 +97,12 @@
       "opcoes": [],
       "valor": 3,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Remarketing"
+      "grupo": "Remarketing",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": 3
     },
     {
       "chave": "remarketing.horario_envio",
@@ -94,9 +113,12 @@
       "opcoes": [],
       "valor": "09:00-19:00",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Remarketing"
+      "grupo": "Remarketing",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": "09:00-19:00"
     },
     {
       "chave": "remarketing.dias_envio",
@@ -143,9 +165,19 @@
         "Sáb"
       ],
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Remarketing"
+      "grupo": "Remarketing",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": [
+        "Seg",
+        "Ter",
+        "Qua",
+        "Qui",
+        "Sex",
+        "Sáb"
+      ]
     },
     {
       "chave": "remarketing.carencia_dias",
@@ -156,9 +188,12 @@
       "opcoes": [],
       "valor": 7,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": true,
-      "grupo": "Remarketing"
+      "grupo": "Remarketing",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": 7
     },
     {
       "chave": "pos_venda.revisao_meses",
@@ -169,9 +204,12 @@
       "opcoes": [],
       "valor": 6,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Pós-venda"
+      "grupo": "Pós-venda",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": 6
     },
     {
       "chave": "pos_venda.troca_avista_meses",
@@ -182,9 +220,12 @@
       "opcoes": [],
       "valor": 12,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Pós-venda"
+      "grupo": "Pós-venda",
+      "nivel": "avancado",
+      "personalizado": false,
+      "valor_padrao": 12
     },
     {
       "chave": "pos_venda.troca_financiado_meses_restantes",
@@ -195,9 +236,12 @@
       "opcoes": [],
       "valor": 12,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Pós-venda"
+      "grupo": "Pós-venda",
+      "nivel": "avancado",
+      "personalizado": false,
+      "valor_padrao": 12
     }
   ],
   "pode_desfazer": false,

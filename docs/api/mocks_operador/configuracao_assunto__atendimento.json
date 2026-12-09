@@ -4,8 +4,9 @@
   "nota": "Quando a equipe atende e o que o assistente faz enquanto o cliente espera o vendedor.",
   "texto_confirmar": "O cliente confirmou estes valores (tira a marca 'a confirmar')",
   "versao": 0,
+  "aviso_avancado": "Decisão de produto; mude só com motivo.",
   "ultima_alteracao": null,
-  "a_confirmar": 5,
+  "a_confirmar": 3,
   "campos": [
     {
       "chave": "atendimento.horario_humano",
@@ -18,7 +19,10 @@
       "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
-      "grupo": "Atendimento"
+      "grupo": "Atendimento",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": "09:00-18:00"
     },
     {
       "chave": "atendimento.dias_humano",
@@ -67,7 +71,17 @@
       "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
-      "grupo": "Atendimento"
+      "grupo": "Atendimento",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": [
+        "Seg",
+        "Ter",
+        "Qua",
+        "Qui",
+        "Sex",
+        "Sáb"
+      ]
     },
     {
       "chave": "atendimento.horario_semana",
@@ -80,7 +94,10 @@
       "exemplo": null,
       "a_confirmar": true,
       "so_operador": false,
-      "grupo": "Atendimento"
+      "grupo": "Atendimento",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": ""
     },
     {
       "chave": "atendimento.debounce_s",
@@ -91,9 +108,12 @@
       "opcoes": [],
       "valor": 8.0,
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Atendimento"
+      "grupo": "Atendimento",
+      "nivel": "avancado",
+      "personalizado": false,
+      "valor_padrao": 8.0
     },
     {
       "chave": "atendimento.aguardando_vendedor",
@@ -117,9 +137,12 @@
       ],
       "valor": "meio_termo",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Atendimento"
+      "grupo": "Atendimento",
+      "nivel": "quando_pede",
+      "personalizado": false,
+      "valor_padrao": "meio_termo"
     }
   ],
   "pode_desfazer": true,

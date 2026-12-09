@@ -4,8 +4,9 @@
   "nota": "Taxa usada nas simulações de financiamento que o assistente faz.",
   "texto_confirmar": "O cliente confirmou estes valores (tira a marca 'a confirmar')",
   "versao": 0,
+  "aviso_avancado": "Decisão de produto; mude só com motivo.",
   "ultima_alteracao": null,
-  "a_confirmar": 3,
+  "a_confirmar": 0,
   "campos": [
     {
       "chave": "financiamento.taxa_mensal",
@@ -16,9 +17,12 @@
       "opcoes": [],
       "valor": null,
       "exemplo": "1,90% ao mês",
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Financiamento"
+      "grupo": "Financiamento",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": 1.9
     },
     {
       "chave": "financiamento.entrada_minima_pct",
@@ -29,9 +33,12 @@
       "opcoes": [],
       "valor": "",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Financiamento"
+      "grupo": "Financiamento",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": ""
     },
     {
       "chave": "financiamento.prazo_maximo_meses",
@@ -42,9 +49,12 @@
       "opcoes": [],
       "valor": "",
       "exemplo": null,
-      "a_confirmar": true,
+      "a_confirmar": false,
       "so_operador": false,
-      "grupo": "Financiamento"
+      "grupo": "Financiamento",
+      "nivel": "essencial",
+      "personalizado": false,
+      "valor_padrao": ""
     }
   ],
   "pode_desfazer": true,

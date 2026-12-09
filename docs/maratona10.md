@@ -118,3 +118,84 @@ O `leo-painel-web` é privado, então o trabalho precisa do segredo `LEO_PAINEL_
 | bateria e2e (`scripts/e2e.py`, com compilação) | **14 passaram** (5 min 50 s de testes) |
 
 Commits e tags: ver o relatório final (agente-auto `opb-1` / tag `e2e1`; leo-painel-web `operador-web-b1` / tag `e2ew1`).
+
+## Parte OB1 — Configurações em 3 níveis
+
+Branches: `opb-2` (agente-auto) e `operador-web-b2` (leo-painel-web), saídas das branches da parte E2E. Tags: `ob1` e `obw1`.
+
+### A lista única
+`app/config_tela.py`, dicionário `NIVEL_DO_CAMPO`: cada campo tem um nível, `essencial`, `quando_pede` ou `avancado`.
+Mudar um campo de nível = trocar uma palavra ali. O teste `tests/test_ob1_niveis.py::test_todo_campo_tem_nivel_e_so_os_campos_que_existem`
+falha se um campo ficar sem nível (ou se um campo sumir do código). Nenhum campo saiu do código; o ajuste por loja continua igual.
+
+- **Essencial** (a implantação guiada mostra só estes): nome do agente, cidade, endereço, fuso, horário e dias da equipe
+  (e o horário por dia), taxa, entrada mínima, prazo máximo, os 6 módulos, limite mensal, envio real (retomadas,
+  pós-venda, reativação) e dias da experiência. Equipe, Canais, Estoque e Conhecimento já são passos próprios da implantação.
+- **Quando a loja pede** (sem "a confirmar"; toda mudança já vai ao Registro pelo histórico da configuração, com Desfazer):
+  tom de voz, horário e dias de envio, carência, revisão do pós-venda, palavras do Instagram. Recados do dono e
+  prorrogar/converter experiência são telas próprias (Recados, Experiência) e já gravam no Registro.
+- **Avançado** (fechado na tela, aviso "Decisão de produto; mude só com motivo."): cutucada, 1º toque, toques 48/48/120 h,
+  faixa 09–20, máximo por dia, máximo em 30 dias, juntar mensagens, vendedor sumido 10/20/30, fechar chamado parado 48 h,
+  reabordar troca 12 meses, modo sombra. Valor diferente do padrão: etiqueta "Personalizado" e o botão
+  "Voltar ao padrão do produto" (põe o padrão no campo; vale ao salvar, como toda mudança: Registro e Desfazer).
+
+**Para o analista: campos que o pedido não citou e onde eu os pus** (mudar = trocar a palavra):
+| Campo | Nível que dei | Por quê |
+|---|---|---|
+| cidade, fuso | essencial | vão junto com endereço e horário |
+| aceita troca, aguardando vendedor, reaviso do chamado (min), aviso ao gestor (min) | quando a loja pede | escolha da loja, sem risco de produto |
+| máximo de toques (retomadas) | quando a loja pede | a loja pode querer menos toques; o teto em 30 dias continua avançado |
+| limite diário da reativação | avançado | par do "máximo por dia" |
+| troca financiada (meses restantes) | avançado | par do "reabordar troca 12 meses" |
+| Instagram: responder comentários, posts, resposta pública, textos, prazo dos comentários, oferecer WhatsApp, WhatsApp da loja | quando a loja pede | texto e escolhas da loja |
+| Instagram: limite de respostas privadas por hora, prazo do "mesmo cliente" | avançado | limite da Meta / regra do produto |
+| teto diário de IA, retenção de dados | quando a loja pede | combinado com a loja |
+| experiência: cutucada, 1º toque, demais toques, reativação, pós-venda (liga/desliga) | quando a loja pede | o que a experiência ativa |
+
+### "a confirmar" e o "Colocar no ar"
+- A marca "a confirmar" só existe em horário (horário, dias e horário por dia), endereço e taxa (`CHAVES_COM_SELO`).
+  A taxa nunca informada não tem marca (não há o que confirmar; sem taxa o Léo não simula).
+- O horário continua nascendo 09:00–18:00 de segunda a sábado (padrão do produto) e "a confirmar".
+- Checklist (`app/implantacao.py`): **Identidade** = cidade + endereço confirmado (antes: nome do agente e tom confirmados);
+  **Horário** = horário e dias confirmados (o fuso saiu: nasce confirmado com a loja e não tem mais marca);
+  **Taxa**: continua "Recomendado" quando a loja não informou taxa; informada e ainda "a confirmar" vira "Obrigatório" e trava.
+  Salvar um campo já o confirma (regra antiga, não mudou).
+- O Streamlit do operador (D3) usa a mesma regra para a marca.
+
+### API do operador (contrato 0.7.0, só cresceu)
+`?nivel=essencial|quando_pede|avancado` no GET, PUT e desfazer de `/lojas/{id}/configuracao/{slug}` (a versão continua a do
+assunto inteiro: salvar pela implantação e depois pela Configuração não dá o aviso de conflito). Campos novos opcionais:
+`nivel`, `personalizado`, `valor_padrao` e `aviso_avancado`. Dados de exemplo regenerados e conferidos
+(`conferir_mocks_operador.py`: tudo certo); os de outras telas mudaram só nos horários.
+
+### Tela do operador
+`AssuntoForm`: blocos "Essencial", "Quando a loja pede" e "Avançado" (fechado, com o aviso); etiqueta "Personalizado";
+botão "Voltar ao padrão do produto". Na implantação (passos "Dados e horário" e "Plano"), `nivel="essencial"`.
+A marca passou de "padrão, a confirmar" para "a confirmar".
+
+### Testes antigos ajustados
+- `tests/test_s2_implantacao.py::_preparar`: confirmava nome e tom; agora confirma endereço (regra nova da Identidade).
+- `tests/test_op2/op4/op5/opa` falhavam pelo contrato (campos novos não declarados): resolvido declarando-os no contrato 0.7.0, sem mudar os testes.
+- `operador/src/testes/opa-conserto.test.tsx`: o servidor falso aceita `?nivel=essencial` no caminho.
+- Nenhum teste antigo exigia campo fora do essencial na tela da implantação; a bateria e2e (cenário a) só preenche essenciais.
+
+### Defeito à parte (não é da OB1)
+- `tests/test_es2_fotos_vendido_ficha.py` (2 testes, `KeyError: 'app.core.turno'`) falha quando o arquivo roda sozinho
+  ou num subconjunto (depende da ordem em que os módulos são importados); falha igual sem as mudanças da OB1 (conferido com
+  `git stash`) e passa na suíte completa (passou na parte E2E). Defeito de teste, anotado; não mexi (fora do escopo).
+
+### Defeito da bateria e2e achado na OB1 (consertado)
+- **Tela:** nenhuma (relógio da bateria). **Passo:** rodar `scripts/e2e.py` entre 23:00 e 00:00.
+  **Efeito:** cenário e falhava (aviso de "3 dias" um dia antes: o teste somava 1 hora ao "agora" e virava o dia);
+  cenário c falhava nos ciclos de +20/+30 min (passavam da meia-noite, e o produto recomeça a contagem na abertura do
+  dia seguinte, regra H13 aceita). Repetiu igual em 3 rodadas (não era oscilação). O código do Léo está certo.
+- **Conserto:** cenário e usa meio-dia de hoje no fuso da loja; cenário c, se faltar menos de 35 min para a meia-noite,
+  espera o dia virar (avisa na saída). Na parte E2E, rodada de dia, os dois tinham passado.
+
+### Suítes da parte OB1
+| Suíte | Resultado |
+|---|---|
+| pytest (agente-auto) | 3862 passaram, 0 falhas (22 min) |
+| npm test (leo-painel-web) | 150 passaram (16 arquivos) |
+| npm run build / build:operador | ok / ok |
+| scripts/e2e.py | 14 passaram (17 min; rodada entre 23:45 e 00:03, o cenário c esperou a meia-noite) |
