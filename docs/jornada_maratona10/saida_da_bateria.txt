@@ -1,0 +1,245 @@
+..F.s                                                                    [100%]
+================================== FAILURES ===================================
+_____________________ test_b_leo_usa_o_que_foi_importado ______________________
+
+sistema = <tests_e2e.ambiente.Sistema object at 0x00000276FC161010>
+
+    def test_b_leo_usa_o_que_foi_importado(sistema):
+        """(b) O cliente escreve no WhatsApp (webhook real, assinado; resposta sai pela Meta falsa). O Léo responde com
+        o preço e o km DO BANCO, manda a foto importada (do depósito) e simula com a taxa 1,99% da loja."""
+        if not ESTADO.get("pronta"):
+            pytest.skip("depende do cenário (a)")
+        s = sistema
+        loja = ESTADO["loja"]
+        r1 = s.cliente_escreve(NUMERO_DA_LOJA, CLIENTE, "Oi, vocês têm Corolla?")
+        print("\n[b] Corolla ->", r1)
+        texto = " ".join(r1)
+        assert "94.900" in texto, r1
+        assert "78" in texto, r1
+        r2 = s.cliente_escreve(NUMERO_DA_LOJA, CLIENTE, "Me manda foto do Corolla")
+        print("[b] foto ->", r2)
+        fotos = [m for m in r2 if m.startswith("[foto]")]
+        assert len(fotos) == 1 and f"/loja-{loja}/" in fotos[0], r2          # a foto importada, do depósito desta loja
+        assert not any("pedir para a equipe" in m for m in r2), r2
+        r3 = s.cliente_escreve(NUMERO_DA_LOJA, CLIENTE, "Simula o Corolla com 20 mil de entrada em 48 parcelas")
+        print("[b] simulação ->", r3)
+        simulacao = " ".join(r3)
+>       assert "R$ 94.900" in simulacao and "1,99%" in simulacao, r3         # o preço do banco e a taxa da loja
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AssertionError: ['Com essa entrada de R$ 20.000,00, a simulação para o Corolla em 48 parcelas fica em torno de R$ 2.436,91 mensais.', ..., que um de nossos vendedores acompanha com você.', 'Você tem algum carro para dar na troca como parte dessa entrada?']
+E       assert ('R$ 94.900' in 'Com essa entrada de R$ 20.000,00, a simulação para o Corolla em 48 parcelas fica em torno de R$ 2.436,91 mensais. Lem...anco, que um de nossos vendedores acompanha com você. Você tem algum carro para dar na troca como parte dessa entrada?')
+
+tests_e2e\test_a_implantacao.py:267: AssertionError
+---------------------------- Captured stdout call -----------------------------
+
+[WhatsApp][loja 2] Cliente ****0101 disse: (texto oculto, 22 caracteres)
+[WhatsApp][loja 2] Léo responde: (texto oculto, 253 caracteres)
+[WhatsApp][loja 2] Custo do turno: 12021 tokens de entrada, 109 de saída, 4181 ms, preço não cadastrado (cadastre na tela Custos)
+
+[WhatsApp][loja 2] Marcação de lida enviado para ****7900.
+[WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+[WhatsApp][loja 2] Mensagem enviado para ****0101.
+[WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+[WhatsApp][loja 2] Mensagem enviado para ****0101.
+[WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+[WhatsApp][loja 2] Mensagem enviado para ****0101.
+[WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+
+[b] Corolla -> ['Oi, Cliente Teste! Aqui é Lia Assistente, assistente virtual da Loja E2E Boa Viagem.', 'Temos sim um Toyota Corolla 2019, na cor preta, câmbio automático, com 78.000 km, por R$ 94.900,00.', 'Gostaria de ver as fotos dele ou prefere saber mais algum detalhe?']
+
+[WhatsApp][loja 2] Cliente ****0101 disse: (texto oculto, 24 caracteres)
+[WhatsApp][loja 2] Léo responde: (texto oculto, 207 caracteres)
+[WhatsApp][loja 2] Enviando 1 foto(s).
+[WhatsApp][loja 2] Custo do turno: 12136 tokens de entrada, 66 de saída, 3515 ms, preço não cadastrado (cadastre na tela Custos)
+
+[WhatsApp][loja 2] Marcação de lida enviado para ****1400.
+[WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+[WhatsApp][loja 2] Foto enviado para ****0101.
+[WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+[WhatsApp][loja 2] Mensagem enviado para ****0101.
+[WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+[WhatsApp][loja 2] Mensagem enviado para ****0101.
+[WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+[b] foto -> ['[foto] https://fotos.e2e.invalid/loja-2/PqmhPDyCJYGf5lh_nH-zmnvVWG9Q6Sve.jpg', 'Pronto, acabei de enviar as fotos do Corolla para você.', 'O que achou dele? Se quiser, posso te passar a ficha técnica completa ou até fazer uma simulação de financiamento para você ter uma ideia dos valores.']
+
+[WhatsApp][loja 2] Cliente ****0101 disse: (texto oculto, 53 caracteres)
+[WhatsApp][loja 2] Léo responde: (texto oculto, 356 caracteres)
+[WhatsApp][loja 2] Custo do turno: 12473 tokens de entrada, 138 de saída, 3338 ms, preço não cadastrado (cadastre na tela Custos)
+
+[WhatsApp][loja 2] Marcação de lida enviado para ****4000.
+[WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+[WhatsApp][loja 2] Mensagem enviado para ****0101.
+[WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+[WhatsApp][loja 2] Mensagem enviado para ****0101.
+[WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+[WhatsApp][loja 2] Mensagem enviado para ****0101.
+[WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+[b] simulação -> ['Com essa entrada de R$ 20.000,00, a simulação para o Corolla em 48 parcelas fica em torno de R$ 2.436,91 mensais.', 'Lembrando que essa é apenas uma estimativa, pois a aprovação do crédito e as condições finais dependem de uma análise do banco, que um de nossos vendedores acompanha com você.', 'Você tem algum carro para dar na troca como parte dessa entrada?']
+------------------------------ Captured log call ------------------------------
+INFO     leo.enviar_whatsapp:enviar_whatsapp.py:60 [WhatsApp][loja 2] Marcação de lida enviado para ****7900.
+ERROR    leo.enviar_whatsapp:enviar_whatsapp.py:33 [WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+INFO     leo.enviar_whatsapp:enviar_whatsapp.py:60 [WhatsApp][loja 2] Mensagem enviado para ****0101.
+ERROR    leo.enviar_whatsapp:enviar_whatsapp.py:33 [WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+INFO     leo.enviar_whatsapp:enviar_whatsapp.py:60 [WhatsApp][loja 2] Mensagem enviado para ****0101.
+ERROR    leo.enviar_whatsapp:enviar_whatsapp.py:33 [WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+INFO     leo.enviar_whatsapp:enviar_whatsapp.py:60 [WhatsApp][loja 2] Mensagem enviado para ****0101.
+ERROR    leo.enviar_whatsapp:enviar_whatsapp.py:33 [WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+INFO     leo.enviar_whatsapp:enviar_whatsapp.py:60 [WhatsApp][loja 2] Marcação de lida enviado para ****1400.
+ERROR    leo.enviar_whatsapp:enviar_whatsapp.py:33 [WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+INFO     leo.enviar_whatsapp:enviar_whatsapp.py:60 [WhatsApp][loja 2] Foto enviado para ****0101.
+ERROR    leo.enviar_whatsapp:enviar_whatsapp.py:33 [WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+INFO     leo.enviar_whatsapp:enviar_whatsapp.py:60 [WhatsApp][loja 2] Mensagem enviado para ****0101.
+ERROR    leo.enviar_whatsapp:enviar_whatsapp.py:33 [WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+INFO     leo.enviar_whatsapp:enviar_whatsapp.py:60 [WhatsApp][loja 2] Mensagem enviado para ****0101.
+ERROR    leo.enviar_whatsapp:enviar_whatsapp.py:33 [WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+INFO     leo.enviar_whatsapp:enviar_whatsapp.py:60 [WhatsApp][loja 2] Marcação de lida enviado para ****4000.
+ERROR    leo.enviar_whatsapp:enviar_whatsapp.py:33 [WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+INFO     leo.enviar_whatsapp:enviar_whatsapp.py:60 [WhatsApp][loja 2] Mensagem enviado para ****0101.
+ERROR    leo.enviar_whatsapp:enviar_whatsapp.py:33 [WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+INFO     leo.enviar_whatsapp:enviar_whatsapp.py:60 [WhatsApp][loja 2] Mensagem enviado para ****0101.
+ERROR    leo.enviar_whatsapp:enviar_whatsapp.py:33 [WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+INFO     leo.enviar_whatsapp:enviar_whatsapp.py:60 [WhatsApp][loja 2] Mensagem enviado para ****0101.
+ERROR    leo.enviar_whatsapp:enviar_whatsapp.py:33 [WhatsApp] Resposta da Meta sem o id da mensagem.
+Traceback (most recent call last):
+  File "C:\Users\Samuel\agente-auto\app\api\enviar_whatsapp.py", line 31, in _id_da_mensagem
+    return str(resposta.json()["messages"][0]["id"])
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^
+KeyError: 'messages'
+=========================== short test summary info ===========================
+FAILED tests_e2e\test_a_implantacao.py::test_b_leo_usa_o_que_foi_importado - ...
+1 failed, 3 passed, 1 skipped, 9 deselected in 188.86s (0:03:08)
+couldn't stop thread 'leo-worker-0' within 5.0 seconds
+hint: you can try to call 'close()' explicitly or to use the pool as context manager
+couldn't stop thread 'leo-worker-1' within 5.0 seconds
+hint: you can try to call 'close()' explicitly or to use the pool as context manager
+couldn't stop thread 'leo-worker-2' within 5.0 seconds
+hint: you can try to call 'close()' explicitly or to use the pool as context manager
+couldn't stop thread 'leo-scheduler' within 5.0 seconds
+hint: you can try to call 'close()' explicitly or to use the pool as context manager
+couldn't stop thread 'leo-memoria-worker-0' within 5.0 seconds
+hint: you can try to call 'close()' explicitly or to use the pool as context manager
+couldn't stop thread 'leo-memoria-worker-1' within 5.0 seconds
+hint: you can try to call 'close()' explicitly or to use the pool as context manager
+couldn't stop thread 'leo-memoria-worker-2' within 5.0 seconds
+hint: you can try to call 'close()' explicitly or to use the pool as context manager
+couldn't stop thread 'leo-memoria-scheduler' within 5.0 seconds
+hint: you can try to call 'close()' explicitly or to use the pool as context manager
+[e2e] Subindo PostgreSQL e Redis pr�prios da bateria...
+[e2e] IA REAL ligada (Gemini). Limite: para em US$ 0,40; teto US$ 0,50.
+[e2e] Rodando os cen�rios...
+[e2e] Cont�ineres da bateria derrubados.

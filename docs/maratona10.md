@@ -409,3 +409,53 @@ Percorri as 26 telas da bateria (1280, 1440 e tablet; a página nova entrou nas 
 | npm test (leo-painel-web) | 159 passaram (19 arquivos) |
 | npm run build / build:operador | ok / ok |
 | scripts/e2e.py | 1ª rodada 13 passaram e 1 falhou (axe em Custos, acima); 2ª rodada 14 passaram, axe sem violação nas 25 telas |
+
+## Parte JORNADA — Gemini real (branch opb-6)
+
+**Como rodou:** uma vez, 09/12/2026 às 11:43 (hora da loja), com
+`scripts/e2e.py --sem-compilar --ia-real -k "test_a or test_b or test_c or test_e"`.
+- **O que foi real:** só o modelo do atendimento (Gemini `gemini-3.1-flash-lite`). Meta, canais, e-mail, Telegram, índice do conhecimento e a leitura do texto colado continuaram falsos. Nenhum canal real, nenhum túnel.
+- **Permissão:** a 1ª tentativa foi barrada pelo auto mode (o script lê a chave do `.env`). Rodou depois que o Samuel mandou o comando na conversa. A chave não aparece em nenhum arquivo nem na saída (conferido: `docs/jornada_maratona10/` não tem a chave).
+
+**Custo:** 11 chamadas; 67.420 tokens de entrada e 597 de saída; **US$ 0,0178** (preços da bancada). Ficou longe da parada em US$ 0,40 e do teto de US$ 0,50.
+
+**Texto completo:** `docs/jornada_maratona10/conversas.md` (as conversas do banco da bateria), `chamadas.jsonl` (cada chamada, com ferramentas e tokens) e `saida_da_bateria.txt`.
+
+### Resultado por cenário
+| Cenário | Resultado | O que o Léo fez |
+|---|---|---|
+| a (implantação pela tela) | passou | (sem IA: só telas) |
+| a2 (texto colado) | passou | (leitura do texto continua falsa) |
+| b (Léo usa o que foi importado) | **reprovou no teste, sem erro do Léo** | Corolla com preço e km do banco (consultou o estoque); mandou 1 foto do depósito desta loja; simulou pela ferramenta (R$ 2.436,91 em 48x, a conta confere com 1,99% sobre R$ 74.900) e avisou que é estimativa sujeita ao banco. O teste espera que a frase repita "R$ 94.900" e "1,99%"; o Gemini real não repetiu. |
+| c (chamado; vendedor responde) | passou | Pedido de desconto: chamou `acionar_handoff` ANTES de dizer que a equipe vai falar; sem palavra de tempo; sem prometer desconto. Depois da fala do vendedor, disse que o Bruno segue com o cliente. |
+| e (experiência) | 1ª metade passou (sem IA); **2ª metade pulada** | Pulada porque depende do cenário d (1º toque), que não estava no comando. A parte com IA (frases do relógio) não rodou. |
+
+### Erros do Léo que a guarda não pegou
+**GRAVE: nenhum** nestas 11 respostas.
+
+Pontos para o analista olhar (não mexi no prompt):
+1. **"Pronto, acabei de enviar as fotos"** com 1 foto só: plural para uma foto. A foto saiu de fato (a Meta falsa recebeu).
+2. **"Posso te passar a ficha técnica completa"**: o prompt permite passar a ficha. Se o carro não tiver ficha cadastrada, é oferta de algo que a loja pode não ter. Na bateria não conferi se o Corolla importado tinha ficha.
+3. **Simulação sem repetir a taxa e o preço:** a conta está certa e o aviso de estimativa está lá; o cliente só não vê a taxa usada. Regra de negócio: mostrar a taxa sempre?
+4. **Teste b:** a conferência "R$ 94.900 e 1,99% na frase" vale para o modelo falso, não para o real. Proposta: com IA real, conferir o valor da parcela vindo da ferramenta, não a frase.
+
+### 2ª rodada: cenários d e e (o Samuel autorizou na conversa)
+Comando: `scripts/e2e.py --sem-compilar --ia-real -k "test_a_implantacao_guiada or test_d or test_e"`.
+- **Custo:** 8 chamadas; 26.656 tokens de entrada e 333 de saída; **US$ 0,0072**.
+- **Texto completo:** `docs/jornada_maratona10/conversas_d_e.md`, `chamadas_d_e.jsonl`, `saida_da_bateria_d_e.txt`.
+
+| Cenário | Resultado | O que o Léo fez |
+|---|---|---|
+| a | passou | (sem IA) |
+| d (relógio: cutucada, 1º toque, horário) | passou | Atendeu Onix e Polo com preço e km do banco. Frases do relógio, geradas pelo Gemini: "Quer que eu te envie as fotos do Onix ou prefere agendar uma visita...?", "Olá Mário, tudo bem? Gostaria de ver as fotos do Onix...?", "Bom dia, Telma! Ontem à noite você perguntou do Polo...". Sem preço inventado, sem promessa, sem palavra de tempo. |
+| e (experiência) | **a parte com IA passou; o fim reprovou por dependência do teste** | Contador, avisos e relatório na tela; convertida, o 2º toque saiu pelo modelo aprovado. O fim (encerrar) usa a loja "Loja E2E Texto Colado", criada pelo cenário a2, que não estava no comando: `IndexError` na consulta da loja. Não é erro do Léo. A bateria normal (14) passa com o a2. |
+
+**Erros do Léo que a guarda não pegou, nas 19 chamadas das duas rodadas:** nenhum GRAVE.
+
+**Custo total da JORNADA: US$ 0,0250** (19 chamadas; 94.076 tokens de entrada, 930 de saída). Teto US$ 0,50; parada US$ 0,40.
+
+### Suítes da parte JORNADA
+| Suíte | Resultado |
+|---|---|
+| scripts/e2e.py (sem IA real, depois da ferramenta nova) | 14 passaram (7 min) |
+| pytest, npm test, builds | sem mudança de código de `app/` nem do painel nesta parte; rodam completos no fim da LEV |
