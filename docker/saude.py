@@ -47,7 +47,10 @@ def redis_responde() -> bool:
 
 def relogio() -> bool:
     try:
-        texto = _redis().get("saude:relogio")
+        cliente = _redis()
+        if cliente.exists("saude:relogio:esperando"):    # SE6b: ligando, esperando a trava do anterior vencer
+            return True
+        texto = cliente.get("saude:relogio")
     except Exception:
         return False
     if not texto:

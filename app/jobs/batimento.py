@@ -42,6 +42,33 @@ def marcar_parado(cliente, agora: datetime | None = None) -> bool:
     return _gravar(cliente, PARADO, agora)
 
 
+# SE6b: o relógio que acabou de ligar e achou a trava do anterior ainda no Redis ESPERA com calma (não sai e o
+# Docker não o reinicia). Enquanto espera, anota aqui (com prazo curto, renovado a cada tentativa): a Visão geral
+# mostra "Ligando" (amarelo), o vigia não avisa "relógio parado" e a saúde do Docker fica verde.
+CHAVE_ESPERA = "saude:relogio:esperando"
+
+
+def marcar_esperando(cliente, segundos: int) -> bool:
+    try:
+        cliente.set(CHAVE_ESPERA, "1", ex=max(int(segundos), 1))
+        return True
+    except Exception as erro:
+        print(f"[Runner] Aviso: não consegui anotar a espera no Redis ({type(erro).__name__}).")
+        return False
+
+
+def parar_espera(cliente) -> None:
+    try:
+        cliente.delete(CHAVE_ESPERA)
+    except Exception:
+        pass
+
+
+def esperando(cliente) -> bool:
+    """Erro do Redis sobe para quem chamou (como em ler)."""
+    return bool(cliente.exists(CHAVE_ESPERA))
+
+
 def ler(cliente) -> dict | None:
     """{"estado": "girando"/"parado", "quando": datetime UTC} ou None (nunca gravado).
     Erro do Redis sobe para quem chamou."""

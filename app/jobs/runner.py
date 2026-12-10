@@ -12,7 +12,9 @@ A cada ciclo (30 s): avisos de handoff e alerta de gasto.
 A cada 5 min: remarketing, pós-venda e reativação (simulação, a menos que
 REMARKETING_ENVIO_REAL=1 / POS_VENDA_ENVIO_REAL=1 / REATIVACAO_ENVIO_REAL=1).
 
-Trava no Redis: se já existir outro runner ligado, este sai na hora.
+Trava no Redis: só um runner por vez. SE6b: ao ligar com a trava ocupada (o relógio anterior acabou de parar e a
+trava ainda não venceu), espera com calma, tentando a cada 15 s até o prazo dela; se outro runner está ligado de
+verdade (a trava continua ocupada depois do prazo), este sai.
 Sem Redis, o runner NÃO liga (--sem-trava existe só para teste local).
 
 OC1 (Maratona 8): a trava é renovada no começo de cada volta, DEPOIS de cada trabalho e dentro dos
@@ -60,6 +62,47 @@ def _pegar_trava(intervalo: int):
     except Exception as erro:
         return None, (f"Redis indisponível ({type(erro).__name__}). Sem a trava o runner não liga. "
                       "Ligue o Redis (Docker) ou use --sem-trava só para teste.")
+
+
+ESPERA_S = 15          # SE6b: de quanto em quanto tempo o relógio novo tenta de novo a trava ocupada
+
+
+def esperar_trava(intervalo: int, dormir=None, agora=None, cliente=None):
+    """SE6b (decisão do analista, 10/12/2026): ao ligar e achar a trava ocupada, espera com calma: tenta de novo a
+    cada ESPERA_S segundos até o prazo da trava (o que faltava para ela vencer, mais uma tentativa), sem sair com
+    erro (o Docker não reinicia a peça). Durante a espera, anota "esperando" no Redis (batimento.CHAVE_ESPERA).
+    Passou o prazo e a trava continua ocupada: há outro relógio ligado DE VERDADE (ele renovou a trava); aí este
+    sai, como antes. Devolve (trava, None) ou (None, motivo). Redis fora: (None, motivo) na hora, como antes."""
+    dormir = dormir or time.sleep
+    agora = agora or time.monotonic
+    try:
+        cliente = cliente or cliente_redis_sincrono()
+        trava = TravaRunner(cliente, ttl=max(TTL_S, intervalo * 3))
+        if trava.adquirir():
+            return trava, None
+        restante = trava.ttl_restante() or trava.ttl
+    except Exception as erro:
+        return None, (f"Redis indisponível ({type(erro).__name__}). Sem a trava o runner não liga. "
+                      "Ligue o Redis (Docker) ou use --sem-trava só para teste.")
+    prazo = agora() + restante + ESPERA_S
+    print(f"[Runner] A trava do relógio anterior ainda está no Redis (vence em até {restante} s). "
+          f"Esperando com calma: tento de novo a cada {ESPERA_S} s.")
+    try:
+        while True:
+            batimento.marcar_esperando(cliente, ESPERA_S * 3)
+            dormir(ESPERA_S)
+            try:
+                if trava.adquirir():
+                    print("[Runner] Peguei a trava. Ligando.")
+                    return trava, None
+            except Exception as erro:
+                return None, (f"Redis indisponível ({type(erro).__name__}) enquanto esperava a trava. "
+                              "Sem a trava o runner não liga.")
+            if agora() >= prazo:
+                return None, ("a trava continuou ocupada depois do prazo: outro relógio está ligado de verdade. "
+                              "Este vai sair.")
+    finally:
+        batimento.parar_espera(cliente)
 
 
 def _parar_com_sigterm() -> None:
@@ -146,7 +189,11 @@ def main(argv=None) -> int:
     if args.sem_trava:
         print("[Runner] AVISO: rodando SEM trava. Não use assim com clientes reais.")
     else:
-        trava, motivo = _pegar_trava(intervalo)
+        try:
+            trava, motivo = esperar_trava(intervalo)          # SE6b: espera com calma (antes: _pegar_trava)
+        except KeyboardInterrupt:                             # parado (Ctrl+C ou SIGTERM) durante a espera
+            print("\n[Runner] Parado enquanto esperava a trava.")
+            return SAIDA_OK
         if trava is None:
             print(f"[Runner] {motivo}")
             return SAIDA_NAO_LIGOU
@@ -158,7 +205,8 @@ def main(argv=None) -> int:
     faltam_precos = precos.faltando()
     if faltam_precos:
         print(f"[Runner] AVISO: preço da IA não cadastrado ({', '.join(faltam_precos)}). "
-              "O custo fica zero e o alerta de gasto não dispara. Cadastre na tela Custos.")
+              "O custo em reais fica zero; o teto diário de IA usa o preço padrão do modelo (SE6b). "
+              "Cadastre na tela Custos.")
     if args.sem_remarketing:
         print("[Runner] Remarketing desligado nesta execução.")
     elif envio_real_ligado():

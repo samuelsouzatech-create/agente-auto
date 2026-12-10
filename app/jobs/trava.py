@@ -55,8 +55,23 @@ class TravaRunner:
     def renovar(self) -> bool:
         return bool(self.cliente.eval(_RENOVAR, 1, self.chave, self.token, self.ttl))
 
-    def liberar(self) -> None:
-        try:
-            self.cliente.eval(_LIBERAR, 1, self.chave, self.token)
-        except Exception as erro:
-            print(f"[Runner] Aviso: não consegui liberar a trava ({type(erro).__name__}).")
+    def ttl_restante(self) -> int | None:
+        """Segundos até a trava (de quem estiver com ela) vencer; None se não há trava ou sem prazo."""
+        restante = self.cliente.ttl(self.chave)
+        return int(restante) if isinstance(restante, int) and restante > 0 else None
+
+    def liberar(self, tentativas: int = 3, dormir=None) -> bool:
+        """Solta a trava (só se for dela). SE6b: o Redis pode estar sendo trocado junto com o relógio (o Docker
+        recria as peças ao mesmo tempo); tenta até 3 vezes, 1 s entre elas, antes de desistir."""
+        import time
+        dormir = dormir or time.sleep
+        for vez in range(1, max(1, tentativas) + 1):
+            try:
+                self.cliente.eval(_LIBERAR, 1, self.chave, self.token)
+                return True
+            except Exception as erro:
+                if vez == tentativas:
+                    print(f"[Runner] Aviso: não consegui liberar a trava ({type(erro).__name__}).")
+                    return False
+                dormir(1)
+        return False
