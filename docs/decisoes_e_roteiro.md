@@ -519,3 +519,6 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
   Meta só de domínio oficial da Meta (lista conferida no bloco da Meta real). (11) Custos: "Dias incompletos" vira
   "Usos sem preço". Git: a `main` recebe merge só depois da validação do analista, sempre com --no-ff e tag. O
   prompt principal do Léo não muda. Migração 35 usada (configuração geral do sistema). Próxima migração livre: 36.
+  Teste que falha por tempo dentro da suíte completa (regra antiga das maratonas, reafirmada pelo analista em
+  10/12/2026, vale daqui em diante): rodar SÓ esse teste, isolado, até 2 vezes. Passou isolado: é oscilação de tempo
+  e o trabalho segue. Falhou as 2 vezes: NÃO afrouxar o limite; anotar os tempos no diário e parar.
