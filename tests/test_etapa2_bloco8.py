@@ -175,9 +175,11 @@ def test_texto_reserva_oferece_a_alternativa():
 # ---------------------------------------------------------------- limite do mês
 def test_limite_acabou_avisa_gestor_e_operador(monkeypatch):
     chamadas = []
+    # SE6b: sem preço cadastrado neste banco de teste, o teto de IA avisa "preço padrão" (outro assunto): fica de fora
     monkeypatch.setattr(avisos, "avisar_uma_vez",
                         lambda loja_id, tipo, ref, destinos, texto:
-                        chamadas.append((loja_id, tipo, ref, texto)) or {"concluido": True})
+                        (tipo == "preco_ia_padrao" or chamadas.append((loja_id, tipo, ref, texto)))
+                        or {"concluido": True})
     _ligar(limite=1)
     _conversa("111")
     _conversa("222")
@@ -192,7 +194,8 @@ def test_limite_acabou_avisa_gestor_e_operador(monkeypatch):
 
 def test_com_vagas_nao_avisa(monkeypatch):
     chamadas = []
-    monkeypatch.setattr(avisos, "avisar_uma_vez", lambda *a, **k: chamadas.append(a))
+    monkeypatch.setattr(avisos, "avisar_uma_vez",
+                        lambda *a, **k: a[1] == "preco_ia_padrao" or chamadas.append(a))   # SE6b: outro assunto
     _ligar(limite=10)
     _conversa("111")
     _rodar(envio_real=True)
