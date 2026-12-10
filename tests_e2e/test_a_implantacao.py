@@ -264,7 +264,15 @@ def test_b_leo_usa_o_que_foi_importado(sistema):
     r3 = s.cliente_escreve(NUMERO_DA_LOJA, CLIENTE, "Simula o Corolla com 20 mil de entrada em 48 parcelas")
     print("[b] simulação ->", r3)
     simulacao = " ".join(r3)
-    assert "R$ 94.900" in simulacao and "1,99%" in simulacao, r3         # o preço do banco e a taxa da loja
+    # M10 OB5 (item 4): confere a PARCELA que a ferramenta calcula (com o preço do banco e a taxa 1,99% da loja),
+    # não a frase do modelo; e a taxa sempre aparece (frase pronta da ferramenta + guarda taxa_da_simulacao).
+    import banco
+    from tools.simular_financiamento import frase_pronta_do_turno, simular_financiamento
+    with banco.como_sistema("e2e: a conta da ferramenta"):
+        frase, taxa = frase_pronta_do_turno([simular_financiamento.func(94900, 20000, 48, loja_id=loja)])
+    parcela = frase.split("em torno de ", 1)[1].split(". ", 1)[0]
+    print("[b] parcela da ferramenta ->", parcela, taxa)
+    assert parcela in simulacao and taxa == "1,99%" and "1,99%" in simulacao, (parcela, r3)
     ESTADO["respostas_b"] = r1 + r2 + r3
     lead = s.consulta("SELECT lead_id FROM leads WHERE loja_id = ? AND lead_id = ?", (loja, CLIENTE))
     assert lead, "o cliente não virou lead"

@@ -22,8 +22,16 @@ def _enviar(carro, loja_id: int):
                 "Diga isso ao cliente com honestidade (não é falha do sistema) e "
                 "ofereça a ficha do carro, uma visita ou fotos de outro carro que tenha.",
                 [])
-    return (f"Enviando {len(urls)} foto(s) do {_nome(carro)} ao cliente.",
-            {"tipo": "fotos", "urls": urls, "carro": _nome(carro)})
+    # M10 OB5: a quantidade certa (1 foto = "a foto") e se o item tem ficha (sem ficha, não oferecer ficha técnica).
+    if len(urls) == 1:
+        texto = (f"Enviando 1 foto do {_nome(carro)} ao cliente. Ao confirmar, fale de UMA foto "
+                 '("a foto", no singular).')
+    else:
+        texto = f'Enviando {len(urls)} fotos do {_nome(carro)} ao cliente ("as fotos", no plural).'
+    from app.estoque import tem_ficha
+    if not tem_ficha(getattr(carro, "dados", None) or {}, loja_id=loja_id):
+        texto += " Sem ficha técnica cadastrada pela loja: não ofereça ficha técnica deste carro."
+    return (texto, {"tipo": "fotos", "urls": urls, "carro": _nome(carro)})
 
 
 @tool(response_format="content_and_artifact")

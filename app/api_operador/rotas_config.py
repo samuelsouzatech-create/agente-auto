@@ -31,7 +31,7 @@ SLUGS = {"identidade": "Identidade", "atendimento": "Atendimento", "handoff": "H
 # assuntos da Configuração e, como lá, sem Desfazer (cada mudança fica no Registro).
 FORA_DA_CONFIGURACAO = {"regras", "instagram", "experiencia"}   # OP4/OP5: cada um fica na sua tela
 NOTA_REGRAS = ("Envio de verdade desligado: o sistema faz tudo, menos enviar. Ligado: só envia se o envio também "
-               "estiver liberado no servidor. Mudou aqui, vale na próxima rodada do relógio.")
+               "estiver liberado no servidor. Mudou aqui, vale em até 1 minuto.")
 TITULOS = {"Handoff": "Passar ao vendedor", config_tela.PLANO_E_LIMITES: "Plano e limites"}
 NOTA_DADOS = "Por quanto tempo as conversas ficam guardadas antes de serem apagadas."
 SEM_DESFAZER = {"dados", "regras", "instagram", "experiencia"}
@@ -88,7 +88,7 @@ def _visao(loja, slug: str, nivel: str | None = None) -> dict:
         "slug": slug, "titulo": TITULOS.get(assunto, assunto),
         "nota": {"dados": NOTA_DADOS, "regras": NOTA_REGRAS}.get(slug) or config_tela.NOTAS_ASSUNTO.get(assunto, ""),
         "texto_confirmar": (config_tela.texto_confirmar(assunto) if slug not in SEM_DESFAZER
-                            else "Valores confirmados com a loja ou no contrato (tira a marca 'a confirmar')"),
+                            else "Confirmado com a loja"),                       # M10 OB5: um texto só
         "versao": config_assunto.versao_do_assunto(loja.id, [c.chave for c in todos]),
         "aviso_avancado": config_tela.AVISO_AVANCADO,
         "ultima_alteracao": ultima,

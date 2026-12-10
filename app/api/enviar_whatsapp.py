@@ -27,10 +27,12 @@ PAUSA_ENTRE_BOLHAS = 2
 
 
 def _id_da_mensagem(resposta) -> str:
+    """O id que a Meta deu à mensagem (messages[0].id). Sem ele, o envio vale do mesmo jeito: uma linha de aviso,
+    sem o rastro técnico inteiro no log (M10 OB5)."""
     try:
         return str(resposta.json()["messages"][0]["id"])
-    except Exception:
-        _log.exception("[WhatsApp] Resposta da Meta sem o id da mensagem.")
+    except Exception as erro:
+        _log.warning(f"[WhatsApp] Resposta da Meta sem o id da mensagem ({type(erro).__name__}); o envio segue.")
         return ""
 
 

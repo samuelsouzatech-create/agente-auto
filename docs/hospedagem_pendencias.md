@@ -70,6 +70,19 @@ O vigia avisa no Telegram, mas cai junto se o servidor inteiro cair. O monitor d
   perfis (ex.: `docker compose --profile demo --profile telegram up -d`). Conferir: `docker compose ps` (tudo
   "healthy") e o `migrar` terminando com "Tabelas criadas/migradas".
 
+### Relógio parado (M10 OB5, 09/12/2026)
+
+A Visão geral do painel do operador diz só: "Relógio parado. Reinicie a peça 'relogio' no servidor." (a tela não
+mostra comando de terminal). O passo a passo, no servidor, na pasta do projeto:
+
+1. Ver se a peça está de pé: `docker compose ps relogio` (esperado: "Up ... (healthy)").
+2. Ver o motivo: `docker compose logs --tail 100 relogio` (o Redis fora do ar é o mais comum: conferir
+   `docker compose ps redis`; se ele caiu, `docker compose up -d redis` primeiro).
+3. Reiniciar: `docker compose restart relogio`. Se a peça nem existir (apagada), subir de novo com os mesmos perfis de
+   sempre: `docker compose --profile demo --profile telegram up -d relogio`.
+4. Conferir: em até 1 minuto a Visão geral volta a mostrar o "Último giro" do relógio. Fora do Docker (só em
+   desenvolvimento), o relógio é `python -m app.jobs.runner`.
+
 ## 5. Ainda a decidir para o servidor (de antes)
 
 - Depósito de fotos na nuvem (R2 público) para as fotos saírem no WhatsApp (`FOTOS_DEPOSITO=nuvem`, A7 do raio-x).

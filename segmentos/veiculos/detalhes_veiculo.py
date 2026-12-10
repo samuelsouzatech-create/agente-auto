@@ -35,4 +35,6 @@ def detalhes_veiculo(id_veiculo: int,
     from app.estoque import ler_ficha
     from segmentos.veiculos.ficha import linhas_para_o_assistente
     linhas = linhas_para_o_assistente(ler_ficha(dict(c), loja_id=loja_id))
-    return texto + ("\n" + "\n".join(linhas) if linhas else "")
+    if not linhas:                    # M10 OB5 (item 5): sem ficha cadastrada, não oferecer "ficha técnica"
+        return texto + "\nSem ficha técnica cadastrada pela loja: não ofereça ficha técnica deste carro."
+    return texto + "\n" + "\n".join(linhas)

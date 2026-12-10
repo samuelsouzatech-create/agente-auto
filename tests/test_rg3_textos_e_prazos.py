@@ -44,11 +44,11 @@ def _ler(sql, args=()):
 
 # ================================================================== 1. textos dos modelos
 NOVOS = {
-    "retomada_alternativa": "Oi, {nome}! Aqui é o {agente}, da {loja}. Aquele carro que você viu já foi vendido, mas temos um {carro} bem parecido. Quer dar uma olhada?",
-    "retomada_geral": "Oi, {nome}! Aqui é o {agente}, da {loja}. Passando para saber se você ainda está procurando carro. Se quiser, te ajudo a encontrar uma opção no nosso estoque.",
-    "reativacao_contato": "Oi, {nome}! Aqui é o {agente}, da {loja}. Faz um tempo que a gente não conversa. Se estiver pensando em comprar ou trocar de carro, posso te mostrar as opções que temos hoje.",
-    "pos_venda_troca": "Oi, {nome}! Aqui é o {agente}, da {loja}. Já pensou em trocar o {carro}? Se quiser, te mostro algumas opções do nosso estoque.",
-    "reativacao_cliente": "Oi, {nome}! Aqui é o {agente}, da {loja}. Faz um tempo desde a compra do {carro}. Como ele está? Se pensar em trocar, é só me chamar.",
+    "retomada_alternativa": "Oi, {nome}! Aqui é {agente}, da {loja}. Aquele carro que você viu já foi vendido, mas temos um {carro} bem parecido. Quer dar uma olhada?",
+    "retomada_geral": "Oi, {nome}! Aqui é {agente}, da {loja}. Passando para saber se você ainda está procurando carro. Se quiser, te ajudo a encontrar uma opção no nosso estoque.",
+    "reativacao_contato": "Oi, {nome}! Aqui é {agente}, da {loja}. Faz um tempo que a gente não conversa. Se estiver pensando em comprar ou trocar de carro, posso te mostrar as opções que temos hoje.",
+    "pos_venda_troca": "Oi, {nome}! Aqui é {agente}, da {loja}. Já pensou em trocar o {carro}? Se quiser, te mostro algumas opções do nosso estoque.",
+    "reativacao_cliente": "Oi, {nome}! Aqui é {agente}, da {loja}. Faz um tempo desde a compra do {carro}. Como ele está? Se pensar em trocar, é só me chamar.",
 }
 
 

@@ -282,8 +282,8 @@ NIVEL_DO_CAMPO: dict[str, str] = {
     "envio_real.pos_venda": ESSENCIAL,
     "envio_real.reativacao": ESSENCIAL,
     # --- Chamado (handoff)
-    "handoff.reaviso_min": QUANDO_PEDE,           # não estava na lista do pedido (chamado esperando vendedor)
-    "handoff.gestor_min": QUANDO_PEDE,            # não estava na lista do pedido
+    "handoff.reaviso_min": AVANCADO,              # M10 OB5 (09/12/2026): reaviso do chamado
+    "handoff.gestor_min": AVANCADO,               # M10 OB5 (09/12/2026): aviso ao gestor
     "handoff.fechar_parado_h": AVANCADO,
     "handoff.assumido_reaviso_min": AVANCADO,     # vendedor sumido 10
     "handoff.assumido_gestor_min": AVANCADO,      # vendedor sumido 20
@@ -325,8 +325,8 @@ NIVEL_DO_CAMPO: dict[str, str] = {
     "instagram.whatsapp_da_loja": QUANDO_PEDE,        # não estava na lista do pedido
     "instagram.prazo_mesmo_cliente_dias": AVANCADO,   # não estava na lista do pedido (regra do "mesmo cliente")
     # --- Custos, Dados
-    "custos.teto_diario_llm": QUANDO_PEDE,        # não estava na lista do pedido
-    "dados.retencao_dias": QUANDO_PEDE,           # não estava na lista do pedido
+    "custos.teto_diario_llm": AVANCADO,           # M10 OB5 (09/12/2026): teto diário de IA
+    "dados.retencao_dias": AVANCADO,              # M10 OB5 (09/12/2026): retenção de dados
     # --- Experiência
     "experiencia.dias_padrao": ESSENCIAL,
     "experiencia.cutucada": QUANDO_PEDE,          # não estava na lista do pedido
@@ -417,8 +417,8 @@ NOTAS_ASSUNTO = {
     PLANO_E_LIMITES: "O que a loja contratou e os limites de uso. Só o operador altera.",
 }
 
-_CONFIRMAR_CLIENTE = "O cliente confirmou estes valores (tira a marca 'a confirmar')"
-_CONFIRMAR_CONTRATO = "Confirmado no contrato (tira a marca 'a confirmar')"
+_CONFIRMAR_CLIENTE = "Confirmado com a loja"        # M10 OB5: um texto só para a caixinha
+_CONFIRMAR_CONTRATO = "Confirmado com a loja"
 
 
 def _exigir_assunto(assunto: str) -> str:

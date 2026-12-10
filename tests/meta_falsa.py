@@ -41,6 +41,15 @@ class MetaFalsa:
             if not self._token_ok(request):
                 return JSONResponse({"error": {"message": "Invalid OAuth access token", "code": 190}}, 400)
             corpo = await request.json()
+            # M10 OB5: o MESMO formato da Meta real em cada canal.
+            #   WhatsApp Cloud API: {"messaging_product": "whatsapp", "contacts": [...], "messages": [{"id": "wamid..."}]}
+            #   Instagram (Graph API, Send API): {"recipient_id": "...", "message_id": "..."}
+            if corpo.get("messaging_product") == "whatsapp":
+                mid = f"wamid.falso-{len(self.pedidos) + 1}"
+                self.pedidos.append({"tipo": "messages", "conta": alvo, "corpo": corpo, "message_id": mid})
+                para = str(corpo.get("to") or "")
+                return {"messaging_product": "whatsapp", "contacts": [{"input": para, "wa_id": para}],
+                        "messages": [{"id": mid}]}
             mid = f"mid-falso-{len(self.pedidos) + 1}"
             self.pedidos.append({"tipo": "messages", "conta": alvo, "corpo": corpo, "message_id": mid})
             para = corpo.get("recipient", {})

@@ -29,6 +29,7 @@ Depois que a IA responde, o texto passa por estes passos, NESTA ordem (cada um �
     24. frase_de_oferta         a guarda tirou a pergunta e não sobrou nenhuma nem ação gravada
                                 (M7 V2: vale também com chamado aberto, fora de assunto sério)
     25. proximo_passo           M7 V2: resposta que abre ou cita o chamado termina com um próximo passo
+    26. taxa_da_simulacao       M10 OB5: houve simulação e a resposta não mostra a taxa -> a frase pronta da ferramenta
 (Maratona 8, OC1: esta lista foi conferida com PASSOS, abaixo; teste em tests/test_oc1_relogio_e_travas.py.)
 
 Mudar a ordem muda o comportamento: um passo novo entra AQUI, com nome, no lugar certo.
@@ -386,6 +387,28 @@ def proximo_passo(c: Contexto) -> None:
         c.ferramentas.append("guarda_proximo_passo")
 
 
+def taxa_da_simulacao(c: Contexto) -> None:
+    """M10 OB5 (item 4): se o turno simulou e a resposta não mostra a taxa usada, entra a frase pronta da ferramenta
+    (valor financiado, taxa ao mês, prazo, parcela e o aviso de estimativa), antes da pergunta final."""
+    from langchain_core.messages import ToolMessage
+    from tools.simular_financiamento import frase_pronta_do_turno
+    achada = frase_pronta_do_turno(m.content for m in c.do_turno
+                                   if isinstance(m, ToolMessage) and m.name == "simular_financiamento")
+    if not achada or not c.resposta:
+        return
+    frase, taxa = achada
+    if taxa and taxa in c.resposta:
+        return
+    partes = [p for p in c.resposta.split("\n\n") if p.strip()]
+    if len(partes) > 1 and partes[-1].rstrip().endswith("?"):
+        partes.insert(len(partes) - 1, frase)
+    else:
+        partes.append(frase)
+    c.resposta = "\n\n".join(partes)
+    c.avisar("GUARDA: a simulação não mostrava a taxa; entrou a frase pronta da ferramenta.")
+    c.ferramentas.append("guarda_taxa")
+
+
 PASSOS = (
     texto_interno,
     abertura_seca,               # M7 V2: sem "Entendido." seco no começo
@@ -412,6 +435,7 @@ PASSOS = (
     despedida,                   # M7 V2 (R3): sem "fico à disposição" se o cliente não se despediu
     frase_de_oferta,
     proximo_passo,               # M7 V2 (A5, A6): depois do chamado, um próximo passo sem a equipe
+    taxa_da_simulacao,           # M10 OB5: a simulação mostra sempre a taxa (frase pronta da ferramenta)
 )
 
 

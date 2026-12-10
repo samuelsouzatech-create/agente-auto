@@ -459,3 +459,13 @@ def vendido_na_loja(carro: dict) -> dict | None:
         return None
     return {"motivo": carro.get("vendido_na_loja_motivo") or "", "quando": carro["vendido_na_loja_em"],
             "quem": carro.get("vendido_na_loja_por") or ""}
+
+
+def tem_ficha(carro: dict, *, loja_id) -> bool:
+    """M10 OB5 (item 5): a loja preencheu ALGUM campo da ficha deste item? Sem ficha, o assistente não oferece
+    "ficha técnica" (a ferramenta avisa; o prompt principal não muda)."""
+    try:
+        ficha = ler_ficha(dict(carro or {}), loja_id=loja_id)
+    except Exception:
+        return False
+    return any(v not in (None, "") for v in (ficha or {}).values())

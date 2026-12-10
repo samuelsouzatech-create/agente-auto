@@ -25,8 +25,14 @@ SECOES = (
     )),
     ("Financiamento", (
         "Taxa de juros ao mês que a loja usa para simular.",
-        "Entrada mínima, em reais ou em porcentagem do valor do carro.",
+        "Entrada mínima, em porcentagem do valor do carro (é o que o sistema aceita).",
         "Prazos aceitos (por exemplo 12, 24, 36, 48 e 60 meses).",
+    )),
+    ("Canais", (                                  # M10 OB5 (09/12/2026)
+        "Número do WhatsApp da loja e se ele usa o app WhatsApp Business.",
+        "Quem tem acesso à conta da Meta (Facebook) da loja.",
+        "Instagram da loja e se é conta profissional.",
+        "O celular da loja disponível no dia da implantação, para receber o código de confirmação.",
     )),
     ("Estoque", (
         "Planilha do estoque no modelo abaixo (uma linha por carro).",

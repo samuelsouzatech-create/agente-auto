@@ -99,17 +99,27 @@ def test_e_experiencia(sistema, pagina):
     acoes = [l["acao"] for l in s.consulta("SELECT acao FROM registro_acoes WHERE loja_id = ? AND acao LIKE 'experiencia_%' "
                                            "ORDER BY id", (loja,))]
     assert acoes == ["experiencia_iniciar", "experiencia_prorrogar", "experiencia_converter"], acoes
+    # M10 OB5 (item 7): uma experiência por loja. A tela diz e o servidor recusa começar outra.
+    pagina.get_by_text("Não dá para começar outro").wait_for()
+    assert pagina.get_by_role("button", name="Começar hoje").count() == 0
+    from app.experiencia import ExperienciaInvalida
+    with banco.como_sistema("e2e"), como("Operador Implantacao", "operador", "painel"):
+        with pytest.raises(ExperienciaInvalida, match="já teve o período de experiência"):
+            experiencia.iniciar(loja)
     pagina.goto(f"{s.operador.url}/lojas/{loja}/registro")
     for rotulo in ("Começou a experiência", "Prorrogou a experiência", "Converteu a experiência em cliente"):
         pagina.get_by_text(rotulo).filter(visible=True).first.wait_for()
 
-    # --- encerrar: na loja do texto colado (a tela não recomeça a experiência de uma loja que já teve uma)
-    outra = s.consulta("SELECT id FROM lojas WHERE nome = 'Loja E2E Texto Colado'")[0]["id"]
+    # --- encerrar: numa outra loja (a do texto colado, do cenário a2; sem ela, uma loja nova só para isto)
+    achada = s.consulta("SELECT id FROM lojas WHERE nome = 'Loja E2E Texto Colado'")
     from app.estado_loja import colocar_no_ar
+    from app.lojas import criar_loja
     with banco.como_sistema("e2e: preparar"), como("Bateria e2e (script)", "operador", "painel"):
+        outra = achada[0]["id"] if achada else criar_loja("Loja E2E Encerrar")
         colocar_no_ar(outra)
     pagina.goto(f"{s.operador.url}/lojas/{outra}/experiencia")
     pagina.get_by_role("button", name="Começar hoje").click()
+    pagina.get_by_role("button", name="Encerrar", exact=True).wait_for()
     daqui = (agora_utc() + timedelta(days=30)).astimezone(__import__("zoneinfo").ZoneInfo("America/Recife"))
 
     def _quando(j):
