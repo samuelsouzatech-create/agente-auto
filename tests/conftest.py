@@ -219,6 +219,17 @@ def deposito_de_fotos_temporario(monkeypatch, tmp_path_factory):
 
 
 @pytest.fixture(autouse=True)
+def limite_por_cliente_isolado(monkeypatch):
+    """SE6: o contador de respostas por cliente (app/limites_ia.py) usa um Redis falso NOVO em cada teste. Os
+    testes repetem os mesmos números de cliente; com o Redis de verdade a contagem passava de um teste a outro."""
+    import fakeredis
+    from app import limites_ia
+    falso = fakeredis.FakeRedis(decode_responses=True)
+    monkeypatch.setattr(limites_ia, "FABRICA_REDIS", lambda: falso)
+    yield falso
+
+
+@pytest.fixture(autouse=True)
 def modo_sistema_dos_testes():
     """SE3: como o webhook e o relógio, o processo dos testes declara o modo sistema (vê todas as
     lojas). A API do painel marca a loja da sessão em cada pedido, por cima disso. Os testes da

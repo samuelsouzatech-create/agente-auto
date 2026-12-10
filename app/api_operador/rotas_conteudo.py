@@ -11,7 +11,7 @@ from __future__ import annotations
 from datetime import date
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from app.entrada_estrita import EntradaEstrita
 
 from app import conhecimento as kn
 from app import registro_leitura as rl
@@ -33,7 +33,7 @@ SEM_INDICE = ("O texto foi gravado, mas o assistente ainda não consegue consult
               "do assistente\".")
 
 
-class Documento(BaseModel):
+class Documento(EntradaEstrita):
     titulo: str = ""
     texto: str = ""
 
@@ -42,7 +42,7 @@ class DocumentoEditado(Documento):
     versao: dict
 
 
-class Versao(BaseModel):
+class Versao(EntradaEstrita):
     versao: dict
 
 

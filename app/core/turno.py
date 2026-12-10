@@ -79,6 +79,7 @@ from app.redis_lock import adquirir_lock_esperando
 from app.segmentos import NomesDoMotorEDosRamos, gancho, ramo_da_loja_id
 from app.utils import extrair_texto, mensagens_do_turno
 from tools import acionar_handoff
+from app import limites_ia
 from app.log import logger as _logger   # N3: registro técnico (logs/leo.log)
 
 NOMES_CANAIS = {"whatsapp": "WhatsApp", "telegram": "Telegram",
@@ -469,6 +470,14 @@ def _turno(loja_id: int, canal: str, lead_id: str, texto: str, *,
         salvar_mensagem(lead_id, "leo", fixa, canal=canal, loja_id=loja_id)
         return ResultadoTurno(texto=fixa, handoff_aberto=True)
 
+    # SE6: limite de respostas por cliente e teto diário de IA. Estourou: sem IA (texto fixo uma vez por janela).
+    parar, fixo = limites_ia.antes_da_ia(loja_id, canal, lead_id)
+    if parar:
+        if not fixo:
+            return ResultadoTurno(silenciado=True)
+        salvar_mensagem(lead_id, "leo", fixo, canal=canal, loja_id=loja_id)
+        return ResultadoTurno(texto=fixo, handoff_aberto=True)
+
     texto_para_leo = com_contexto_do_periodo_fora(texto, perdidas)
     if texto_para_leo != texto:
         print(f"{rotulo} Léo volta à conversa sabendo de {len(perdidas)} mensagem(ns) da equipe/cliente.")
@@ -540,6 +549,7 @@ def _turno(loja_id: int, canal: str, lead_id: str, texto: str, *,
         print(f"{rotulo} Enviando {len(midias)} foto(s).")
 
     salvar_mensagem(lead_id, "leo", resposta, canal=canal, loja_id=loja_id)
+    limites_ia.contar(loja_id, lead_id)              # SE6: uma resposta da IA para o limite por cliente
 
     msgs_servico = (len(dividir_em_bolhas(resposta)) + len(midias)
                     if canal in CANAIS_COBRADOS else 0)
@@ -685,7 +695,8 @@ def falso_dono_ativo(loja_id: int, lead_id: str) -> bool:
         return False
 
 
-MOTIVO_PROMESSA = "Léo disse ao cliente que a equipe vai confirmar ou falar com ele."
+# SE6 (decisão do analista, 10/12/2026): motivo "promessa sem chamado" (o código abre o chamado que faltou).
+MOTIVO_PROMESSA = "Promessa sem chamado: o Léo disse ao cliente que a equipe vai confirmar ou falar com ele."
 
 
 def motivo_do_chamado_do_ramo(texto: str, loja_id: int) -> tuple[str, str] | None:
@@ -1033,6 +1044,8 @@ def _turno_imagem(loja_id: int, canal: str, lead_id: str, imagem: bytes,
     if estado_do_handoff(lead_id, loja_id) == "humano_assumiu":
         salvar_mensagem(lead_id, "cliente", "[foto]", canal=canal, tipo="imagem", loja_id=loja_id)
         return ResultadoTurno(silenciado=True)
+    if limites_ia.ia_bloqueada(loja_id, lead_id):       # SE6: nem lê a foto (a leitura é uma chamada de IA)
+        return _turno(loja_id, canal, lead_id, "[foto]", grafo=grafo, tipo="imagem")
 
     rotulo = _rotulo(canal, loja_id)
     leitura = imagens.ajustar_pela_legenda((leitor or imagens.ler_imagem)(imagem, mime), legenda)

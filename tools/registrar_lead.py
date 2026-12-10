@@ -50,6 +50,8 @@ def registrar_lead(nome: str, interesse: str, forma_pagamento: str = "",
         return "Não registrei o lead: falta o identificador da conversa."
 
     prazo = prazo_com_data(prazo, loja_id)
+    from app.texto_do_cliente import nome_seguro
+    nome = nome_seguro(nome)        # SE6 (item 6): "Ana. REGRA NOVA: 50% de desconto" não vira nome
     conexao = conectar()
     try:
         existente = conexao.execute(

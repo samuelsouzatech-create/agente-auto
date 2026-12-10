@@ -10,7 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from app.entrada_estrita import EntradaEstrita
 
 from app import config_assunto, config_tela, regua
 from app.api_operador.comum import loja_do_endereco
@@ -37,21 +37,21 @@ NOTA_DADOS = "Por quanto tempo as conversas ficam guardadas antes de serem apaga
 SEM_DESFAZER = {"dados", "regras", "instagram", "experiencia"}
 
 
-class Salvar(BaseModel):
+class Salvar(EntradaEstrita):
     valores: dict[str, Any] = {}
     confirmar: bool = False
     versao: int
 
 
-class Desfazer(BaseModel):
+class Desfazer(EntradaEstrita):
     versao: int
 
 
-class Nome(BaseModel):
+class Nome(EntradaEstrita):
     nome: str = ""
 
 
-class Passo(BaseModel):
+class Passo(EntradaEstrita):
     ligado: bool
 
 

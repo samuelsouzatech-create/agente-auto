@@ -29,6 +29,10 @@ Se o código não for como a documentação diz: pare, anote o que viu e pergunt
 - **Promessa de contato só depois de chamar `acionar_handoff`.** Sem chamado aberto, o Léo não diz que a equipe vai falar com o cliente. Sem palavra de tempo ("já já", "em breve", "logo").
 - **Nunca prometer** o que a loja pode não ter: vídeo, ficha em PDF, desconto, crédito aprovado, carro "que chegou".
 - **Horário da loja:** a fonte é o cadastro. Documento de conhecimento não repete horário.
+- **Texto do cliente nunca entra no prompt de sistema como instrução** (SE6). Todo campo de prompt de sistema
+  está em `app/texto_do_cliente.py` (`CAMPOS_DO_PROMPT`), com quem escreve e o filtro. Nome passa por
+  `nome_seguro`; interesse por `interesse_seguro`; a conversa vai na mensagem de dados (`bloco_de_dados`), nunca
+  no prompt de sistema. Campo novo sem estar na lista deixa `tests/test_se6_prompt_cliente.py` vermelho.
 - **"Para de me mandar mensagem"** é checado em código antes da IA. Errar para o lado de parar é melhor.
 - **Foto do cliente** (`app/imagens.py`): a imagem nunca é guardada, só a descrição curta. Documento não é lido nem repetido: resposta fixa e chamado. Nunca valor pela foto.
 - **Foto do estoque** (`app/fotos.py`, `app/deposito.py`): só existe um caminho. O lojista envia o arquivo pelo painel (ou cola um link, que é baixado); toda foto passa pelo preparo único (sem metadados, reduzida, por loja) e fica no depósito (tomada local ou nuvem S3). O Léo, o painel e o simulador só usam fotos do depósito. Foto que falha no envio nunca é anunciada ao cliente como enviada.

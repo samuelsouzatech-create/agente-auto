@@ -87,3 +87,39 @@ def ler_execucoes(limite: int = 50) -> list[dict]:
         except ValueError:
             continue
     return saida
+
+
+# SE6 (item 7, decisão do Samuel e do analista, 10/12/2026): o execucoes.jsonl guarda 90 dias. As linhas mais
+# antigas saem (o relógio confere junto com o prazo de guarda dos dados, a cada 6 h). O prazo final é do
+# advogado (anotado no diário SE6).
+DIAS_EXECUCOES = 90
+
+
+def limpar_execucoes_antigas(agora=None, dias: int = DIAS_EXECUCOES, **_) -> dict:
+    """Apaga do execucoes.jsonl as linhas com 'criado_em' mais velho que `dias`. Linha sem data legível fica.
+    Reescreve num arquivo novo e troca de uma vez (nada pela metade). Devolve {"apagadas": n}."""
+    from datetime import timedelta
+    caminho = caminho_execucoes()
+    if not os.path.exists(caminho):
+        return {"apagadas": 0}
+    limite = (agora or datetime.now(timezone.utc)) - timedelta(days=dias)
+    ficam, apagadas = [], 0
+    with open(caminho, "r", encoding="utf-8") as arquivo:
+        for linha in arquivo:
+            try:
+                quando = datetime.fromisoformat(str(json.loads(linha).get("criado_em") or "").replace("Z", "+00:00"))
+                if quando.tzinfo is None:
+                    quando = quando.replace(tzinfo=timezone.utc)
+            except (ValueError, AttributeError):
+                ficam.append(linha)
+                continue
+            if quando < limite:
+                apagadas += 1
+            else:
+                ficam.append(linha)
+    if apagadas:
+        novo = caminho + ".novo"
+        with open(novo, "w", encoding="utf-8") as arquivo:
+            arquivo.writelines(ficam)
+        os.replace(novo, caminho)
+    return {"apagadas": apagadas}

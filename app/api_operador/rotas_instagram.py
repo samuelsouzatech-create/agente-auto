@@ -7,7 +7,7 @@ comentários é o assunto "instagram" da Configuração (rotas_config), salvo co
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from app.entrada_estrita import EntradaEstrita
 
 from app import instagram_painel as ip
 from app.api_operador.comum import loja_do_endereco
@@ -18,7 +18,7 @@ PRECISA_DA_CONTA = ("Para funcionar de verdade falta a conta da Meta: o app apro
                     "endereço do webhook cadastrado lá. Até lá, tudo aqui foi testado com um servidor falso da Meta.")
 
 
-class Legenda(BaseModel):
+class Legenda(EntradaEstrita):
     legenda: str = ""
 
 

@@ -347,4 +347,4 @@ def test_descricao_do_pos_processamento_tem_os_26_passos_na_ordem():
     from app.core import pos_processamento as pp
     descritos = _re.findall(r"^\s+\d+\.\s+(\w+)", pp.__doc__, flags=_re.M)
     assert descritos == [f.__name__ for f in pp.PASSOS]
-    assert len(descritos) == 26   # M10 OB5: + taxa_da_simulacao
+    assert len(descritos) == 27   # M10 OB5: + taxa_da_simulacao; SE6: + desconto_na_resposta

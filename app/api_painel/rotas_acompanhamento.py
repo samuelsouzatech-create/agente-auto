@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Response
-from pydantic import BaseModel
+from app.entrada_estrita import EntradaEstrita
 
 from banco import conectar
 from app import bloqueios, pausa
@@ -34,11 +34,11 @@ BLOQUEIO_NAO_ENCONTRADO = "Não encontramos esse bloqueio."
 router = APIRouter(tags=["Acompanhamento"])
 
 
-class PausarEntrada(BaseModel):
+class PausarEntrada(EntradaEstrita):
     motivo: str = ""
 
 
-class BloqueioEntrada(BaseModel):
+class BloqueioEntrada(EntradaEstrita):
     lead: str = ""
     tipo: str = ""
     passo: Optional[int] = None

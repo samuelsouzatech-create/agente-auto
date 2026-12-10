@@ -499,3 +499,23 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
   botão próprio "Escolher arquivo"; triângulo de traço (lucide-react) nos avisos. (13) "O que pedir à loja" ganha a
   seção Canais; entrada mínima só em porcentagem. (14) Painel do cliente com as fontes pelo npm (@fontsource), sem
   link do Google; nada mais muda nele. O prompt principal do Léo não muda. Próxima migração livre: 35.
+- 10/12/2026, Merge do OB5 e do SE5 e bloco SE6 (decisões de segurança do Samuel e do analista): (1) Limite por
+  cliente, por loja: no máximo 30 respostas do Léo por hora e 100 por dia (chaves `custos.respostas_cliente_hora` e
+  `custos.respostas_cliente_dia`, grupo Avançado, só o operador). Passou: o cliente recebe UMA vez por janela "Vou
+  pedir para a equipe continuar com você por aqui.", a IA não é chamada para esse número até a janela virar, a equipe
+  ganha um chamado "limite de mensagens" (no máximo 1 por dia por cliente) e o operador é avisado; a fala do cliente
+  continua gravada e o vendedor responde normal. Contador no Redis com expiração, sem texto. (2) Teto diário de IA que
+  PARA: `custos.teto_diario_llm` (padrão US$ 3 por loja) e teto geral de todas as lojas (US$ 15, só o operador, na
+  tela Custos e preços, com o gasto de hoje ao lado, Registro e Desfazer). Chegou: o mesmo texto fixo até a virada do
+  dia, as mensagens automáticas pausam, o operador é avisado no painel e no Telegram (1 aviso por dia). (3) Login: 20
+  erros em 1 hora na mesma conta (somando origens) travam a conta por 15 minutos e avisam o operador; "Esqueci a
+  senha" continua e a senha nova destrava; a mensagem do login é a mesma em todos os casos. (4) Guarda de saída de
+  desconto (%, "condição especial", "consigo fazer por", brinde, "abaixo do preço"): texto seguro e chamado; juros,
+  entrada e a frase da simulação passam. (5) Promessa de contato sem chamado: o código abre o chamado (motivo
+  "Promessa sem chamado"). (6) Texto do cliente nunca entra no prompt de sistema como instrução (inventário com
+  filtro por campo e catraca; regra no CLAUDE.md). (7) `execucoes.jsonl` guarda 90 dias (prazo final: advogado); log
+  do Docker 10 MB x 5 em todos os serviços; Postgres com log de erro curto e sem o comando. (8) Entradas das APIs do
+  painel e do operador recusam campo a mais. (9) Foto por link: prazo total de 20 s e sem proxy do ambiente; mídia da
+  Meta só de domínio oficial da Meta (lista conferida no bloco da Meta real). (11) Custos: "Dias incompletos" vira
+  "Usos sem preço". Git: a `main` recebe merge só depois da validação do analista, sempre com --no-ff e tag. O
+  prompt principal do Léo não muda. Migração 35 usada (configuração geral do sistema). Próxima migração livre: 36.

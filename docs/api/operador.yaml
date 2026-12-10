@@ -1192,6 +1192,35 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/CsrfInvalido"}
         "422": {$ref: "#/components/responses/Recusado"}
+  /custos/teto-geral:
+    post:
+      tags: [Custos e preços]
+      summary: "Mudar o teto diário de IA de todas as lojas (SE6; vai ao Registro, com Desfazer)"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/TetoGeralNovo"}}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Custos"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
+  /custos/teto-geral/desfazer:
+    post:
+      tags: [Custos e preços]
+      summary: "Desfazer a última mudança do teto geral"
+      parameters:
+        - {$ref: "#/components/parameters/Csrf"}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Custos"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "422": {$ref: "#/components/responses/Recusado"}
   /custos/precos/{preco_id}:
     parameters:
       - {name: preco_id, in: path, required: true, schema: {type: integer}}
@@ -2814,7 +2843,30 @@ components:
         moedas: {type: array, items: {type: string}}
         hoje: {type: string, format: date}
         lojas_para_escolher: {type: array, items: {$ref: "#/components/schemas/OpcaoSimples"}}
+        teto_geral: {$ref: "#/components/schemas/TetoGeral"}
         mensagem: {type: string}
+    TetoGeral:
+      description: "SE6: teto diário de IA de todas as lojas (US$), com o gasto de hoje e o Desfazer."
+      type: object
+      required: [valor, valor_texto, padrao, gasto_hoje, gasto_hoje_texto, atingido, ajuda, desfazer]
+      properties:
+        valor: {type: number}
+        valor_texto: {type: string}
+        padrao: {type: number}
+        gasto_hoje: {type: number}
+        gasto_hoje_texto: {type: string}
+        atingido: {type: boolean}
+        ajuda: {type: string}
+        desfazer:
+          type: [object, "null"]
+          required: [quem, quando, volta_para_texto]
+          properties: {quem: {type: [string, "null"]}, quando: {type: [string, "null"]}, volta_para_texto: {type: string}}
+    TetoGeralNovo:
+      type: object
+      required: [valor]
+      additionalProperties: false
+      properties:
+        valor: {type: number}
     DozeMeses:
       type: object
       required: [meses]

@@ -41,6 +41,9 @@ FORMATOS = {"JPEG", "PNG", "WEBP", "HEIF"}
 PREFIXO = "deposito:"
 NOME = re.compile(r"^[A-Za-z0-9_-]{20,64}\.jpg$")
 TEMPO_LINK_S = 10.0
+# SE6 (item 9): prazo TOTAL do download (o tempo acima vale por etapa; um servidor que manda um byte por vez
+# ficava preso). Passou de 20 s: recusa. E o download não usa proxy do ambiente (trust_env=False).
+PRAZO_TOTAL_LINK_S = 20.0
 MAX_REDIRECIONAMENTOS = 3
 
 MSG_NAO_E_IMAGEM = "Esse arquivo não é uma foto. Use uma foto em JPG, PNG, WebP ou HEIC (iPhone)."
@@ -267,11 +270,20 @@ def _conferir_link(url: str) -> None:
 def _baixar_link(url: str, transporte=None) -> bytes:
     """Baixa a foto de um link https público, com tempo e tamanho limite. Segue no máximo
     MAX_REDIRECIONAMENTOS, conferindo cada destino. 'transporte' existe para os testes."""
+    import time
+
     import httpx
     atual = str(url or "").strip()
-    with httpx.Client(transport=transporte, timeout=TEMPO_LINK_S, follow_redirects=False,
+    prazo = time.monotonic() + PRAZO_TOTAL_LINK_S
+
+    def no_prazo():
+        if time.monotonic() > prazo:
+            raise FotoRecusada(MSG_LINK)
+
+    with httpx.Client(transport=transporte, timeout=TEMPO_LINK_S, follow_redirects=False, trust_env=False,
                       headers={"User-Agent": "leo-painel-fotos/1.0"}) as cliente:
         for _ in range(MAX_REDIRECIONAMENTOS + 1):
+            no_prazo()
             _conferir_link(atual)
             try:
                 with cliente.stream("GET", atual) as r:
@@ -287,6 +299,7 @@ def _baixar_link(url: str, transporte=None) -> bytes:
                         raise FotoRecusada(MSG_GRANDE)
                     dados = bytearray()
                     for pedaco in r.iter_bytes():
+                        no_prazo()
                         dados.extend(pedaco)
                         if len(dados) > MAX_BYTES:
                             raise FotoRecusada(MSG_GRANDE)

@@ -12,7 +12,7 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from app.entrada_estrita import EntradaEstrita
 
 from app import bloqueios, pausa
 from app import painel_envios as pe
@@ -45,22 +45,22 @@ def _rotulo_do_estado(estado: str, agente: str) -> str:
             "humano_assumiu": "Com vendedor"}.get(estado, estado)
 
 
-class Texto(BaseModel):
+class Texto(EntradaEstrita):
     texto: str = ""
 
 
-class Venda(BaseModel):
+class Venda(EntradaEstrita):
     item_id: int
     data_venda: str
     forma: str
     meses: int = 0
 
 
-class Motivo(BaseModel):
+class Motivo(EntradaEstrita):
     motivo: str = ""
 
 
-class Bloqueio(BaseModel):
+class Bloqueio(EntradaEstrita):
     lead_id: str
     tipo: str
     passo: int | None = None

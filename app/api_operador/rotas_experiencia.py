@@ -6,7 +6,7 @@ não dá para medir). O que fica ligado durante a experiência é o assunto "exp
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from app.entrada_estrita import EntradaEstrita
 
 from app import experiencia as ex
 from app.api_operador.comum import loja_do_endereco
@@ -25,15 +25,15 @@ ENCERRAR = ("Encerrar pausa os envios automáticos agora e desliga o atendimento
             "tiveram resposta nas últimas 2 horas continuam até acabar.")
 
 
-class Iniciar(BaseModel):
+class Iniciar(EntradaEstrita):
     dias: int | None = None
 
 
-class Prorrogar(BaseModel):
+class Prorrogar(EntradaEstrita):
     dias: int = 0
 
 
-class Encerrar(BaseModel):
+class Encerrar(EntradaEstrita):
     dia: str = ""
     hora: str = ""
 

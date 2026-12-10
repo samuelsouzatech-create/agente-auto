@@ -31,7 +31,8 @@ NOTAS_GRUPO = {
     "Remarketing": "Pode configurar desde já. Os envios começam na Etapa 2.",
     "Pós-venda": "Pode configurar desde já. O pós-venda começa na Etapa 2.",
     "Instagram": "Pode configurar desde já. O Instagram chega na Etapa 3.",
-    "Custos": "Teto de gasto com IA por dia. O alerta automático por Telegram chega no Bloco 7B.",
+    "Custos": "Teto de gasto com IA por dia e limite de respostas por cliente. Ao chegar no teto, o assistente "
+              "para de responder até a virada do dia e o operador é avisado.",
     "Dados": "Prazo de guarda das conversas, a definir com o advogado.",
     "Experiência": "Durante o período de experiência a loja atende clientes reais. Aqui fica o que pode sair "
                    "sozinho nesse período. Só o operador altera.",
@@ -199,9 +200,15 @@ CAMPOS: tuple[Campo, ...] = (
     Campo("instagram.whatsapp_da_loja", "WhatsApp da loja (para o link)", "texto", "Instagram"),
     Campo("instagram.prazo_mesmo_cliente_dias", "Juntar Instagram e WhatsApp do mesmo cliente por até "
           "quantos dias", "inteiro", "Instagram"),
-    Campo("custos.teto_diario_llm", "Teto diário de gasto com IA (alerta, R$)",
-          "decimal_opcional", "Custos", "Vazio = sem teto. Definido depois de medir.",
+    Campo("custos.teto_diario_llm", "Teto diário de gasto com IA (US$)",
+          "decimal", "Custos", "Ao chegar nele, o assistente para de responder nesta loja até a virada do dia "
+          "(responde uma mensagem fixa) e as mensagens automáticas pausam. O operador é avisado.",
           dono="operador"),
+    Campo("custos.respostas_cliente_hora", "Respostas do assistente por cliente, por hora", "inteiro", "Custos",
+          "Passou disso, o cliente recebe uma mensagem fixa, a equipe ganha um chamado e o assistente só volta "
+          "a responder esse cliente quando a hora virar.", dono="operador"),
+    Campo("custos.respostas_cliente_dia", "Respostas do assistente por cliente, por dia", "inteiro", "Custos",
+          "O mesmo limite, contado no dia da loja.", dono="operador"),
     Campo("experiencia.dias_padrao", "Dias da experiência", "inteiro", "Experiência",
           "Quantos dias vale o período de experiência quando ele começa. Entre 1 e 90.", dono="operador"),
     Campo("experiencia.cutucada", "Cutucada durante a experiência", "sim_nao", "Experiência",
@@ -326,6 +333,8 @@ NIVEL_DO_CAMPO: dict[str, str] = {
     "instagram.prazo_mesmo_cliente_dias": AVANCADO,   # não estava na lista do pedido (regra do "mesmo cliente")
     # --- Custos, Dados
     "custos.teto_diario_llm": AVANCADO,           # M10 OB5 (09/12/2026): teto diário de IA
+    "custos.respostas_cliente_hora": AVANCADO,    # SE6: limite por cliente (30 por hora)
+    "custos.respostas_cliente_dia": AVANCADO,     # SE6: limite por cliente (100 por dia)
     "dados.retencao_dias": AVANCADO,              # M10 OB5 (09/12/2026): retenção de dados
     # --- Experiência
     "experiencia.dias_padrao": ESSENCIAL,

@@ -88,6 +88,10 @@ async def _responder_audio(canal: CanalTelegram, entrada) -> None:
     # P7c: loja em teste e não é número de teste: nem baixa nem transcreve (custo).
     if porta_fechada(loja_id, CANAL, chat_id):
         return
+    from app.limites_ia import ia_bloqueada
+    if ia_bloqueada(loja_id, chat_id):             # SE6: limite ou teto de IA: nem baixa nem transcreve (custo)
+        await _responder(canal, chat_id, "[áudio]")
+        return
     _log.info(f"[Telegram][loja {loja_id}] Cliente {id_no_console(chat_id, CANAL)} mandou um áudio. Transcrevendo...")
     texto = None
     try:

@@ -77,6 +77,7 @@ CANAL_PARADO = "canal_parado"
 RELOGIO_PARADO = "relogio_parado"
 RECUSADA = "mensagem_recusada"
 SEM_VENDA = "sem_venda"
+TETO_IA = "teto_ia"                      # SE6: teto diário de IA atingido (a loja ou todas)
 
 # Situação de cada canal na tabela (5A)
 CANAL_OK, CANAL_POUCOS, CANAL_SILENCIO = "ok", "poucos dados", "parado"
@@ -444,10 +445,18 @@ def alertas(lojas: list[dict], saude_atual: dict | None = None) -> list[dict]:
         lista.append(_alerta(VERMELHO, RELOGIO_PARADO, None,
                              "Relógio parado. Reinicie a peça 'relogio' no servidor. Avisos de chamado, alerta de "
                              "gasto e retomadas não estão rodando."))
+    geral = False
     for d in lojas:
         if not d["ativo"]:
             continue
         nome, loja_id = d["nome"], d["loja_id"]
+        parada = _ia_parada(loja_id)                          # SE6: teto diário de IA
+        if parada == "teto_loja":
+            lista.append(_alerta(VERMELHO, TETO_IA, loja_id,
+                                 f"{nome}: chegou no teto diário de IA. O assistente parou de responder nesta loja "
+                                 "até a virada do dia (a equipe recebe os chamados) e as mensagens automáticas "
+                                 "pausaram."))
+        geral = geral or parada == "teto_geral"
         if d["esperando_vermelho"]:
             lista.append(_alerta(VERMELHO, CLIENTE_ESPERANDO, loja_id,
                                  f"{nome}: {d['esperando_vermelho']} cliente(s) esperando vendedor "
@@ -479,8 +488,22 @@ def alertas(lojas: list[dict], saude_atual: dict | None = None) -> list[dict]:
                                  f"{nome} (em teste): {d['recusadas']} mensagem(ns) de cliente real "
                                  f"recusada(s) nas últimas {cfg.RECUSA_JANELA_H} h. Confira se falta "
                                  "cadastrar um número de teste ou se a loja já devia estar no ar."))
+    if geral:
+        lista.append(_alerta(VERMELHO, TETO_IA, None,
+                             "Todas as lojas chegaram no teto diário de IA. O assistente parou de responder até a "
+                             "virada do dia. O teto geral fica em Custos e preços."))
     ordem = {VERMELHO: 0, AMARELO: 1}
     return sorted(lista, key=lambda a: ordem.get(a["nivel"], 2))
+
+
+def _ia_parada(loja_id) -> str | None:
+    """SE6: 'teto_loja', 'teto_geral' ou None. Erro = sem alerta (a visão geral nunca quebra por isto)."""
+    try:
+        from app.limites_ia import motivo_da_parada
+        from app.lojas import carregar_loja
+        return motivo_da_parada(carregar_loja(loja_id))
+    except Exception:
+        return None
 
 
 def _texto_envios(d: dict) -> str:

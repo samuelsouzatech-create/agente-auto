@@ -14,7 +14,15 @@
 # Perfis (COMPOSE_PROFILES no .env): "demo" liga o simulador (usa a IA de verdade);
 # "telegram" liga o bot do Telegram (canal real). Sem perfil, nenhum dos dois sobe.
 
+# SE6 (item 7): log de cada serviço com teto: 5 arquivos de 10 MB (o mais velho sai). Vale para TODOS.
+x-log: &log
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
 x-leo: &leo
+  logging: *log
   build:
     context: .
   image: leo-app:dk1
@@ -49,6 +57,10 @@ services:
   postgres:
     image: postgres:17.12
     restart: unless-stopped
+    logging: *log
+    # SE6 (item 7): o log de erro do banco não mostra o comando nem os valores (só a mensagem curta).
+    # Vem pelo comando do serviço: não precisa recriar o volume.
+    command: ["postgres", "-c", "log_error_verbosity=terse", "-c", "log_min_error_statement=panic"]
     environment:
       POSTGRES_USER: leo
       POSTGRES_DB: leo
@@ -68,6 +80,7 @@ services:
   redis:
     image: redis:7.4.7-alpine
     restart: unless-stopped
+    logging: *log
     environment:
       REDIS_SENHA: ${REDIS_SENHA:?coloque REDIS_SENHA no .env}
       REDISCLI_AUTH: ${REDIS_SENHA}
@@ -230,6 +243,7 @@ services:
       additional_contexts:
         tela: ${TELA_PASTA:-../leo-painel-web}
     image: leo-porteiro:dk1
+    logging: *log
     restart: unless-stopped
     environment:
       LEO_DOMINIO: ${LEO_DOMINIO:-localhost}

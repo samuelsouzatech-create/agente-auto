@@ -47,6 +47,7 @@ from app.interesse import pode_contatar, situacao_do_lead
 from app.janela import janela_aberta
 from app.lojas import PADROES, Loja, carregar_loja, modulo_ativo
 from app.relogio import agora_utc, dia_local, do_banco, fuso, hora_local, para_banco
+from app.limites_ia import automaticas_paradas     # SE6: teto diário de IA pausa as automáticas
 from app.templates import (
     ModeloInexistente, ModeloInvalido, ValoresFaltando, categoria_para_custo,
     modelo_aprovado, modelo_conforme_o_nome, modelo_do_segmento, preencher,
@@ -366,7 +367,7 @@ def rodar_pos_venda(agora: datetime | None = None, *, envio_real: bool | None = 
     for loja_id in (lojas or _ids_lojas_ativas()):
         try:
             loja = carregar_loja(loja_id)
-            if not loja.ativo or not modulo_ativo(loja, "pos_venda") or pausado(loja_id):
+            if not loja.ativo or not modulo_ativo(loja, "pos_venda") or pausado(loja_id) or automaticas_paradas(loja, agora):
                 continue
             if em_sombra(loja_id):          # L9: loja em sombra não manda nada
                 continue

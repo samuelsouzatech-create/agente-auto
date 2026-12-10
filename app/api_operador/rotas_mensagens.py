@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, File, Form, UploadFile
 from fastapi.responses import Response
-from pydantic import BaseModel
+from app.entrada_estrita import EntradaEstrita
 
 from app import base_pos_venda, importacao, pausa, reativacao
 from app import mensagens_automaticas as ma
@@ -42,13 +42,13 @@ CAMPOS_DA_BASE = {"telefone": "Telefone", "nome": "Nome", "carro": "Carro", "dat
 MAX_PREVIA = 50
 
 
-class Fila(BaseModel):
+class Fila(EntradaEstrita):
     meses: int = reativacao.MESES_PADRAO
     publico: str = "todos"
     maximo: int = 50
 
 
-class Confirmacao(BaseModel):
+class Confirmacao(EntradaEstrita):
     confirmar: bool = False
 
 

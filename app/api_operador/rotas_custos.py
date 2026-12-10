@@ -9,8 +9,9 @@ from __future__ import annotations
 from datetime import date
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from app.entrada_estrita import EntradaEstrita
 
+from app import config_sistema
 from app import custos_precos as cp
 from app.api_operador.dependencias import ator, exigir_csrf, operador_logado
 from app.api_operador.erros import ErroApi, recusado
@@ -19,12 +20,16 @@ from app.precos import MOEDAS, PrecoInvalido
 router = APIRouter(tags=["Custos e preços"])
 
 
-class Mes(BaseModel):
+class Mes(EntradaEstrita):
     ano: int
     mes: int
 
 
-class Preco(BaseModel):
+class TetoGeral(EntradaEstrita):
+    valor: float = 0.0
+
+
+class Preco(EntradaEstrita):
     item: str = ""
     valor: float = 0.0
     moeda: str = ""
@@ -67,7 +72,27 @@ def _visao(ano: int | None, mes: int | None) -> dict:
         "itens_de_preco": [{"valor": c, "rotulo": t, "moeda": m} for c, t, m in cp.itens_de_preco()],
         "moedas": list(MOEDAS), "hoje": cp.hoje_brasilia().isoformat(),
         "lojas_para_escolher": [{"valor": str(i), "rotulo": n} for i, n in cp.opcoes_de_loja()],
+        "teto_geral": _teto_geral(),
     }
+
+
+def _teto_geral() -> dict:
+    """SE6: o teto diário de IA de todas as lojas (US$), com o gasto de hoje ao lado e o Desfazer."""
+    from app import limites_ia
+    from app.relogio import agora_utc
+    valor = config_sistema.teto_geral_usd()
+    gasto = limites_ia.gasto_ia_usd_de_todas(agora_utc())
+    desfazer = config_sistema.o_que_desfazer()
+    return {"valor": valor, "valor_texto": f"US$ {valor:.2f}".replace(".", ","),
+            "padrao": config_sistema.PADROES[config_sistema.TETO_GERAL],
+            "gasto_hoje": round(gasto, 4), "gasto_hoje_texto": f"US$ {gasto:.2f}".replace(".", ","),
+            "atingido": gasto >= valor,
+            "ajuda": ("Somando todas as lojas. Ao chegar nele, o assistente para de responder em todas as lojas até "
+                      "a virada do dia (horário de Brasília) e as mensagens automáticas pausam. O teto de cada loja "
+                      "fica em Configuração > Avançado."),
+            "desfazer": ({"quem": desfazer["quem"], "quando": desfazer["quando"],
+                          "volta_para_texto": f"US$ {float(desfazer['volta_para']):.2f}".replace(".", ",")}
+                         if desfazer else None)}
 
 
 @router.get("/custos")
@@ -121,3 +146,26 @@ def apagar_preco(preco_id: int, sessao: dict = Depends(exigir_csrf)):
     texto = (f"Preço apagado. {r['recalculados']} registro(s) de custo recalculado(s)." if r["apagado"]
              else "Esse preço já tinha sido apagado.")
     return {**_visao(None, None), "mensagem": texto}
+
+
+@router.post("/custos/teto-geral")
+def alterar_teto_geral(entrada: TetoGeral, sessao: dict = Depends(exigir_csrf)):
+    """SE6: muda o teto diário de IA de todas as lojas (vai ao Registro, com Desfazer)."""
+    with ator(sessao):
+        try:
+            r = config_sistema.alterar_teto_geral(entrada.valor)
+        except config_sistema.ValorInvalido as erro:
+            raise ErroApi("invalido", campos={"valor": str(erro)}) from None
+        except config_sistema.SoOperadorSistema as erro:
+            raise recusado(erro) from None
+    return {**_visao(None, None), "mensagem": f"Teto geral salvo: US$ {r['depois']:.2f}.".replace(".", ",", 1)}
+
+
+@router.post("/custos/teto-geral/desfazer")
+def desfazer_teto_geral(sessao: dict = Depends(exigir_csrf)):
+    with ator(sessao):
+        try:
+            r = config_sistema.desfazer_teto_geral()
+        except (config_sistema.NadaParaDesfazer, config_sistema.SoOperadorSistema) as erro:
+            raise recusado(erro) from None
+    return {**_visao(None, None), "mensagem": f"Teto geral voltou para US$ {r['depois']:.2f}.".replace(".", ",", 1)}

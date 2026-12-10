@@ -10,7 +10,7 @@ Rotas de acesso (C2a): login, logout, eu e trocar-senha.
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Request, Response
-from pydantic import BaseModel
+from app.entrada_estrita import EntradaEstrita
 
 import banco
 from banco import conectar
@@ -24,12 +24,12 @@ MAX_EMAIL = 254
 router = APIRouter(prefix="/auth", tags=["Acesso"])
 
 
-class LoginEntrada(BaseModel):
+class LoginEntrada(EntradaEstrita):
     email: str = ""
     senha: str = ""
 
 
-class TrocarSenhaEntrada(BaseModel):
+class TrocarSenhaEntrada(EntradaEstrita):
     senha_atual: str = ""
     senha_nova: str = ""
 
@@ -118,11 +118,11 @@ def trocar_senha(entrada: TrocarSenhaEntrada, request: Request,
 # ------------------------------------------------------------ C2f: criar e recuperar senha
 # As duas rotas são públicas (sem sessão e sem CSRF), como o login.
 
-class EsqueciSenhaEntrada(BaseModel):
+class EsqueciSenhaEntrada(EntradaEstrita):
     email: str = ""
 
 
-class CriarSenhaEntrada(BaseModel):
+class CriarSenhaEntrada(EntradaEstrita):
     token: str = ""
     senha_nova: str = ""
 

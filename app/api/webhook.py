@@ -171,6 +171,10 @@ async def processar_mensagem(numero: str, texto: str, id_audio: str = None,
         # P7c: loja em teste e não é número de teste: nem transcreve (custo).
         if porta_fechada(loja_id, CANAL, numero):
             return
+        from app.limites_ia import ia_bloqueada
+        if ia_bloqueada(loja_id, numero):          # SE6: limite ou teto de IA: nem transcreve (custo)
+            texto, id_audio = "[áudio]", None
+    if id_audio:
         _log.info(f"[WhatsApp][loja {loja_id}] Cliente {id_no_console(numero, CANAL)} mandou um áudio. Transcrevendo...")
         try:
             texto = await transcrever_audio(id_audio, loja_id=loja_id)

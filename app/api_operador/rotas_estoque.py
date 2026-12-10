@@ -13,7 +13,7 @@ from typing import List
 
 from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
 from fastapi.responses import Response
-from pydantic import BaseModel
+from app.entrada_estrita import EntradaEstrita
 
 from app import deposito as _deposito
 from app import estoque
@@ -36,7 +36,7 @@ NAO_ENCONTRADO = "Item não encontrado nesta loja."
 TIPO_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
-class Item(BaseModel):
+class Item(EntradaEstrita):
     valores: dict = {}
     status: str = "disponivel"
     fotos: str = ""
@@ -46,29 +46,29 @@ class ItemEditado(Item):
     versao: dict
 
 
-class Ficha(BaseModel):
+class Ficha(EntradaEstrita):
     ficha: dict = {}
 
 
-class Motivo(BaseModel):
+class Motivo(EntradaEstrita):
     motivo: str = ""
 
 
-class Texto(BaseModel):
+class Texto(EntradaEstrita):
     texto: str = ""
 
 
-class LinhaParaConfirmar(BaseModel):
+class LinhaParaConfirmar(EntradaEstrita):
     linha: int = 0
     valores: dict = {}
 
 
-class Confirmar(BaseModel):
+class Confirmar(EntradaEstrita):
     origem: str = "planilha"
     linhas: List[LinhaParaConfirmar] = []
 
 
-class Nomes(BaseModel):
+class Nomes(EntradaEstrita):
     nomes: List[str] = []
 
 
