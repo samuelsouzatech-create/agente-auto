@@ -171,6 +171,10 @@ def iniciar(loja_id, *, dias: int | None = None, agora: datetime | None = None) 
     antes = _linha(loja_id)
     if antes and antes["situacao"] == EM_ANDAMENTO:
         raise ExperienciaInvalida("Esta loja já está em experiência.")
+    if antes and antes["situacao"] in (CONVERTIDA, ENCERRADA):     # M10 OB5 (09/12/2026): uma experiência por loja
+        como = "virou cliente" if antes["situacao"] == CONVERTIDA else "foi encerrada"
+        raise ExperienciaInvalida(f"Esta loja já teve o período de experiência (ele {como}). "
+                                  "Não dá para começar outro.")
     dias = int(dias or loja.get("experiencia.dias_padrao") or 14)
     if not 1 <= dias <= MAX_PRORROGAR:
         raise ExperienciaInvalida(f"Use de 1 a {MAX_PRORROGAR} dias.")

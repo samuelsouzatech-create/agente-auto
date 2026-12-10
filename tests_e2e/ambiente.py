@@ -137,6 +137,7 @@ class Sistema:
         import banco
         banco.criar_tabelas()                 # migra (dono) e prepara o usuário do app (leo_app)
         banco.declarar_sistema("bateria e2e (webhook e relógio deste processo)")
+        self._precos_ficticios()
         self._falsos()
         from app.api_operador.main import app as api_operador
         from app.api_painel.main import app as api_painel
@@ -145,6 +146,16 @@ class Sistema:
         self.operador = EmLinha(Porteiro(TELAS / "operador", [("/api/operador", api_operador)]), "operador").ligar()
         self.lojista = EmLinha(Porteiro(TELAS / "lojista", [("/api/v1", api_painel)]), "lojista").ligar()
         self.pecas += [self.webhook, self.operador, self.lojista]
+
+    @staticmethod
+    def _precos_ficticios():
+        """M10 OB5 (item 15): preço FICTÍCIO da IA no banco temporário da bateria, para o custo (Custos e relatório da
+        experiência) não sair R$ 0,00. Nada disso vai para o banco de uso."""
+        import banco
+        from app import precos
+        with banco.como_sistema("bateria e2e: preço fictício da IA"):
+            for item, valor in (("ia.entrada", 0.25), ("ia.saida", 1.50), ("ia.audio", 0.50), ("cambio.usd_brl", 5.00)):
+                precos.cadastrar_preco(item, valor, "2026-01-01")
 
     def _falsos(self):
         from app import avisos, conhecimento, importar_estoque

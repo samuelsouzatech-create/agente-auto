@@ -54,7 +54,8 @@ from app.modo_envio import real_para
 from app.custos import Uso, registrar_uso, uso_das_mensagens
 from app.guarda_politica import sem_emoji, tirar_texto_interno
 from app.filtro_remarketing import (acao_inventada, fato_inventado, preco_fora,
-                                    precos_da_conversa, precos_do_estoque, repete_toque)
+                                    parecido_com_a_cutucada, precos_da_conversa, precos_do_estoque,
+                                    repete_toque)
 from app.elegibilidade import Decisao, avaliar, candidatos, elegiveis
 from app.lojas import PADROES, TETO_TOQUES_REMARKETING, Loja, carregar_loja, modulo_ativo
 from app.relogio import agora_utc, do_banco, hora_local, para_banco
@@ -198,7 +199,7 @@ Como escrever:
 - Não ofereça vídeo nem material que não existe.
 - Não diga prazo nem palavra de tempo ("já já", "em breve", "logo").
 - {_orientacao(toque, dados)}{_bloco_do_dia(dados)}{_bloco_das_ofertas(loja)}
-- Escreva só a mensagem, sem aspas.{_bloco_do_vendedor(historico)}{_bloco_dos_anteriores(dados)}
+- Escreva só a mensagem, sem aspas.{_bloco_do_vendedor(historico)}{_bloco_dos_anteriores(dados)}{_bloco_da_cutucada(dados)}
 
 Nome do cliente: {dados['nome'] or 'não informado'}
 Interesse anotado: {dados['interesse'] or '-'}
@@ -269,6 +270,21 @@ def _bloco_dos_anteriores(dados: dict) -> str:
     return ("\n- PROIBIDO repetir a abertura (as primeiras palavras, ex.: \"Oi, tudo bem?\") e a "
             "pergunta final das retomadas que você já mandou. Comece de outro jeito e termine "
             "de outro jeito (ou sem pergunta).\n\nRetomadas que você já mandou:\n" + linhas)
+
+
+def _bloco_da_cutucada(dados: dict) -> str:
+    """M10 OB5 (item 3): o 1º toque vê a cutucada que já saiu e traz OUTRO ângulo (não repete oferta nem estrutura)."""
+    cutucada = (dados.get("cutucada") or "").strip()
+    if not cutucada:
+        return ""
+    linhas = (f'\n- Depois da conversa você já mandou esta cutucada: "{cutucada[:300]}". NÃO repita a oferta nem o '
+              'jeito dela (ex.: se ela perguntou "fotos ou visita?", não pergunte de novo "fotos ou visita?"). '
+              "Traga outro ângulo: que o carro continua disponível, um test-drive, ou uma dúvida específica da "
+              "conversa.")
+    if dados.get("cutucada_parecida"):
+        linhas += (f'\n- A sua tentativa anterior ficou parecida demais com a cutucada: "{dados["cutucada_parecida"][:300]}". '
+                   "Escreva diferente: outra abertura, outra oferta e outra pergunta final.")
+    return linhas
 
 
 def _texto_da_ia(resposta) -> str:
@@ -604,21 +620,50 @@ def _extra_da_alternativa(dados: dict) -> dict | None:
     return {"alternativa_de": dados["carro"]} if dados.get("alternativa") else None
 
 
+def cutucada_desta_conversa(loja_id: int, lead_id: str, canal: str) -> str:
+    """M10 OB5 (item 3): o texto da cutucada que saiu (ou foi simulada) depois da última fala do cliente, ou ""."""
+    conexao = conectar()
+    try:
+        linha = conexao.execute(
+            "SELECT c.texto FROM remarketing_cutucadas c WHERE c.loja_id = ? AND c.lead_id = ? AND c.canal = ? "
+            "AND c.estado IN ('enviado', 'simulado') AND c.texto IS NOT NULL AND c.criado_em >= COALESCE(("
+            "SELECT MAX(m.criado_em) FROM mensagens m WHERE m.loja_id = c.loja_id AND m.lead_id = c.lead_id "
+            "AND m.direcao = 'cliente'), '') ORDER BY c.id DESC LIMIT 1", (loja_id, lead_id, canal)).fetchone()
+    finally:
+        conexao.close()
+    return str(linha["texto"]) if linha else ""
+
+
 def _mensagem_livre(loja, d, agora, dados, *, real, redator, enviador) -> str:
     anteriores = _toques_anteriores(loja.id, d.lead_id, d.canal, d.toque, d.ciclo)
-    dados = {**dados, "toques_anteriores": anteriores,
+    cutucada = cutucada_desta_conversa(loja.id, d.lead_id, d.canal) if d.toque == 1 else ""
+    dados = {**dados, "toques_anteriores": anteriores, "cutucada": cutucada,
              **contexto_do_dia(loja, _ultima_conversa(loja.id, d.lead_id, d.canal), d.toque, agora)}
-    try:
-        bruto, uso = redator(loja, d.lead_id, d.canal, d.toque, dados,
-                             _historico(loja.id, d.lead_id, d.canal))
-    except Exception as erro:
-        print(f"[Remarketing][loja {loja.id}] IA falhou ({type(erro).__name__}); usando texto reserva.")
-        bruto, uso = "", Uso()
     historico = _historico(loja.id, d.lead_id, d.canal)
     # M7 V3: valor que só o vendedor disse não é repetido pelo Léo (só os da ficha e do cliente).
     permitidos = (precos_da_conversa([m for m in historico if m.get("direcao") != "vendedor"])
                   | precos_do_estoque(loja.id, dados))
-    texto, origem = _limpar_texto(bruto, permitidos, loja), "ia"
+    uso_total = Uso()
+
+    def _escrever(dados_da_vez):
+        nonlocal uso_total
+        try:
+            bruto, uso = redator(loja, d.lead_id, d.canal, d.toque, dados_da_vez,
+                                 _historico(loja.id, d.lead_id, d.canal))
+        except Exception as erro:
+            print(f"[Remarketing][loja {loja.id}] IA falhou ({type(erro).__name__}); usando texto reserva.")
+            bruto, uso = "", Uso()
+        uso_total = uso_total + uso if isinstance(uso, Uso) else uso_total
+        return _limpar_texto(bruto, permitidos, loja)
+
+    texto, origem = _escrever(dados), "ia"
+    if texto and cutucada and parecido_com_a_cutucada(texto, cutucada):     # M10 OB5: gera de novo UMA vez
+        print(f"[Remarketing][loja {loja.id}] 1º toque parecido demais com a cutucada; escrevendo de novo.")
+        texto = _escrever({**dados, "cutucada_parecida": texto})
+        if texto and parecido_com_a_cutucada(texto, cutucada):
+            print(f"[Remarketing][loja {loja.id}] Ainda parecido com a cutucada; usando reserva.")
+            texto = ""
+    uso = uso_total
     if texto and repete_toque(texto, anteriores):          # L10: igual a um toque anterior
         print(f"[Remarketing][loja {loja.id}] Texto da IA repetia um toque anterior; usando reserva.")
         texto = ""

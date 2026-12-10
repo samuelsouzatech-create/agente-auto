@@ -2,7 +2,7 @@
   "slug": "dados",
   "titulo": "Dados",
   "nota": "Por quanto tempo as conversas ficam guardadas antes de serem apagadas.",
-  "texto_confirmar": "Valores confirmados com a loja ou no contrato (tira a marca 'a confirmar')",
+  "texto_confirmar": "Confirmado com a loja",
   "versao": 0,
   "aviso_avancado": "Decisão de produto; mude só com motivo.",
   "ultima_alteracao": null,
@@ -20,7 +20,7 @@
       "a_confirmar": false,
       "so_operador": false,
       "grupo": "Dados",
-      "nivel": "quando_pede",
+      "nivel": "avancado",
       "personalizado": false,
       "valor_padrao": ""
     }

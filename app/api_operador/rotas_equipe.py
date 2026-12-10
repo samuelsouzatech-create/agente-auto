@@ -183,7 +183,7 @@ def ligar_canal(loja_id: int, entrada: CanalNovo, sessao: dict = Depends(exigir_
                             permitir_mover=False)
         except (CanalDeOutraLoja, ValueError) as erro:
             raise recusado(erro) from None
-    return {**_canais(loja), "mensagem": "Canal ligado. Agora cole o token dele."}
+    return {**_canais(loja), "mensagem": "Canal ligado. Agora cole a chave (token) dele."}
 
 
 @router.put("/lojas/{loja_id}/canais/{canal_id}/token")

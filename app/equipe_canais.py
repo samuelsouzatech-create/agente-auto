@@ -204,7 +204,7 @@ def guardar_token_do_canal(loja_id, canal_id: int, token: str) -> str:
         raise TokenRecusado("O cofre do servidor ainda não está ligado. Fale com quem cuida do servidor.")
     cofre.guardar_token(loja_id, canal["tipo"], canal["id_externo"], token)
     registrar("token_guardado_no_cofre", loja_id, None, {"canal": canal["tipo"]}, alvo=f"canal:{canal_id}")
-    return "Token guardado no cofre. Ele não aparece de novo nesta tela."
+    return "Chave (token) guardada no cofre. Ela não aparece de novo nesta tela."   # M10 OB5 item 10
 
 
 def validar_canal_novo(tipo, id_externo, nome_chave) -> list[str]:

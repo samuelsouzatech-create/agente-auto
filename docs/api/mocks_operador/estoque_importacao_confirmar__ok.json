@@ -101,7 +101,7 @@
         "cambio": "Manual",
         "preco": 69900.0,
         "status": "disponivel",
-        "fotos": "deposito:loja-2/lT2MMnc7pE2z3MKzfkAhZqwzzAzpH29s.jpg"
+        "fotos": "deposito:loja-2/yWYEKHpKfu5V1bmPdqZ0QdViUbMV15EW.jpg"
       }
     },
     {
@@ -167,13 +167,13 @@
   ],
   "ultima_alteracao": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 10:19"
+    "quando": "hoje 21:53"
   },
   "desfazer": null,
   "ultima_importacao": {
     "quem": "Operador Exemplo",
     "origem": "planilha",
-    "quando": "hoje 10:19",
+    "quando": "hoje 21:53",
     "resumo": {
       "novos": 2,
       "alterados": 0,

@@ -88,4 +88,28 @@ def simular_financiamento(valor_carro: float, entrada: float, parcelas: int,
         texto += (f"\nAtenção: a entrada mínima desta loja é de {entrada_minima}% do valor do carro "
                   f"({formatar_brl(valor_carro * entrada_minima / 100)}). Avise o cliente que, com essa "
                   "entrada, a aprovação fica mais difícil, e que a equipe confirma as condições.")
+    # M10 OB5 (item 4): a frase pronta, com valor financiado, taxa, prazo, parcela e o aviso. O Léo mostra sempre
+    # a taxa (a guarda taxa_da_simulacao, em app/core/pos_processamento.py, confere).
+    texto += f"\n{MARCA_FRASE_PRONTA} {frase_pronta(valor_financiado, taxa, parcelas, parcela)}"
     return texto
+
+
+MARCA_FRASE_PRONTA = "Frase pronta para o cliente (use assim, sem tirar a taxa):"
+
+
+def frase_pronta(valor_financiado: float, taxa: float, parcelas: int, parcela: float) -> str:
+    return (f"Financiando {formatar_brl(valor_financiado)} em {parcelas} parcelas, com a taxa de {_percentual(taxa)} "
+            f"ao mês, a parcela fica em torno de {formatar_brl(parcela)}. É uma estimativa: as condições de verdade "
+            "dependem da análise de crédito.")
+
+
+def frase_pronta_do_turno(conteudos) -> tuple[str, str] | None:
+    """(frase pronta, taxa em texto) da ÚLTIMA simulação feita no turno, ou None."""
+    achada = None
+    for conteudo in conteudos:
+        for linha in str(conteudo or "").splitlines():
+            if linha.startswith(MARCA_FRASE_PRONTA):
+                frase = linha[len(MARCA_FRASE_PRONTA):].strip()
+                taxa = frase.split("com a taxa de ", 1)[1].split(" ao mês", 1)[0] if "com a taxa de " in frase else ""
+                achada = (frase, taxa)
+    return achada

@@ -437,6 +437,12 @@
     "status": "200",
     "tipo": "resposta"
   },
+  "experiencia_iniciar__ja_teve.json": {
+    "rota": "/lojas/{loja_id}/experiencia/iniciar",
+    "metodo": "post",
+    "status": "422",
+    "tipo": "erro"
+  },
   "experiencia_iniciar__ok.json": {
     "rota": "/lojas/{loja_id}/experiencia/iniciar",
     "metodo": "post",

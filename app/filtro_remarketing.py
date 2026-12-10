@@ -133,3 +133,36 @@ def repete_toque(texto: str, anteriores: list[str]) -> bool:
         if difflib.SequenceMatcher(None, novo, velho_n).ratio() > LIMITE_SEMELHANCA:
             return True
     return False
+
+
+# M10 OB5 (item 3): o 1º toque não repete a oferta nem a estrutura da cutucada que saiu antes.
+_OFERTAS = {
+    "fotos": re.compile(r"\bfotos?\b|\bimage(m|ns)\b"),
+    "visita": re.compile(r"\bvisita\w*|\bagend\w*|\bvir (aqui|ate|na loja)|\bpassar (aqui|na loja)"),
+    "test-drive": re.compile(r"\btest[\s-]?drive\b"),
+    "simulacao": re.compile(r"\bsimul\w*|\bparcel\w*|\bfinanc\w*"),
+    "ficha": re.compile(r"\bficha\b|\bdetalhes\b"),
+}
+SEMELHANCA_DA_FRASE = 0.60
+
+
+def ofertas_do_texto(texto: str) -> set[str]:
+    t = _normal(texto)
+    return {nome for nome, padrao in _OFERTAS.items() if padrao.search(t)}
+
+
+def _frases(texto: str) -> list[str]:
+    return [f for f in (x.strip() for x in re.split(r"(?<=[.!?])\s+", _normal(texto))) if len(f.split()) >= 4]
+
+
+def parecido_com_a_cutucada(texto: str, cutucada: str) -> bool:
+    """True se o texto repete a OFERTA da cutucada (oferece só o que ela já ofereceu, ex.: "fotos ou visita?") ou a
+    ESTRUTURA (alguma frase passa de 60% de semelhança com uma frase da cutucada)."""
+    import difflib
+    if not texto or not cutucada:
+        return False
+    novas, velhas = ofertas_do_texto(texto), ofertas_do_texto(cutucada)
+    if novas and novas <= velhas:
+        return True
+    return any(difflib.SequenceMatcher(None, a, b).ratio() > SEMELHANCA_DA_FRASE
+               for a in _frases(texto) for b in _frases(cutucada))

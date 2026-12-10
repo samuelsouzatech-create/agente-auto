@@ -32,7 +32,7 @@ def _form(pagina, botao: str):
 def _salvar(pagina, botao: str, confirmar: bool = True):
     form = _form(pagina, botao)
     if confirmar:
-        caixa = form.get_by_role("checkbox", name=re.compile(r"^(O cliente confirmou|Confirmado no contrato)"))
+        caixa = form.get_by_role("checkbox", name=re.compile(r"^Confirmado com a loja"))
         if not caixa.is_checked():
             caixa.check()
     with pagina.expect_response(lambda r: "/configuracao/" in r.url and r.request.method == "PUT") as resposta:
@@ -90,10 +90,10 @@ def test_a_implantacao_guiada_pela_tela(sistema, pagina, sem_409, tmp_path):
     pagina.get_by_label("Tipo de canal").select_option("whatsapp")
     pagina.get_by_label("Identificador do canal").fill(NUMERO_DA_LOJA)
     pagina.get_by_role("button", name="Ligar", exact=True).click()
-    pagina.get_by_role("button", name="Colar o token").click()
-    pagina.get_by_label("Token do canal").fill("EAAtokenFalsoDaBateriaE2E")
+    pagina.get_by_role("button", name="Colar a chave (token)").click()
+    pagina.get_by_label("Chave (token) do canal").fill("EAAtokenFalsoDaBateriaE2E")
     pagina.get_by_role("button", name="Guardar no cofre").click()
-    pagina.get_by_text("Token guardado no cofre").wait_for()
+    pagina.get_by_text("Chave (token) guardada no cofre").wait_for()
 
     # 4. Números de teste
     _passo(pagina, "Números de teste")
@@ -110,7 +110,7 @@ def test_a_implantacao_guiada_pela_tela(sistema, pagina, sem_409, tmp_path):
     pagina.get_by_role("heading", name="Estoque").wait_for()
     pagina.get_by_role("button", name="Importar", exact=True).click()
     janela = pagina.get_by_role("dialog", name="Importar estoque")
-    janela.get_by_label("Planilha").set_input_files(_arquivo("estoque-com-erros.xlsx", dados.planilha_xlsx(True),
+    janela.get_by_label("Planilha", exact=True).set_input_files(_arquivo("estoque-com-erros.xlsx", dados.planilha_xlsx(True),
                                                               "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
     previa = janela.get_by_role("table", name="Prévia da importação")
     previa.wait_for()
@@ -118,7 +118,7 @@ def test_a_implantacao_guiada_pela_tela(sistema, pagina, sem_409, tmp_path):
     assert "Incompleto" in texto_previa or "Com erro" in texto_previa, texto_previa
     assert "Preço inválido" in texto_previa, texto_previa          # o "barato" do Kwid
     ESTADO["previa_com_erros"] = texto_previa
-    janela.get_by_label("Planilha").set_input_files(_arquivo("estoque-corrigido.csv", dados.planilha_csv(False), "text/csv"))
+    janela.get_by_label("Planilha", exact=True).set_input_files(_arquivo("estoque-corrigido.csv", dados.planilha_csv(False), "text/csv"))
     pagina.wait_for_function("() => !document.body.innerText.includes('Preço inválido')")
     janela.get_by_role("button", name=re.compile(r"Gravar 10 linha")).click()
     pagina.get_by_text("10 carros").first.wait_for()
@@ -148,7 +148,7 @@ def test_a_implantacao_guiada_pela_tela(sistema, pagina, sem_409, tmp_path):
     pagina.goto(f"{s.operador.url}/lojas/{loja}/implantacao")
     _passo(pagina, "Plano, limites e envios")
     form = _form(pagina, "Salvar Plano e limites")
-    remarketing = form.get_by_role("checkbox", name=re.compile(r"^Remarketing"))
+    remarketing = form.get_by_role("checkbox", name=re.compile(r"^(Remarketing|Mensagens automáticas)"))
     if not remarketing.is_checked():
         remarketing.check()
     form.get_by_label(re.compile(r"^Limite mensal de envios")).fill("300")
@@ -264,7 +264,15 @@ def test_b_leo_usa_o_que_foi_importado(sistema):
     r3 = s.cliente_escreve(NUMERO_DA_LOJA, CLIENTE, "Simula o Corolla com 20 mil de entrada em 48 parcelas")
     print("[b] simulação ->", r3)
     simulacao = " ".join(r3)
-    assert "R$ 94.900" in simulacao and "1,99%" in simulacao, r3         # o preço do banco e a taxa da loja
+    # M10 OB5 (item 4): confere a PARCELA que a ferramenta calcula (com o preço do banco e a taxa 1,99% da loja),
+    # não a frase do modelo; e a taxa sempre aparece (frase pronta da ferramenta + guarda taxa_da_simulacao).
+    import banco
+    from tools.simular_financiamento import frase_pronta_do_turno, simular_financiamento
+    with banco.como_sistema("e2e: a conta da ferramenta"):
+        frase, taxa = frase_pronta_do_turno([simular_financiamento.func(94900, 20000, 48, loja_id=loja)])
+    parcela = frase.split("em torno de ", 1)[1].split(". ", 1)[0]
+    print("[b] parcela da ferramenta ->", parcela, taxa)
+    assert parcela in simulacao and taxa == "1,99%" and "1,99%" in simulacao, (parcela, r3)
     ESTADO["respostas_b"] = r1 + r2 + r3
     lead = s.consulta("SELECT lead_id FROM leads WHERE loja_id = ? AND lead_id = ?", (loja, CLIENTE))
     assert lead, "o cliente não virou lead"

@@ -342,9 +342,9 @@ def test_reativacao_com_cliente_sendo_atendido_fica_para_a_proxima(monkeypatch, 
 
 
 # ================================================================== 4. a descrição das guardas bate com a lista real
-def test_descricao_do_pos_processamento_tem_os_25_passos_na_ordem():
+def test_descricao_do_pos_processamento_tem_os_26_passos_na_ordem():
     import re as _re
     from app.core import pos_processamento as pp
     descritos = _re.findall(r"^\s+\d+\.\s+(\w+)", pp.__doc__, flags=_re.M)
     assert descritos == [f.__name__ for f in pp.PASSOS]
-    assert len(descritos) == 25
+    assert len(descritos) == 26   # M10 OB5: + taxa_da_simulacao

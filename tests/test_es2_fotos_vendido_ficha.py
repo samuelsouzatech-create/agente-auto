@@ -20,6 +20,7 @@ from langchain_core.messages import AIMessage, ToolMessage
 from PIL import Image
 
 import banco
+import app.core.turno  # noqa: F401  (M10 OB5: as guardas acham o turno em sys.modules; sozinho, ninguém o carregava)
 from app import estoque
 from app import fotos_em_massa as massa
 from app.ator import como

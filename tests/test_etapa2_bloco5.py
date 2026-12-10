@@ -279,7 +279,7 @@ def test_sem_nome_no_telegram_cumprimenta_sem_nome():
     _vender()
     env = EnviadorFalso()
     _rodar(enviador=env)
-    assert env.textos[0].startswith("Oi! Aqui é o Léo")
+    assert env.textos[0].startswith("Oi! Aqui é Léo")
 
 
 def test_problema_de_pos_venda_cancela_os_passos_futuros():

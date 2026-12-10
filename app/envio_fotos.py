@@ -49,6 +49,42 @@ def corrigir_texto(texto: str) -> str:
     return f"{corpo}\n\n{FRASE_FOTO_FALHOU}" if corpo else FRASE_FOTO_FALHOU
 
 
+# M10 OB5 (item 2): a frase que confirma o envio segue a quantidade que SAIU de fato (1 foto = "a foto").
+_FRASE_DE_ENVIO = re.compile(r"(?i)\b(envi|mand|segu|aqui est|pronto|olha)")
+_PLURAL_PARA_SINGULAR = (
+    (re.compile(r"\b([Aa])s fotos\b"), r"\1 foto"),
+    (re.compile(r"\b([Aa])lgumas fotos\b"), lambda m: ("U" if m.group(1) == "A" else "u") + "ma foto"),
+    (re.compile(r"\b([Uu])mas fotos\b"), r"\1ma foto"),
+    (re.compile(r"\b([Ss])eguem\b"), r"\1egue"),
+    (re.compile(r"\b([Ee])stão\b"), r"\1stá"),
+    (re.compile(r"\bfotos\b"), "foto"),
+    (re.compile(r"\bFotos\b"), "Foto"),
+)
+_SINGULAR_PARA_PLURAL = (
+    (re.compile(r"\b([Aa]) foto\b"), r"\1s fotos"),
+    (re.compile(r"\b([Uu])ma foto\b"), r"\1mas fotos"),
+    (re.compile(r"\b([Ss])egue\b"), r"\1eguem"),
+)
+
+
+def ajustar_numero_das_fotos(texto: str, enviadas: int) -> str:
+    """Só nas frases que confirmam o envio (enviei, mandei, segue, aqui está...), troca singular/plural pela
+    quantidade que saiu. O resto do texto fica como está."""
+    if not texto or enviadas < 1:
+        return texto or ""
+    trocas = _PLURAL_PARA_SINGULAR if enviadas == 1 else _SINGULAR_PARA_PLURAL
+    linhas = []
+    for linha in str(texto).split("\n"):
+        frases = re.split(r"(?<=[.!?])(\s+)", linha)
+        for i, frase in enumerate(frases):
+            if _FALA_DE_FOTO.search(_sem_acento(frase)) and _FRASE_DE_ENVIO.search(frase):
+                for de, para in trocas:
+                    frase = de.sub(para, frase)
+                frases[i] = frase
+        linhas.append("".join(frases))
+    return "\n".join(linhas)
+
+
 def _abrir_chamado(loja_id: int, lead_id: str, falhas: int, total: int) -> None:
     from tools.acionar_handoff import acionar_handoff
     acionar_handoff.func(motivo=MOTIVO_CHAMADO.format(falhas=falhas, total=total),
@@ -79,6 +115,11 @@ async def enviar_fotos_e_texto(*, loja_id: int, lead_id: str, texto: str | None,
             ok = False
         if not ok:
             falhas.append(ref)
+    if refs and not falhas and texto:
+        ajustado = ajustar_numero_das_fotos(texto, len(refs))
+        if ajustado != texto:
+            texto = ajustado
+            _corrigir_gravada(loja_id, lead_id, texto)        # o histórico guarda o que realmente saiu
     if falhas:
         texto = corrigir_texto(texto or "")
         _log.warning(f"[Fotos][loja {loja_id}] {len(falhas)} de {len(refs)} foto(s) não chegaram; "

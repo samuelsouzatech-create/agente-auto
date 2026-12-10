@@ -101,8 +101,8 @@ def test_dono_continua_no_codigo():
     assert all(c.dono == "operador" for c in campos_do_assunto(PLANO_E_LIMITES))
     for assunto in ("Identidade", "Atendimento", "Handoff", "Financiamento"):
         assert all(c.dono == "cliente" for c in campos_do_assunto(assunto))
-    assert "contrato" in texto_confirmar(PLANO_E_LIMITES)
-    assert "cliente" in texto_confirmar("Identidade")
+    assert texto_confirmar(PLANO_E_LIMITES) == "Confirmado com a loja"     # M10 OB5 item 10
+    assert texto_confirmar("Identidade") == "Confirmado com a loja"     # M10 OB5 item 10
 
 
 def test_textos_sem_termo_tecnico():

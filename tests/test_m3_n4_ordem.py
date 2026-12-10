@@ -18,7 +18,7 @@ def test_lista_unica_na_ordem_combinada():
         "texto_interno", "abertura_seca", "preco_inventado", "frases_proibidas", "regra_de_entrada", "risco_e_politica", "condicao_do_recado",
         "promessa_de_foto", "elogio_da_foto", "estado_sem_ficha", "agendamento", "chamado_pelo_codigo",
         "pos_venda_e_urgencia", "aviso_de_chamado", "falso_dono", "emoji", "palavra_de_tempo", "dia_de_reabertura", "fragmentos", "endereco_da_loja", "repeticoes", "nome_uma_vez",
-        "despedida", "frase_de_oferta", "proximo_passo"]
+        "despedida", "frase_de_oferta", "proximo_passo", "taxa_da_simulacao"]
     # N5: + palavra_de_tempo; N5b: + dia_de_reabertura, fragmentos; RG1: + endereco_da_loja;
     # M7 V2: + abertura_seca, despedida e proximo_passo
 

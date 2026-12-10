@@ -62,7 +62,8 @@ DESCONHECIDO, SEM_DADOS = "desconhecido", "sem_dados"
 EMOJI = {VERDE: "🟢", AMARELO: "🟡", VERMELHO: "🔴", DESCONHECIDO: "⚪", SEM_DADOS: "⚪"}
 NOMES = {"redis": "Redis (memória rápida)", "relogio": "Relógio (avisos e retomadas)",
          "webhook": "Receber mensagens", "ia": "IA (última hora)"}
-COMANDO_RELOGIO = "python -m app.jobs.runner"
+COMANDO_RELOGIO = "python -m app.jobs.runner"      # só para o passo a passo (docs/hospedagem_pendencias.md)
+REINICIAR_RELOGIO = "Reinicie a peça 'relogio' no servidor."   # M10 OB5: a tela não mostra comando de terminal
 
 # P7: o evento que o turno grava quando a loja em teste recusa uma mensagem.
 # Cópia de app/core/turno.EVENTO_RECUSADA (importar o turno aqui puxaria a IA);
@@ -165,7 +166,7 @@ def _item_relogio(cliente, agora: datetime) -> dict:
     except Exception:
         _logger("visao_geral").exception("Não consegui ler o sinal do relógio no Redis.")
         return _item("relogio", DESCONHECIDO, "Não deu para ler o sinal do relógio no Redis.")
-    ligar = f"Para ligar: {COMANDO_RELOGIO}"
+    ligar = REINICIAR_RELOGIO
     if sinal is None:
         return _item("relogio", VERMELHO, "Sem sinal: o relógio não está ligado.", [ligar])
     quando = sinal["quando"]
@@ -253,7 +254,7 @@ def saude(agora=None, cliente=None, canais_parados: int = 0) -> dict:
         itens = [
             _item("redis", VERMELHO, "Não responde. Ligue o Redis (Docker).",
                   ["O relógio não roda sem o Redis e não volta sozinho: depois de ligar "
-                   f"o Redis, ligue o relógio de novo com {COMANDO_RELOGIO}."]),
+                   f"o Redis, {REINICIAR_RELOGIO[0].lower()}{REINICIAR_RELOGIO[1:]}"]),
             _item("relogio", DESCONHECIDO, aviso),
             _item("webhook", DESCONHECIDO, aviso,
                   ["Só para informação: " + d for d in _detalhes_canais(ultimas, agora)]),
@@ -441,8 +442,8 @@ def alertas(lojas: list[dict], saude_atual: dict | None = None) -> list[dict]:
     lista = []
     if saude_atual and saude_atual["relogio"]["nivel"] == VERMELHO:
         lista.append(_alerta(VERMELHO, RELOGIO_PARADO, None,
-                             "Relógio parado: avisos de chamado, alerta de gasto e retomadas "
-                             f"não estão rodando. Ligue com: {COMANDO_RELOGIO}"))
+                             "Relógio parado. Reinicie a peça 'relogio' no servidor. Avisos de chamado, alerta de "
+                             "gasto e retomadas não estão rodando."))
     for d in lojas:
         if not d["ativo"]:
             continue

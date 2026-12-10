@@ -73,7 +73,7 @@ def consultar_estoque(marca: str = "", modelo: str = "", cor: str = "",
     # com mais, só o aviso de que ela existe. O que não está na ficha, o assistente não sabe.
     from app.estoque import ler_ficha
     from segmentos.veiculos.ficha import linhas_para_o_assistente
-    linhas, tem_ficha = [], False
+    linhas, tem_ficha, sem_ficha = [], False, []
     for c in carros:
         km_formatado = f"{c['km']:,}".replace(",", ".")
         linhas.append(
@@ -84,7 +84,12 @@ def consultar_estoque(marca: str = "", modelo: str = "", cor: str = "",
         da_ficha = linhas_para_o_assistente(ler_ficha(dict(c), loja_id=loja_id))
         if da_ficha and len(carros) <= FICHA_JUNTO_ATE:
             linhas.extend("  " + linha for linha in da_ficha)
+        elif not da_ficha:
+            sem_ficha.append(str(c["id"]))
         tem_ficha = tem_ficha or bool(da_ficha)
     if tem_ficha and len(carros) > FICHA_JUNTO_ATE:
         linhas.append("Há ficha da loja (laudo, IPVA, versão, opcionais): use detalhes_veiculo com o ID do carro.")
+    if sem_ficha:                     # M10 OB5 (item 5): sem ficha cadastrada, não oferecer "ficha técnica"
+        quais = "este carro" if len(carros) == 1 else "os carros de ID " + ", ".join(sem_ficha)
+        linhas.append(f"Sem ficha técnica cadastrada pela loja para {quais}: não ofereça ficha técnica.")
     return "Carros disponíveis:\n" + "\n".join(linhas)

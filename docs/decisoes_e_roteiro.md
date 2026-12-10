@@ -480,3 +480,22 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
   e relatório); página para imprimir "O que pedir à loja antes da implantação" e planilha modelo. (6) Uma rodada com
   o Gemini real só na parte JORNADA (teto US$ 0,50, parar em US$ 0,40). O Streamlit do operador continua (D3).
   O prompt do Léo não muda. Próxima migração livre: 34.
+- 09/12/2026, Merge da Maratona 10 e bloco OB5 (decisões do Samuel e do analista, acabamento antes do teste do
+  Samuel): (1) os modelos de mensagem não têm artigo fixo antes do nome do assistente, inclusive os *_sem_nome
+  ("Aqui é {agente}, da {loja}"). (2) A confirmação de foto usa singular ou plural pela quantidade que SAIU (pela
+  ferramenta e pela guarda do envio; o prompt principal não muda). (3) O 1º toque do relógio não repete a oferta nem a
+  estrutura da cutucada: o redator recebe o texto dela e traz outro ângulo; se ficar parecido, gera de novo 1 vez,
+  senão usa o texto reserva. (4) A simulação devolve a frase pronta (valor financiado, taxa ao mês, prazo, parcela e o
+  aviso de estimativa) e o Léo mostra sempre a taxa (guarda em código). (5) "Ficha técnica" só é oferecida se o carro
+  tiver ficha cadastrada (a ferramenta diz). (6) A Meta falsa dos testes responde no formato da Meta real; resposta
+  sem id = uma linha de aviso. (7) Uma experiência por loja: o servidor recusa começar outra numa loja que já teve uma
+  (convertida ou encerrada). (8) Visão geral: "Lojas ativas" e "No ar" não contam loja Encerrada; o relógio parado
+  diz "Relógio parado. Reinicie a peça 'relogio' no servidor." (o passo a passo fica em docs/hospedagem_pendencias.md).
+  (9) Reaviso do chamado, aviso ao gestor, teto diário de IA e retenção de dados passam a "avançado". (10) Glossário
+  único na tela do operador (operador/src/textos.ts): "Colar a chave (token)", "Ligação com a Meta", "Mensagem direta
+  (direct)", "Mensagens automáticas", "Volume de texto da IA"; "Redis (memória rápida)" fica; caixinha "Confirmado com
+  a loja"; "vale em até 1 minuto". (11) "Refazer a consulta" vira botão discreto (salvar já atualiza). (12) Situação só
+  com o selo atual nas listas; rótulos dos gráficos no tamanho do tema; Desativar/Apagar destrutivos com confirmação;
+  botão próprio "Escolher arquivo"; triângulo de traço (lucide-react) nos avisos. (13) "O que pedir à loja" ganha a
+  seção Canais; entrada mínima só em porcentagem. (14) Painel do cliente com as fontes pelo npm (@fontsource), sem
+  link do Google; nada mais muda nele. O prompt principal do Léo não muda. Próxima migração livre: 35.

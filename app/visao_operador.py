@@ -165,9 +165,11 @@ def visao_geral(agora: datetime | None = None, cliente=None) -> dict:
     gasto_hoje = _gasto_ia_hoje(agora)
     lojas = [_loja(d, alertas, gasto_hoje, experiencias, agora) for d in dados]
     ativas = [l for l in lojas if l["ativa"]]
+    # M10 OB5: loja com a experiência Encerrada não conta em "Lojas ativas" nem em "No ar"
+    contam = [l for l in ativas if not (l["experiencia"] and l["experiencia"]["estado"] == "encerrada")]
     numeros = {
-        "lojas": len(ativas),
-        "no_ar": sum(1 for l in ativas if l["situacao"] == vg.NO_AR),
+        "lojas": len(contam),
+        "no_ar": sum(1 for l in contam if l["situacao"] == vg.NO_AR),
         "em_teste": sum(1 for l in ativas if l["situacao"] == vg.EM_TESTE),
         "conversas_hoje": sum(l["conversas_hoje"] for l in ativas),
         "esperando": sum(l["esperando"] for l in ativas),
