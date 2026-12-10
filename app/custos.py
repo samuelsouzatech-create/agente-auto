@@ -179,7 +179,9 @@ def registrar_uso(loja_id: int, lead_id: str | None, canal: str, uso: Uso | None
         "custo_total": round(custo_ia + custo_meta, 6), "completo": completo,
         "ferramentas": lista, "latencia_ms": latencia_ms,
     }
-    logs.registrar_execucao(registro)
+    # SE5 (item 14): o arquivo de log não precisa do número do cliente (o banco já liga a execução ao cliente
+    # pelo execucao_id). Em canal real fica só o final; o simulador fica igual.
+    logs.registrar_execucao({**registro, "lead_id": id_no_console(lead_id, canal)})
     return registro
 
 
