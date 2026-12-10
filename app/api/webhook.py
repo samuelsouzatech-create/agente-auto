@@ -46,7 +46,9 @@ from app.recebidas import anotar as anotar_recebida, avisar_ao_ligar as avisar_s
 _log = _logger("webhook")
 
 CANAL = "whatsapp"
-app = FastAPI(title="Agente Léo - Webhook WhatsApp")
+# SE5 (item 10): sem /docs, /redoc e /openapi.json. O porteiro já não repassa esses caminhos; agora nem a rede
+# interna do Docker vê o mapa das rotas.
+app = FastAPI(title="Agente Léo - Webhook WhatsApp", docs_url=None, redoc_url=None, openapi_url=None)
 
 # SE3 (Maratona Segurança): o webhook atende TODAS as lojas (descobre a loja pelo canal de cada
 # mensagem), então o processo dele usa o modo sistema da tranca por loja do banco.

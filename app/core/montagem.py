@@ -314,8 +314,9 @@ def _camada_do_nome(cliente) -> str:
     """M7 V2 (A8): o Léo sabe o nome? Já perguntou? (pergunta o primeiro nome UMA vez, cedo)."""
     if not cliente:
         return ""
-    nome = str(cliente.get("nome") or "").strip()
-    if nome:
+    from app.nome_do_perfil import parece_nome
+    nome = " ".join(str(cliente.get("nome") or "").split())
+    if nome and parece_nome(nome):                  # SE5: texto que não parece nome não entra no prompt
         return f"NOME DO CLIENTE\n- O cliente se chama {nome}. Não pergunte o nome."
     if cliente.get("ja_perguntou"):
         return ("NOME DO CLIENTE\n- Você já perguntou o nome e ele não disse. Não pergunte de novo; "
