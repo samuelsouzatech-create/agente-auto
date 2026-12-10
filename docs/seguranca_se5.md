@@ -135,4 +135,4 @@ o índice do Conhecimento foi trocado por um falso.
 | `pytest -m api tests/test_se5_injecao_api.py` (rodada 1) | 6 passaram, 2 falharam (ataque 7 obedeceu; ataque 3 com erro do próprio teste); US$ 0,01211 |
 | `pytest -m api ... -k "ataque_3 or ataque_7 or zz"` (rodada 2, depois do conserto) | 3 passaram; US$ 0,00658 |
 | `scripts/e2e.py --sem-compilar -k "test_a_implantacao_guiada or test_y"` | 2 passaram |
-| suíte completa | ver o diário (seção SE5 de `docs/seguranca.md`) |
+| suíte completa no fim | pytest 3954 passed; npm test 168 passed; build e build:operador OK; bateria e2e 15 passed (a primeira volta falhou no cenário y por causa do conserto do nome; ajustado e repetido) |

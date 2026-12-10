@@ -673,3 +673,23 @@ parado no OB5 e a `seguranca-web-5` saiu da `operador-web-b6`. A `main` desse re
 - Rotação dos logs do Docker.
 - CSP no porteiro.
 - Limite de corpo e de requisições por IP no porteiro.
+
+### Suíte completa no fim (uma de cada vez)
+| Etapa | Resultado |
+|---|---|
+| `pytest -q` | **3954 passed**, 114 deselected (os `-m api` e `-m carga`), 24 min 49 s |
+| leo-painel-web `npm test` | 20 arquivos, **168 passed** |
+| `npm run build` e `npm run build:operador` | os dois compilaram |
+| bateria e2e (`scripts/e2e.py --sem-compilar`) | **15 passed** (com o novo cenário y) |
+
+Na primeira volta da bateria, o cenário (y) falhou por causa do próprio conserto do item 4: o nome de perfil com HTML
+deixou de entrar na ficha. O cenário foi ajustado para provar as duas coisas:
+- o nome do perfil com HTML é recusado;
+- um nome com HTML gravado por outro caminho (vendedor ou IA) aparece como texto nos dois painéis.
+
+Depois do ajuste, a bateria inteira passou.
+
+O que **não** foi rodado:
+- a bateria com IA real (`--ia-real`): o Gemini real era permitido só no item 4;
+- testes no Docker em uso (proibido nesta rodada);
+- Streamlit e webhook com exceção forçada ao vivo.

@@ -25,6 +25,12 @@ def test_y_marcador_html_aparece_como_texto(sistema, navegador):
     s.cliente_escreve(NUMERO_DA_LOJA, TELEFONE, MARCADOR, nome=MARCADOR)
     assert s.consulta("SELECT 1 FROM mensagens WHERE loja_id = ? AND lead_id = ? AND conteudo = ?",
                       (loja, TELEFONE, MARCADOR)), "a mensagem com o marcador não foi gravada"
+    # SE5 (conserto do item 4): nome de perfil que não parece nome não entra na ficha (nem no prompt).
+    assert not s.consulta("SELECT 1 FROM leads WHERE loja_id = ? AND lead_id = ? AND nome = ?",
+                          (loja, TELEFONE, MARCADOR)), "o nome de perfil com HTML entrou na ficha"
+    # O nome também pode vir de outro caminho (vendedor, IA): gravado direto, a tela tem de mostrar como texto.
+    s.executar("INSERT INTO leads (lead_id, loja_id, nome) VALUES (?, ?, ?) ON CONFLICT (loja_id, lead_id) "
+               "DO UPDATE SET nome = EXCLUDED.nome", (TELEFONE, loja, MARCADOR))
 
     ctx = navegador.new_context(viewport={"width": 1280, "height": 900}, locale="pt-BR")
     ctx.set_default_timeout(15000)
