@@ -864,5 +864,44 @@ de saída), uma volta. 11 checagens passaram. Texto completo também em `logs/te
 - **Prazo final dos logs:** advogado.
 - **Lista de domínios da Meta:** conferir no bloco da Meta real.
 
-<!-- FECHAMENTO-SE6 -->
+### Fechamento (uma suíte de cada vez)
+- **1ª volta do pytest: 20 falhas** em testes ANTIGOS que cobravam o comportamento que o SE6 mudou de propósito ou
+  inventários que não conheciam as peças novas. Consertos:
+  - campo a mais no corpo agora é **recusado (422)**, não ignorado: `test_c2a_api_acesso`, `test_c2c_conversas` e
+    `test_se5_auditoria` agora provam a recusa E que a loja não muda (e o pedido sem o campo continua funcionando);
+  - `test_se4_invasor` mandava `url` onde a API pede `link` (a recusa por campo a mais escondia a prova de que a
+    outra loja não mexe na foto): corrigido para `link`, e a prova voltou a valer;
+  - avisos de gasto (`test_etapa1_bloco7b`): o teto agora é em US$, sempre existe (padrão US$ 3) e o aviso de 100% é
+    o mesmo do turno (`teto_ia_loja`);
+  - ordem dos passos do pós-processamento (+ `desconto_na_resposta`), migração 35, tabela `config_sistema`, chaves
+    novas do Plano e limites (38 campos);
+  - **faltava o rótulo** das ações `alterar_teto_geral`/`desfazer_teto_geral` no Registro (consertado em
+    `app/registro_leitura.py`); `docs/api/openapi.json` do painel regerado (só `additionalProperties: false`);
+  - catraca do ramo: "cambio" em `app/limites_ia.py` é o câmbio do DÓLAR (mesma exceção do `custos.py`); o exemplo
+    com "SUV" num comentário foi trocado.
+- **Suíte final:**
+
+| Etapa | Resultado |
+|---|---|
+| `pytest -q` | **4069 passed**, 125 deselected (`-m api` e `-m carga`), 27 min 02 s |
+| leo-painel-web `npm test` | 21 arquivos, **171 passed** (168 + 3 do SE6) |
+| `npm run build` e `npm run build:operador` | os dois compilaram |
+| bateria e2e (`scripts/e2e.py`) | **16 passed** (com o novo cenário i) |
+| rodada com Gemini real (item 10) | 11 passed, US$ 0,02586 |
+
+- **Backup** `backups/leo_2026-12-10_172454.dump.cifrado`, conferido por restauração ("Tudo igual").
+- **Docker a partir da `seguranca-6`** (mesmos perfis): as 12 peças **healthy**; banco na versão **35** (a migração
+  35 subiu sozinha); https://localhost:8503 respondeu **200**. Contagens iguais ao backup (lojas 6, mensagens 361,
+  carros 38, Registro 156, usuários 17, vendas 7 e as demais); só mudaram, como esperado, a tabela nova
+  `config_sistema` (vazia) e a linha da migração 35. O relógio reiniciou 6 vezes logo depois de subir: a trava do
+  relógio anterior ainda estava no Redis; ele tentou de novo até a trava vencer e ficou ligado (comportamento
+  esperado numa troca).
+- **Item 7 conferido no Docker:** logging `json-file` 10m x 5 e o Postgres com `log_error_verbosity=terse` e
+  `log_min_error_statement=panic`. Prova: num `BEGIN ... ROLLBACK` com tabela temporária (nenhum dado mudou), um
+  valor de prova duplicado gerou erro; quem fez o pedido viu o valor no DETAIL, mas o log do servidor mostrou só
+  `ERROR: duplicate key value violates unique constraint "prova_se6_x_key"`, **sem o valor e sem o comando**.
+- Computador: o script de manter acordado foi parado e a energia voltou a 15 min / 3 h.
+
+O que **não** foi rodado: a bateria e2e com IA real (`--ia-real`; Gemini real só no item 10), canal real, túnel e
+Meta real (proibidos).
 
