@@ -988,6 +988,10 @@ sem túnel, sem Meta real; a demo não foi reiniciada. Computador mantido acorda
 | leo-painel-web | não mudou no SE6b (`npm test` não precisou rodar de novo; 171 no merge) |
 | bateria e2e (`scripts/e2e.py`) | **16 passed** |
 
-- Docker: não foi reiniciado (a prova do item 3 fica para o HS0). Computador: o script de manter acordado foi parado
-  e a energia voltou a 15 min / 3 h.
+- Docker: não foi reiniciado (a prova do item 3 fica para o HS0). Computador: a energia voltou a 15 min / 3 h.
+- **Correção (depois da tag `se6b`):** ao parar o script de manter acordado no fim, ele já não estava rodando. O
+  último sinal de vida (`rascunhos\acordado.vida`) foi às **18:15:55**, no meio da 1ª suíte; não achei o motivo da
+  saída. O computador **não** suspendeu: a suspensão e a hibernação na tomada estavam desligadas (0) durante todo o
+  trabalho e o log do Windows não tem evento de energia depois das 16:20 (antes deste bloco começar). Ponto para
+  reforçar: conferir o sinal de vida no começo de cada parte (é o procedimento; desta vez só conferi no começo).
 
