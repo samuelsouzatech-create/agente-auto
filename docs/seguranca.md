@@ -970,5 +970,24 @@ sem túnel, sem Meta real; a demo não foi reiniciada. Computador mantido acorda
   espera e só sai porque o outro continua vivo.
 - **A prova no Docker real fica para o HS0** (o pedido proíbe reiniciar a demo).
 
-<!-- FECHAMENTO-SE6b -->
+### Suíte completa no fim (uma de cada vez)
+- **1ª volta: 15 falhas**, todas da bancada (`test_bancada_b1`, `test_ba2_bancada_instagram`, `test_l6_bancada_jobs`,
+  `test_m3_audio`) e de `test_etapa2_bloco8`. Causa: efeito esperado do item 1. O banco temporário da bancada não
+  tinha preço cadastrado; antes o teto contava zero e ficava calado; agora usa o preço padrão e manda o aviso "preço
+  não cadastrado", e a bancada trata QUALQUER aviso pelo Telegram como envio real e aborta a rodada. Conserto: a
+  bancada cadastra no banco temporário os MESMOS preços que já usava na conta dela (US$ 0,25 / 1,50 / 0,50 por
+  milhão), como um servidor configurado (`scripts/rodar_bancada.py`, `cadastrar_precos_da_bancada`); o teste do
+  limite mensal (`test_etapa2_bloco8`) passou a ignorar esse aviso, que é outro assunto.
+- **2ª volta: 1 falha**, `test_se6_limites.py::test_trinta_por_hora_depois_texto_fixo_uma_vez_e_silencio`. Rodado
+  de novo isolado: passou. Não era tempo: a consulta do próprio teste não tinha `ORDER BY` (o Postgres não garante a
+  ordem sem ele) e oscilava com a suíte cheia. Conserto no teste (`ORDER BY id`); o arquivo inteiro passou (76).
+
+| Etapa | Resultado |
+|---|---|
+| `pytest -q` (2ª volta) | **4101 passed** e 1 falha de ordem no teste (consertada; isolado e o arquivo passam), 125 deselected, 28 min 54 s |
+| leo-painel-web | não mudou no SE6b (`npm test` não precisou rodar de novo; 171 no merge) |
+| bateria e2e (`scripts/e2e.py`) | **16 passed** |
+
+- Docker: não foi reiniciado (a prova do item 3 fica para o HS0). Computador: o script de manter acordado foi parado
+  e a energia voltou a 15 min / 3 h.
 
