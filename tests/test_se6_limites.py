@@ -154,7 +154,8 @@ def test_vendedor_responde_normal_com_o_limite(relogio_parado):
     _turno()
     assert _turno().texto == limites_ia.TEXTO_LIMITE
     from app.handoff import assumir_handoff, estado_do_handoff
-    assumir_handoff(LEAD, "João", 1)                      # o vendedor assume o chamado do limite, normal
+    with como("João", "cliente", "painel", 1):           # alguém da loja (a loja 1 está No ar)
+        assumir_handoff(LEAD, "João", 1)                  # o vendedor assume o chamado do limite, normal
     assert estado_do_handoff(LEAD, 1) == "humano_assumiu"
 
 
@@ -199,7 +200,7 @@ def test_teto_da_loja_para_a_ia_e_avisa_uma_vez(relogio_parado, cambio):
 def test_abaixo_do_teto_segue_e_outra_loja_nao_para(relogio_parado, cambio):
     b = criar_loja("Loja B SE6")
     _gasto(1, 14.0)                                       # US$ 2,80
-    _gasto(b, 100.0)                                      # a loja B passou do dela
+    _gasto(b, 16.0)                                       # a loja B passou do dela (US$ 3,20; soma US$ 6 < 15)
     assert limites_ia.motivo_da_parada(carregar_loja(1), AGORA) is None
     assert limites_ia.motivo_da_parada(carregar_loja(b), AGORA) == "teto_loja"
 
@@ -230,7 +231,7 @@ def test_teto_geral_alterado_e_desfeito_vai_ao_registro(relogio_parado, cambio):
 
 
 def test_so_o_operador_muda_o_teto_geral():
-    with como("Dono", "dono", "painel", 1):
+    with como("Dono", "cliente", "painel", 1):
         with pytest.raises(config_sistema.SoOperadorSistema):
             config_sistema.alterar_teto_geral(30)
 

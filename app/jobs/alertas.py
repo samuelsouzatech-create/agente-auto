@@ -211,11 +211,8 @@ def _texto_gasto(loja: Loja, dia, gasto: float, teto: float, faixa: float) -> st
         return (f"⛔ {loja.nome}: chegou no teto diário de IA (US$ {teto:.2f}). O assistente parou de responder "
                 "nesta loja até a virada do dia; as mensagens automáticas também pausaram. A equipe recebe os "
                 "chamados.")
-    return (f"💰 {loja.nome}: chegou a 80% do teto diário de IA.
-
-Gasto de hoje ({dia:%d/%m}): US$ {gasto:.2f} de "
-            f"US$ {teto:.2f} ({pct}%).
-Ao chegar em 100%, o assistente para de responder nesta loja até a virada do "
+    return (f"💰 {loja.nome}: chegou a 80% do teto diário de IA.\n\nGasto de hoje ({dia:%d/%m}): US$ {gasto:.2f} de "
+            f"US$ {teto:.2f} ({pct}%).\nAo chegar em 100%, o assistente para de responder nesta loja até a virada do "
             "dia. Ajuste em Configuração > Avançado, se precisar.")
 
 

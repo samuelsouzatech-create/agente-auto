@@ -4,7 +4,7 @@
     {
       "id": 3,
       "titulo": "Documentos",
-      "atualizado": "hoje 21:53",
+      "atualizado": "hoje 12:55",
       "versao": {
         "titulo": "Documentos",
         "texto": "RG, CPF e comprovante de residência."
@@ -13,7 +13,7 @@
     {
       "id": 1,
       "titulo": "Garantia",
-      "atualizado": "hoje 21:53",
+      "atualizado": "hoje 12:55",
       "versao": {
         "titulo": "Garantia",
         "texto": "Garantia de 6 meses."
@@ -22,7 +22,7 @@
   ],
   "ultima_alteracao": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 21:53"
+    "quando": "hoje 12:55"
   },
   "desfazer": null,
   "mensagem": "Pronto: 2 documento(s) em uso pelo assistente.",

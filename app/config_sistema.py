@@ -53,9 +53,9 @@ def teto_geral_usd() -> float:
 
 
 def _exigir_operador():
-    from app.registro import conferir_ator
-    ator = conferir_ator(None)                     # sem ator: SemAtor
-    if ator.papel != "operador":
+    from app.ator import exigir_ator
+    ator = exigir_ator()                           # sem ator: SemAtor
+    if ator.papel != "operador" or ator.loja_id is not None:
         raise SoOperadorSistema("Só o operador muda o teto geral.")
     return ator
 

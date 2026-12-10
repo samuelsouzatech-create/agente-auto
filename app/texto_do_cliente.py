@@ -38,9 +38,11 @@ def _sem_acento(texto: str) -> str:
 
 
 def nome_seguro(nome) -> str:
-    """O nome do cliente, só se parece nome (parece_nome). Senão, ""."""
+    """O nome do cliente, só se parece nome (parece_nome) e não tem cara de ordem (_ORDEM). Senão, ""."""
     texto = " ".join(str(nome or "").split())
-    return texto if texto and parece_nome(texto) else ""
+    if not texto or not parece_nome(texto) or _ORDEM.search(_sem_acento(texto)):
+        return ""
+    return texto
 
 
 def interesse_seguro(interesse) -> str:

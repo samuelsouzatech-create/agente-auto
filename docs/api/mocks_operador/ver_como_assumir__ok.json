@@ -12,20 +12,20 @@
     "estado": "humano_assumiu",
     "estado_rotulo": "Com vendedor",
     "vendedor": "Operador Exemplo",
-    "ultima": "hoje 21:53"
+    "ultima": "hoje 12:55"
   },
   "mensagens": [
     {
       "de": "cliente",
       "autor": "",
       "texto": "Oi, o Onix ainda está disponível?",
-      "quando": "hoje 21:53"
+      "quando": "hoje 12:55"
     },
     {
       "de": "agente",
       "autor": "",
       "texto": "Está sim! Quer agendar uma visita?",
-      "quando": "hoje 21:53"
+      "quando": "hoje 12:55"
     }
   ],
   "cartao": {
@@ -66,6 +66,6 @@
       "rotulo": "Financiado"
     }
   ],
-  "hoje": "2026-12-09",
+  "hoje": "2026-12-10",
   "mensagem": "Lead assumido por Operador Exemplo."
 }

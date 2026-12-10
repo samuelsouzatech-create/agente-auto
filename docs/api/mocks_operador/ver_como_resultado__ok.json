@@ -1,6 +1,6 @@
 {
-  "inicio": "2026-11-10",
-  "fim": "2026-12-09",
+  "inicio": "2026-11-11",
+  "fim": "2026-12-10",
   "dados_de_teste": true,
   "contando_desde": null,
   "numeros": [
@@ -10,11 +10,11 @@
     },
     {
       "rotulo": "Chegaram fora do horário",
-      "valor": "1"
+      "valor": "0"
     },
     {
       "rotulo": "Primeira resposta (média)",
-      "valor": "1 s"
+      "valor": "0 s"
     },
     {
       "rotulo": "Até o vendedor assumir (média)",
@@ -56,11 +56,6 @@
     }
   ],
   "por_dia": [
-    {
-      "dia": "10/11",
-      "no_horario": 0,
-      "fora_do_horario": 0
-    },
     {
       "dia": "11/11",
       "no_horario": 0,
@@ -204,7 +199,12 @@
     {
       "dia": "09/12",
       "no_horario": 0,
-      "fora_do_horario": 1
+      "fora_do_horario": 0
+    },
+    {
+      "dia": "10/12",
+      "no_horario": 1,
+      "fora_do_horario": 0
     }
   ]
 }

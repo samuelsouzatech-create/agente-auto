@@ -1,5 +1,5 @@
 {
-  "atualizado_em": "2026-12-10T00:54:02.070648+00:00",
+  "atualizado_em": "2026-12-10T15:55:20.653571+00:00",
   "saude": [
     {
       "chave": "banco",
@@ -30,7 +30,7 @@
       "nivel": "verde",
       "texto": "Recebendo.",
       "detalhes": [
-        "WhatsApp: última mensagem de cliente 05/12 19:54 (há 4 dias)."
+        "WhatsApp: última mensagem de cliente 06/12 10:55 (há 4 dias)."
       ]
     },
     {
@@ -77,6 +77,12 @@
       "tipo": "relogio_parado",
       "loja_id": null,
       "texto": "Relógio parado. Reinicie a peça 'relogio' no servidor. Avisos de chamado, alerta de gasto e retomadas não estão rodando."
+    },
+    {
+      "nivel": "vermelho",
+      "tipo": "cliente_esperando",
+      "loja_id": 2,
+      "texto": "Loja Exemplo Boa Vista: 1 cliente(s) esperando vendedor há 10 min ou mais (contando só o expediente)."
     }
   ],
   "lojas": [
@@ -118,7 +124,7 @@
       "situacao_rotulo": "No ar",
       "conversas_hoje": 0,
       "esperando": 1,
-      "esperando_vermelho": 0,
+      "esperando_vermelho": 1,
       "envios_mes": 0,
       "limite_mes": null,
       "gasto_ia_hoje": 0.0,
@@ -130,8 +136,8 @@
           "situacao": "poucos dados"
         }
       ],
-      "alertas": 0,
-      "alertas_vermelhos": 0,
+      "alertas": 1,
+      "alertas_vermelhos": 1,
       "experiencia": {
         "estado": "em_andamento",
         "rotulo": "Experiência",

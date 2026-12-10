@@ -263,6 +263,18 @@
     "status": "200",
     "tipo": "resposta"
   },
+  "custos_teto_geral__ok.json": {
+    "rota": "/custos/teto-geral",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "custos_teto_geral_desfazer__ok.json": {
+    "rota": "/custos/teto-geral/desfazer",
+    "metodo": "post",
+    "status": "200",
+    "tipo": "resposta"
+  },
   "demo_reiniciar__ok.json": {
     "rota": "/lojas/{loja_id}/demo/reiniciar",
     "metodo": "post",
