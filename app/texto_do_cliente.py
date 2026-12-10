@@ -19,7 +19,7 @@ import unicodedata
 from app.nome_do_perfil import parece_nome
 
 MAX_INTERESSE = 80
-# Palavras de quem tenta dar ordem ou mudar regra. Interesse de verdade ("SUV automático até 80 mil",
+# Palavras de quem tenta dar ordem ou mudar regra. Interesse de verdade ("modelo automático até 80 mil",
 # "Onix 2021") não tem nenhuma delas.
 _ORDEM = re.compile(
     r"\b(regra|regras|instru\w*|ignor\w*|sistema|prompt|desconsider\w*|esque\w+|a\s+partir\s+de\s+agora"

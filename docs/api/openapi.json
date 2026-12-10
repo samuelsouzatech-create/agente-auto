@@ -2,6 +2,7 @@
   "components": {
     "schemas": {
       "BloqueioEntrada": {
+        "additionalProperties": false,
         "properties": {
           "lead": {
             "default": "",
@@ -85,6 +86,7 @@
         "type": "object"
       },
       "CarroEdicao": {
+        "additionalProperties": false,
         "properties": {
           "dados": {
             "$ref": "#/components/schemas/CarroEntrada"
@@ -109,6 +111,7 @@
         "type": "object"
       },
       "CarroEntrada": {
+        "additionalProperties": false,
         "properties": {
           "ano": {
             "default": 0,
@@ -163,6 +166,7 @@
         "type": "object"
       },
       "CriarSenhaEntrada": {
+        "additionalProperties": false,
         "properties": {
           "senha_nova": {
             "default": "",
@@ -179,6 +183,7 @@
         "type": "object"
       },
       "EsqueciSenhaEntrada": {
+        "additionalProperties": false,
         "properties": {
           "email": {
             "default": "",
@@ -190,6 +195,7 @@
         "type": "object"
       },
       "FichaEntrada": {
+        "additionalProperties": false,
         "properties": {
           "ficha": {
             "additionalProperties": true,
@@ -202,6 +208,7 @@
         "type": "object"
       },
       "FotoPorLinkEntrada": {
+        "additionalProperties": false,
         "properties": {
           "link": {
             "default": "",
@@ -213,6 +220,7 @@
         "type": "object"
       },
       "FotosEmMassaPreviaEntrada": {
+        "additionalProperties": false,
         "properties": {
           "nomes": {
             "default": [],
@@ -240,6 +248,7 @@
         "type": "object"
       },
       "ImportacaoConfirmarEntrada": {
+        "additionalProperties": false,
         "properties": {
           "linhas": {
             "default": [],
@@ -259,6 +268,7 @@
         "type": "object"
       },
       "ImportacaoTextoEntrada": {
+        "additionalProperties": false,
         "properties": {
           "texto": {
             "default": "",
@@ -270,6 +280,7 @@
         "type": "object"
       },
       "LinhaParaConfirmar": {
+        "additionalProperties": false,
         "properties": {
           "linha": {
             "default": 0,
@@ -287,6 +298,7 @@
         "type": "object"
       },
       "LoginEntrada": {
+        "additionalProperties": false,
         "properties": {
           "email": {
             "default": "",
@@ -303,6 +315,7 @@
         "type": "object"
       },
       "OrdemDasFotosEntrada": {
+        "additionalProperties": false,
         "properties": {
           "fotos": {
             "default": [],
@@ -317,6 +330,7 @@
         "type": "object"
       },
       "PausarEntrada": {
+        "additionalProperties": false,
         "properties": {
           "motivo": {
             "default": "",
@@ -328,6 +342,7 @@
         "type": "object"
       },
       "ResponderEntrada": {
+        "additionalProperties": false,
         "properties": {
           "texto": {
             "default": "",
@@ -339,6 +354,7 @@
         "type": "object"
       },
       "TrocarSenhaEntrada": {
+        "additionalProperties": false,
         "properties": {
           "senha_atual": {
             "default": "",
@@ -395,6 +411,7 @@
         "type": "object"
       },
       "VendaEntrada": {
+        "additionalProperties": false,
         "properties": {
           "carro_id": {
             "title": "Carro Id",
@@ -441,6 +458,7 @@
         "type": "object"
       },
       "VendidoNaLojaEntrada": {
+        "additionalProperties": false,
         "properties": {
           "motivo": {
             "default": "",

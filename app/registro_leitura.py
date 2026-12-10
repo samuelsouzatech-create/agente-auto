@@ -305,6 +305,12 @@ ROTULOS.update({
     "recalcular_custos": "Recalculou custos",
 })
 
+# SE6: teto diário de IA de todas as lojas (tela Custos e preços).
+ROTULOS.update({
+    "alterar_teto_geral": "Mudou o teto diário de IA (todas as lojas)",
+    "desfazer_teto_geral": "Desfez a mudança do teto diário de IA (todas as lojas)",
+})
+
 
 # C2a: troca de senha pela própria pessoa.
 ROTULOS.update({

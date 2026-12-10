@@ -254,9 +254,11 @@ def test_acionar_handoff_de_verdade_gera_aviso(telegram):
 
 
 # ---------------------------------------------------------------- gasto
-def test_sem_teto_nao_avisa(telegram):
+# SE6 (decisão do analista): o teto é em US$ (só IA, pelo câmbio; aqui R$ 5 = US$ 1), sempre existe (padrão US$ 3) e,
+# em 100%, o aviso é o mesmo do turno ("teto_ia_loja"), que PARA o assistente.
+def test_abaixo_de_80_do_teto_padrao_nao_avisa(telegram):
     _precos()
-    _gastar(1, 50, TERCA_15H)
+    _gastar(1, 10, TERCA_15H)                     # US$ 2 de 3 (67%)
     alertas.verificar_gastos(TERCA_15H)
     assert telegram.para(OPER) == []
 
@@ -264,24 +266,24 @@ def test_sem_teto_nao_avisa(telegram):
 def test_alerta_de_gasto_em_80_e_100_uma_vez_cada(telegram):
     _precos()
     _teto(1, 10.0)
-    _gastar(1, 7, TERCA_15H)
+    _gastar(1, 35, TERCA_15H)                     # US$ 7 de 10
     alertas.verificar_gastos(TERCA_15H)
     assert telegram.para(OPER) == []
-    _gastar(1, 2, TERCA_15H)                      # 9 de 10
+    _gastar(1, 10, TERCA_15H)                     # US$ 9 de 10
     alertas.verificar_gastos(TERCA_15H)
     assert "80%" in telegram.para(OPER)[0]
-    _gastar(1, 2, TERCA_15H)                      # 11 de 10
+    _gastar(1, 10, TERCA_15H)                     # US$ 11 de 10
     alertas.verificar_gastos(TERCA_15H)
     alertas.verificar_gastos(TERCA_15H)
     msgs = telegram.para(OPER)
-    assert len(msgs) == 2 and "passou do teto" in msgs[1]
+    assert len(msgs) == 2 and "chegou no teto" in msgs[1]
 
 
 def test_dia_do_gasto_vira_a_meia_noite_da_loja(telegram):
     _precos()
     _teto(1, 10.0)
-    _gastar(1, 12, local(2026, 10, 27, 23, 30))   # em UTC já é dia 28
-    assert gasto_do_dia(1, date(2026, 10, 27), fuso="America/Recife") == 12.0
+    _gastar(1, 60, local(2026, 10, 27, 23, 30))   # US$ 12; em UTC já é dia 28
+    assert gasto_do_dia(1, date(2026, 10, 27), fuso="America/Recife") == 60.0
     assert gasto_do_dia(1, date(2026, 10, 28), fuso="America/Recife") == 0.0
     alertas.verificar_gastos(local(2026, 10, 27, 23, 45))
     alertas.verificar_gastos(local(2026, 10, 28, 0, 10))
@@ -292,10 +294,10 @@ def test_sem_chat_do_operador_nao_quebra(monkeypatch, telegram):
     monkeypatch.setattr(config, "TELEGRAM_AVISOS_OPERADOR_CHAT_ID", "")
     _precos()
     _teto(1, 10.0)
-    _gastar(1, 12, TERCA_15H)
+    _gastar(1, 60, TERCA_15H)                     # US$ 12 de 10
     alertas.verificar_gastos(TERCA_15H)
     assert telegram.enviados == []
-    [a] = _ler("SELECT status FROM avisos WHERE tipo = 'gasto_100'")
+    [a] = _ler("SELECT status FROM avisos WHERE tipo = 'teto_ia_loja'")
     assert a["status"] == "sem_destino"
 
 
@@ -340,7 +342,7 @@ def test_etapa1_final_duas_lojas_cada_uma_com_seus_avisos(loja_b, telegram):
     _precos()
     _teto(1, 10.0)
     _teto(LOJA_B, 10.0)
-    _gastar(1, 12, TERCA_15H)
+    _gastar(1, 60, TERCA_15H)                     # US$ 12 de 10
     alertas.verificar_gastos(TERCA_15H)
     [msg] = telegram.para(OPER)
     assert "Loja 1" in msg

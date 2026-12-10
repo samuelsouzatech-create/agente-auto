@@ -177,11 +177,15 @@ def test_celula_com_formula_entra_como_texto_e_nao_e_exportada():
     assert any(str(v).startswith("=HYPERLINK") for v in linhas[0].values())
 
 
-def test_campo_extra_e_ignorado_e_nao_muda_a_loja(duas_lojas):
-    """Os modelos da API IGNORAM campo extra (não recusam). Mandar loja_id da loja B no corpo cria na loja A."""
+def test_campo_extra_e_recusado_e_nao_muda_a_loja(duas_lojas):
+    """SE6 (decisão do analista): os modelos da API RECUSAM campo extra (422). Antes ignoravam. Mandar loja_id da
+    loja B no corpo não cria nada; sem o campo, cria na loja A."""
     c = _logar_painel(1, "dona5@a.invalid")
-    r = c.post("/api/v1/estoque", json={"marca": "Fiat", "modelo": "Mobi", "ano": 2020, "km": 1000, "preco": 40000, "cor": "Prata", "cambio": "Manual",
-                                        "loja_id": duas_lojas["b"], "papel": "operador"})
+    carro = {"marca": "Fiat", "modelo": "Mobi", "ano": 2020, "km": 1000, "preco": 40000, "cor": "Prata", "cambio": "Manual"}
+    r = c.post("/api/v1/estoque", json={**carro, "loja_id": duas_lojas["b"], "papel": "operador"})
+    assert r.status_code == 422, r.text
+    assert _ler("SELECT loja_id FROM estoque WHERE modelo = 'Mobi'") == []
+    r = c.post("/api/v1/estoque", json=carro)
     assert r.status_code in (200, 201), r.text
     assert _ler("SELECT loja_id FROM estoque WHERE modelo = 'Mobi'") == [{"loja_id": 1}]
 

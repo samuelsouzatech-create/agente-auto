@@ -45,6 +45,7 @@ LEGADO = {
     ("app/demo.py", "quilometragem"),
     # Câmbio do DÓLAR (custo da IA), não de carro. Fica para sempre.
     ("app/custos.py", "cambio"), ("app/precos.py", "cambio"),
+    ("app/limites_ia.py", "cambio"),   # SE6: o teto em US$ converte o gasto pelo câmbio do dólar
     # Guarda de preço (trava de não inventar, motor): distância não é dinheiro ("90 mil km",
     # "rodou 42 mil"); vale para qualquer ramo ("a 2 km da praia"). "placa 1234" e "quilômetros"
     # idem. Fica no motor de propósito.

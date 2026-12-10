@@ -105,7 +105,7 @@ def test_editar_carro_e_fotos_da_outra_loja_pelo_id(lojas_ab):
     r = cliente.put(f"/api/v1/estoque/{carro}", json=edicao)
     assert r.status_code in (403, 404), (r.status_code, r.text[:200])
     assert cliente.delete(f"/api/v1/estoque/{carro}/fotos/{nome}").status_code in (403, 404)
-    assert cliente.post(f"/api/v1/estoque/{carro}/fotos/link", json={"url": "https://fotos.example/a.jpg"}).status_code in (403, 404)
+    assert cliente.post(f"/api/v1/estoque/{carro}/fotos/link", json={"link": "https://fotos.example/a.jpg"}).status_code in (403, 404)
     assert _ler("SELECT marca, modelo, ano, km, preco, status, fotos FROM estoque WHERE id = ?", (carro,)) == antes
     assert fotos.existe(b, ref)
 
