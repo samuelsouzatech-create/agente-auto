@@ -137,7 +137,8 @@ def test_envio_de_1_foto_corrige_o_texto_e_o_historico():
 
 
 def test_ferramenta_das_fotos_diz_a_quantidade_e_a_ficha(monkeypatch):
-    from tools import enviar_fotos as ef
+    import importlib
+    ef = importlib.import_module("tools.enviar_fotos")      # o módulo (tools.enviar_fotos é também a ferramenta)
     from app.catalogo import Item
     sem = Item(id=1, nome="Chevrolet Onix 2021", dados={"id": 1, "ficha": None})
     com = Item(id=2, nome="Chevrolet Onix 2021", dados={"id": 2, "ficha": json.dumps({"versao": "LT"})})

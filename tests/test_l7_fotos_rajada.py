@@ -86,7 +86,7 @@ def test_turno_sem_foto_que_promete_foto_e_corrigido():
 def test_turno_com_foto_nao_e_mexido():
     rodada = rodar([roteiro(falas=["me manda fotos do Civic"])],
                    GrafoFalso(_fotos(lambda: _refs("Civic")[:1])))
-    assert "Seguem as fotos!" in rodada.resultados[0].texto_do_leo
+    assert "Segue a foto!" in rodada.resultados[0].texto_do_leo       # M10 OB5 item 2: só o número muda (1 foto)
 
 
 def test_foto_que_nao_e_do_deposito_nao_sai_e_o_texto_e_honesto():

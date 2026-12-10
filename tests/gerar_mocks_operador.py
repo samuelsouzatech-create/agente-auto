@@ -461,7 +461,8 @@ def test_gerar_op5(monkeypatch):
     loja = criar_loja("Loja Exemplo Boa Vista", "veiculos")
     outra = criar_loja("Loja Exemplo Casa Forte", "veiculos")
     em_teste = criar_loja("Loja Exemplo Graças", "veiculos")
-    for l in (loja, outra):
+    terceira = criar_loja("Loja Exemplo Espinheiro", "veiculos")     # M10 OB5: uma experiência por loja
+    for l in (loja, outra, terceira):
         colocar_no_ar(l)
 
     c = TestClient(criar_app(), base_url="https://testserver")
@@ -511,10 +512,12 @@ def test_gerar_op5(monkeypatch):
     O = f"{PREFIXO}/lojas/{outra}/experiencia"
     c.post(O + "/iniciar", json={"dias": 14})
     guardar("experiencia_converter__ok", R + "/converter", "post", c.post(O + "/converter"))
-    c.post(O + "/iniciar", json={"dias": 14})
-    amanha = (dia_local(carregar_loja(outra), agora) + timedelta(days=1)).isoformat()
+    guardar("experiencia_iniciar__ja_teve", R + "/iniciar", "post", c.post(O + "/iniciar", json={"dias": 14}), 422)
+    T = f"{PREFIXO}/lojas/{terceira}/experiencia"                       # M10 OB5: a 2ª não começa; encerrar em outra
+    c.post(T + "/iniciar", json={"dias": 14})
+    amanha = (dia_local(carregar_loja(terceira), agora) + timedelta(days=1)).isoformat()
     guardar("experiencia_encerrar__ok", R + "/encerrar", "post",
-            c.post(O + "/encerrar", json={"dia": amanha, "hora": "18:00"}))
+            c.post(T + "/encerrar", json={"dia": amanha, "hora": "18:00"}))
     guardar("configuracao_assunto__experiencia", "/lojas/{loja_id}/configuracao/{slug}", "get",
             c.get(f"{PREFIXO}/lojas/{loja}/configuracao/experiencia"))
     guardar("visao_geral__com_experiencia", "/visao-geral", "get", c.get(PREFIXO + "/visao-geral"))

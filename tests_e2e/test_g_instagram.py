@@ -36,11 +36,11 @@ def test_g_instagram_comentario_direct_e_cliente_unico(sistema, pagina, navegado
     pagina.get_by_label("Tipo de canal").select_option("instagram")
     pagina.get_by_label("Identificador do canal").fill(CONTA)
     pagina.get_by_role("button", name="Ligar", exact=True).click()
-    pagina.locator("li").filter(has_text="Instagram").get_by_role("button", name="Colar o token").click()
-    pagina.get_by_role("dialog", name="Colar o token: Instagram").wait_for()
-    pagina.get_by_label("Token do canal").fill("IGtokenFalsoDaBateriaE2E")
+    pagina.locator("li").filter(has_text="Instagram").get_by_role("button", name="Colar a chave (token)").click()
+    pagina.get_by_role("dialog", name="Colar a chave (token): Instagram").wait_for()
+    pagina.get_by_label("Chave (token) do canal").fill("IGtokenFalsoDaBateriaE2E")
     pagina.get_by_role("button", name="Guardar no cofre").click()
-    pagina.get_by_text("Token guardado no cofre").wait_for()
+    pagina.get_by_text("Chave (token) guardada no cofre").wait_for()
     configurar(loja, {"modulos.instagram": True, "instagram.responder_comentarios": True,
                       "instagram.palavras_comentario": ["valor", "tem", "quero"], "instagram.resposta_publica": True,
                       "instagram.whatsapp_da_loja": "81 99000-0101"})
@@ -59,7 +59,10 @@ def test_g_instagram_comentario_direct_e_cliente_unico(sistema, pagina, navegado
     s.instagram_evento(_direct("quero sim"))
     s.esperar(lambda: len(s.ig_textos()) > antes, descricao="resposta no direct")
     time.sleep(4)                                                     # as bolhas seguintes da mesma resposta
-    assert "Corolla" in s.llm.ultimo_contexto, "o Léo não recebeu o carro do post"
+    if s.llm is not None:                                             # modelo falso: o que ele recebeu
+        assert "Corolla" in s.llm.ultimo_contexto, "o Léo não recebeu o carro do post"
+    else:                                                             # --ia-real (M10 OB5): o que o Léo respondeu
+        assert "Corolla" in " ".join(s.ig_textos()[antes:]), "o Léo não falou do carro do post"
 
     # 3. pede o WhatsApp e passa o telefone: o link da loja vai junto
     s.instagram_evento(_direct("pode me chamar no zap? meu número é (81) 98888-0707"))

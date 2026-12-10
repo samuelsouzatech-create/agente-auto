@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Léo — API do painel do operador
-  version: 0.9.0
+  version: 0.9.1
   description: |
     Contrato da API do OPERADOR (Maratona 9, decisões D2 e D4). Separada da API do painel do cliente
     (openapi.yaml): outro processo, outro prefixo, outro cookie. Só o operador (papel operador, sem loja) entra.
@@ -1512,7 +1512,7 @@ paths:
       - {$ref: "#/components/parameters/LojaId"}
     post:
       tags: [Experiência]
-      summary: "Começar a experiência hoje (loja no ar, sem modo sombra; dias = o padrão da loja se vazio)"
+      summary: "Começar a experiência hoje (loja no ar, sem modo sombra; dias = o padrão da loja se vazio). Uma por loja: a loja que já teve uma (convertida ou encerrada) recebe 422."
       parameters:
         - {$ref: "#/components/parameters/Csrf"}
       requestBody:

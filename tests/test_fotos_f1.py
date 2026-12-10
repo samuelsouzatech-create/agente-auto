@@ -380,7 +380,7 @@ def test_telegram_manda_os_bytes_do_deposito_e_o_texto_original():
     _fala_do_leo("777", "Aqui estão as fotos do Argo!")
     falhas = asyncio.run(enviar_resultado(_telegram(bot), "777", _resultado("Aqui estão as fotos do Argo!", [ref]), loja_id=1))
     assert falhas == [] and bot.fotos == [fotos.ler(1, ref)]
-    assert bot.textos == ["Aqui estão as fotos do Argo!"]
+    assert bot.textos == ["Aqui está a foto do Argo!"]    # M10 OB5 item 2: 1 foto enviada, singular
     assert _um("SELECT COUNT(*) FROM handoffs") == 0
 
 
@@ -440,7 +440,7 @@ def test_whatsapp_na_nuvem_que_aceita_manda_o_texto_original(monkeypatch):
     monkeypatch.setattr(fotos, "endereco_publico", lambda loja, r: "https://pub.example/" + r.rsplit("/", 1)[-1])
     ref = fotos.guardar(1, _imagem())
     falhas = asyncio.run(wh._enviar_resultado("5581777", _resultado("Olha as fotos!", [ref]), 0, 1))
-    assert falhas == [] and enviados["textos"] == ["Olha as fotos!"]
+    assert falhas == [] and enviados["textos"] == ["Olha a foto!"]      # M10 OB5 item 2: 1 foto, singular
     assert enviados["fotos"][0].startswith("https://pub.example/")
 
 

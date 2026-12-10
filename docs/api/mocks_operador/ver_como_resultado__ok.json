@@ -10,7 +10,7 @@
     },
     {
       "rotulo": "Chegaram fora do horário",
-      "valor": "0"
+      "valor": "1"
     },
     {
       "rotulo": "Primeira resposta (média)",
@@ -203,8 +203,8 @@
     },
     {
       "dia": "09/12",
-      "no_horario": 1,
-      "fora_do_horario": 0
+      "no_horario": 0,
+      "fora_do_horario": 1
     }
   ]
 }

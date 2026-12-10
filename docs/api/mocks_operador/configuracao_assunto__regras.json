@@ -1,8 +1,8 @@
 {
   "slug": "regras",
   "titulo": "Regras das mensagens",
-  "nota": "Envio de verdade desligado: o sistema faz tudo, menos enviar. Ligado: só envia se o envio também estiver liberado no servidor. Mudou aqui, vale na próxima rodada do relógio.",
-  "texto_confirmar": "Valores confirmados com a loja ou no contrato (tira a marca 'a confirmar')",
+  "nota": "Envio de verdade desligado: o sistema faz tudo, menos enviar. Ligado: só envia se o envio também estiver liberado no servidor. Mudou aqui, vale em até 1 minuto.",
+  "texto_confirmar": "Confirmado com a loja",
   "versao": 0,
   "aviso_avancado": "Decisão de produto; mude só com motivo.",
   "ultima_alteracao": null,

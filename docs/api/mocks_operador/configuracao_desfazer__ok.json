@@ -2,12 +2,12 @@
   "slug": "identidade",
   "titulo": "Identidade",
   "nota": "Como o assistente se apresenta e fala com os clientes.",
-  "texto_confirmar": "O cliente confirmou estes valores (tira a marca 'a confirmar')",
+  "texto_confirmar": "Confirmado com a loja",
   "versao": 4,
   "aviso_avancado": "Decisão de produto; mude só com motivo.",
   "ultima_alteracao": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 10:19"
+    "quando": "hoje 21:53"
   },
   "a_confirmar": 0,
   "campos": [
@@ -124,7 +124,7 @@
   "pode_desfazer": true,
   "desfazer": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 10:19",
+    "quando": "hoje 21:53",
     "itens": [
       {
         "rotulo": "Nome do agente",

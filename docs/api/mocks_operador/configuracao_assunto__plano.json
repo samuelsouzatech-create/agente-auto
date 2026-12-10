@@ -2,7 +2,7 @@
   "slug": "plano",
   "titulo": "Plano e limites",
   "nota": "O que a loja contratou e os limites de uso. Só o operador altera.",
-  "texto_confirmar": "Confirmado no contrato (tira a marca 'a confirmar')",
+  "texto_confirmar": "Confirmado com a loja",
   "versao": 0,
   "aviso_avancado": "Decisão de produto; mude só com motivo.",
   "ultima_alteracao": null,
@@ -324,7 +324,7 @@
       "a_confirmar": false,
       "so_operador": true,
       "grupo": "Custos",
-      "nivel": "quando_pede",
+      "nivel": "avancado",
       "personalizado": false,
       "valor_padrao": ""
     }

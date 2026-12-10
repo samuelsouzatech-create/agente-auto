@@ -1,5 +1,5 @@
 {
-  "atualizado_em": "2026-12-09T13:19:26.184729+00:00",
+  "atualizado_em": "2026-12-10T00:54:02.070648+00:00",
   "saude": [
     {
       "chave": "banco",
@@ -21,7 +21,7 @@
       "nivel": "vermelho",
       "texto": "Sem sinal: o relógio não está ligado.",
       "detalhes": [
-        "Para ligar: python -m app.jobs.runner"
+        "Reinicie a peça 'relogio' no servidor."
       ]
     },
     {
@@ -30,7 +30,7 @@
       "nivel": "verde",
       "texto": "Recebendo.",
       "detalhes": [
-        "WhatsApp: última mensagem de cliente 05/12 08:19 (há 4 dias)."
+        "WhatsApp: última mensagem de cliente 05/12 19:54 (há 4 dias)."
       ]
     },
     {
@@ -76,13 +76,7 @@
       "nivel": "vermelho",
       "tipo": "relogio_parado",
       "loja_id": null,
-      "texto": "Relógio parado: avisos de chamado, alerta de gasto e retomadas não estão rodando. Ligue com: python -m app.jobs.runner"
-    },
-    {
-      "nivel": "vermelho",
-      "tipo": "cliente_esperando",
-      "loja_id": 2,
-      "texto": "Loja Exemplo Boa Vista: 1 cliente(s) esperando vendedor há 10 min ou mais (contando só o expediente)."
+      "texto": "Relógio parado. Reinicie a peça 'relogio' no servidor. Avisos de chamado, alerta de gasto e retomadas não estão rodando."
     }
   ],
   "lojas": [
@@ -124,7 +118,7 @@
       "situacao_rotulo": "No ar",
       "conversas_hoje": 0,
       "esperando": 1,
-      "esperando_vermelho": 1,
+      "esperando_vermelho": 0,
       "envios_mes": 0,
       "limite_mes": null,
       "gasto_ia_hoje": 0.0,
@@ -136,8 +130,8 @@
           "situacao": "poucos dados"
         }
       ],
-      "alertas": 1,
-      "alertas_vermelhos": 1,
+      "alertas": 0,
+      "alertas_vermelhos": 0,
       "experiencia": {
         "estado": "em_andamento",
         "rotulo": "Experiência",
@@ -176,24 +170,24 @@
       "alertas": 0,
       "alertas_vermelhos": 0,
       "experiencia": {
-        "estado": "encerrada",
-        "rotulo": "Experiência encerrada",
-        "texto": "Experiência encerrada",
+        "estado": "convertida",
+        "rotulo": "Cliente (convertida)",
+        "texto": "Convertida em cliente",
         "dia": 1,
         "dias": 14,
         "faltam": 13
       },
       "linha": {
-        "etapa": "encerrada",
-        "rotulo": "Encerrada",
-        "texto": "Encerrada",
+        "etapa": "cliente",
+        "rotulo": "Cliente",
+        "texto": "Cliente",
         "passos": [
           "Em teste",
           "Experiência (14 dias)",
           "Cliente"
         ],
-        "atual": null,
-        "detalhe": "Experiência encerrada sem virar cliente."
+        "atual": 2,
+        "detalhe": ""
       }
     },
     {
@@ -224,6 +218,43 @@
         ],
         "atual": 0,
         "detalhe": ""
+      }
+    },
+    {
+      "loja_id": 5,
+      "nome": "Loja Exemplo Espinheiro",
+      "ativa": true,
+      "situacao": "no_ar",
+      "situacao_rotulo": "No ar",
+      "conversas_hoje": 0,
+      "esperando": 0,
+      "esperando_vermelho": 0,
+      "envios_mes": 0,
+      "limite_mes": null,
+      "gasto_ia_hoje": 0.0,
+      "gasto_ia_mes": 0.0,
+      "canais": [],
+      "alertas": 0,
+      "alertas_vermelhos": 0,
+      "experiencia": {
+        "estado": "encerrada",
+        "rotulo": "Experiência encerrada",
+        "texto": "Experiência encerrada",
+        "dia": 1,
+        "dias": 14,
+        "faltam": 13
+      },
+      "linha": {
+        "etapa": "encerrada",
+        "rotulo": "Encerrada",
+        "texto": "Encerrada",
+        "passos": [
+          "Em teste",
+          "Experiência (14 dias)",
+          "Cliente"
+        ],
+        "atual": null,
+        "detalhe": "Experiência encerrada sem virar cliente."
       }
     }
   ]

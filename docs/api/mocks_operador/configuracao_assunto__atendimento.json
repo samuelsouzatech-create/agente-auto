@@ -2,7 +2,7 @@
   "slug": "atendimento",
   "titulo": "Atendimento",
   "nota": "Quando a equipe atende e o que o assistente faz enquanto o cliente espera o vendedor.",
-  "texto_confirmar": "O cliente confirmou estes valores (tira a marca 'a confirmar')",
+  "texto_confirmar": "Confirmado com a loja",
   "versao": 0,
   "aviso_avancado": "Decisão de produto; mude só com motivo.",
   "ultima_alteracao": null,

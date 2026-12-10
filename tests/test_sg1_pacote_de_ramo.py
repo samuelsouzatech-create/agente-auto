@@ -60,7 +60,7 @@ def test_ordem_n4_nao_mudou():
         "risco_e_politica", "condicao_do_recado", "promessa_de_foto", "elogio_da_foto", "estado_sem_ficha", "agendamento",
         "chamado_pelo_codigo", "pos_venda_e_urgencia", "aviso_de_chamado", "falso_dono", "emoji", "palavra_de_tempo",
         "dia_de_reabertura", "fragmentos", "endereco_da_loja", "repeticoes", "nome_uma_vez", "despedida", "frase_de_oferta",
-        "proximo_passo"]   # RG1: + endereço; M7 V2: + abertura_seca, despedida, proximo_passo
+        "proximo_passo", "taxa_da_simulacao"]   # M10 OB5: + taxa_da_simulacao; RG1: + endereço; M7 V2: + abertura_seca, despedida, proximo_passo
 
 
 def test_nomes_de_ferramenta_do_ramo_carregado():
