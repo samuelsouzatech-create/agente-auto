@@ -565,3 +565,164 @@ git tag agente-maratona10 && git push origin agente-maratona10
 ```
 leo-painel-web: pela regra do repositório (CLAUDE.md), a `main` fica só com o primeiro commit; a branch em uso é
 `operador-web-b5` (tag `obw4`).
+
+## Merge e OB5 (09/12/2026, noite)
+
+Pedido do Samuel e do analista: merge da Maratona 10 e o bloco OB5 (acabamento antes do teste do Samuel). Branches:
+`ob5` (agente-auto, saiu da `main` depois do merge) e `operador-web-b6` (leo-painel-web, saiu da `operador-web-b5`,
+ver a Parte 1). Energia: PC na tomada, script de manter acordado com a tela ligada, suspensão e hibernação desligadas na
+tomada durante o trabalho; no fim, script parado e os valores de antes de volta (15 min / 3 h).
+
+### Parte 1 — Merge
+
+**agente-auto: FEITO.** `git fetch`, `git checkout main`, `git pull`, `git merge --no-ff origin/opb-7 -m "Merge Maratona
+10: painel do operador pronto para a primeira loja"` -> commit **9a19227** (inclui o 134e2d6, conferido com
+`git merge-base --is-ancestor`). pytest completo: **3883 passed, 0 falhas** (30 min; nenhum teste de horário instável
+desta vez). `scripts\e2e.py`: **14 passed**. Então `git push origin main` (813eb13..9a19227), `git tag
+agente-maratona10` e `git push origin agente-maratona10` (comandos separados).
+
+**leo-painel-web: PARADA (só esta parte), como o pedido manda.** O CLAUDE.md desse repositório diz:
+
+> - `main` só tem o primeiro commit (README, .gitignore, CLAUDE.md). Nada mais vai na `main`.
+
+Sem merge, sem push, sem a tag `painel-v2.0`. Por isso a `operador-web-b6` saiu da `operador-web-b5` (a cadeia de
+branches que o CLAUDE.md pede), e não da `main`. **Para o analista:** corrigir essa linha do CLAUDE.md do leo-painel-web
+(ou confirmar a regra) e então mesclar a `operador-web-b5` e a `operador-web-b6`.
+
+**Docker (Parte 1), só `docker compose ps`:** as 12 peças "Up (healthy)": api-operador, api-painel, backup, operador,
+porteiro, postgres, redis, relogio, simulador, telegram, vigia, webhook.
+
+### Parte 2 — OB5
+
+**Item 0 — a resposta das 14:46:06 da JORNADA: NÃO é defeito.** No cenário c, o cliente manda a mensagem por volta das
+14:45:52; o turno espera a rajada (debounce padrão de 8 s, `app/redis_debounce.py`) e grava às 14:46:00 com a conversa
+em silêncio (o teste confere 12 s sem envio, de propósito). Por volta das 14:46:04 o teste roda o "vendedor sumido" em
+ciclos de +5, +11, +21 e +31 minutos com o RELÓGIO SIMULADO; a resposta do ciclo de +31 min é gravada com a hora real do
+computador (14:46:06). Ou seja: para o sistema se passaram 31 minutos; só a hora gravada é a do relógio de parede. A
+loja da bateria atende das 00:00 às 23:59 todos os dias, então "fora do expediente" não entra. Reproduzido em
+`tests/test_ob5_acabamento.py` (teste 0).
+
+**1. Sem artigo antes do nome do agente.** Os 22 modelos de mensagem: "Aqui é o {agente}" -> "Aqui é {agente}". Teste:
+nenhum modelo tem "é o {" nem "é a {".
+
+**2. Foto no singular ou no plural pelo que de fato saiu.** `app/envio_fotos.py`: depois do envio, se nada falhou, a
+frase que fala da foto ("seguem as fotos", "acabei de enviar as fotos") é ajustada ao número enviado; a ferramenta
+`enviar_fotos` também diz ao Léo "UMA foto" ou "N fotos". Mudam só as frases com foto + verbo de envio.
+
+**3. 1º toque do relógio não repete a cutucada.** O redator recebe o texto da cutucada desta conversa (a última enviada
+depois da última mensagem do cliente) e o pedido de trazer outro ângulo. Guarda em código (`parecido_com_a_cutucada`): as
+ofertas do texto novo (fotos, visita, test-drive, simulação, ficha) são só as da cutucada, ou alguma frase tem
+semelhança acima de 0,60 -> escreve de novo 1 vez; se ainda parecido, sai o texto reserva. Rodada `-m api` (1 vez,
+`tests/test_ob5_redator_api.py`, caso real da JORNADA), cutucada: "Quer que eu te envie as fotos do Onix ou prefere
+agendar uma visita para conhecer o carro de perto?". Textos que sairiam:
+- Rodada 1: "Oi Mário, o Onix 2021 segue disponível aqui na loja. Se tiver alguma dúvida sobre o carro ou quiser fazer um test-drive, é só me falar."
+- Rodada 2: "Olá Mário, o Onix 2021 segue disponível aqui na loja. Se tiver alguma dúvida sobre o carro ou quiser fazer um test-drive, estou à disposição."
+- Rodada 3: igual à rodada 2.
+Nenhuma precisou ser escrita de novo. Gasto US$ 0,0007. Relatório: `logs/testes_api/ob5_redator_20261209_2123.txt`.
+
+**4. Simulação com frase pronta e taxa sempre.** `simular_financiamento` devolve, além dos números, "Frase pronta para o
+cliente": valor financiado, taxa ao mês, prazo, parcela e o aviso de estimativa. Passo novo no fim do pós-processamento
+(`taxa_da_simulacao`, o 26º): se o turno simulou e a resposta não tem a taxa, a frase pronta entra (antes da pergunta
+final). No cenário b da bateria a conferência agora usa a parcela que a FERRAMENTA calculou, não a frase do modelo.
+
+**5. Ficha técnica só se o carro tem ficha.** `consultar_estoque`, `detalhes_veiculo` e `enviar_fotos` dizem ao Léo "Sem
+ficha técnica cadastrada pela loja: não ofereça ficha técnica" quando a ficha está vazia (`estoque.tem_ficha`).
+
+**6. Meta falsa no formato real.** WhatsApp: `{"messaging_product", "contacts", "messages": [{"id": "wamid..."}]}`;
+Instagram continua `{"recipient_id", "message_id"}` (é o formato real do Instagram). Onde o código usa o id: no WhatsApp o
+id só volta no resultado do envio (não é gravado em lugar nenhum); no Instagram vai para `mensagens.id_externo` (para
+reconhecer o eco). Resposta sem id: uma linha de aviso no log, sem o rastro inteiro.
+
+**7. Uma experiência por loja.** O servidor recusa a 2ª (loja convertida ou encerrada): "Esta loja já teve o período de
+experiência (ele ...). Não dá para começar outro." A tela mostra o mesmo e não oferece "Começar hoje". Cenário e da
+bateria: depois de converter, confere a recusa na tela e no servidor; o "encerrar" usa outra loja. Contrato do operador
+0.9.1 (só a descrição da rota; nada renomeado).
+
+**8. Visão geral.** "Lojas ativas" e "No ar" não contam loja com experiência encerrada. Relógio parado: "Relógio parado.
+Reinicie a peça 'relogio' no servidor." Os passos (docker compose ps / logs / restart relogio) foram para
+`docs/hospedagem_pendencias.md`, seção "Relógio parado".
+
+**9. Nível Avançado:** reaviso, aviso ao gestor, teto diário de IA e retenção de dados.
+
+**10. Glossário único da tela** (`operador/src/textos.ts`): "Colar a chave (token)", "Ligação com a Meta", "Mensagem
+direta (direct)", "Mensagens automáticas", "Volume de texto da IA"; "Redis (memória rápida)" fica; caixa "Confirmado com
+a loja"; "vale em até 1 minuto"; ajuda curta na coluna "Dias incompletos" dos Custos. Os textos que vêm prontos do
+servidor passam pelo mesmo glossário. O servidor também mudou: "Canal ligado. Agora cole a chave (token) dele.", "Chave
+(token) guardada no cofre...", "Confirmado com a loja", "Mudou aqui, vale em até 1 minuto."
+
+**11. Conhecimento:** botão discreto "Refazer a consulta (use se o assistente não achar um documento)" embaixo da lista
+(saiu o botão grande do alto).
+
+**12. Visual:** Situação só com o selo atual (Lojas e Visão geral; o Resumo da loja continua com a linha de passos);
+rótulos dos gráficos em texto-sm/xs; Desativar (pessoa, canal, número de teste) e Apagar em vermelho com confirmação;
+botão próprio "Escolher arquivo" (Clientes e Estoque); lucide-react instalado e o triângulo de traço nos avisos.
+
+**13. "O que pedir à loja":** seção Canais (número do WhatsApp + app WhatsApp Business; acesso à conta da Meta;
+Instagram profissional; telefone da loja no dia, para o código); entrada mínima "em porcentagem do valor do carro".
+
+**14. Painel do cliente com fontes locais** (@fontsource Geist e Geist Mono), sem link do Google. O teste da OB3 que
+proibia @fontsource no lojista foi ajustado (continua proibindo o tema e o código do operador). As fontes vêm do próprio
+servidor do painel (como antes, do Google, não ficam guardadas para uso sem internet).
+
+**15. Preço do gemini-3.1-flash-lite: SIM, cadastrado** (lido só para leitura no banco de uso): a tabela não tem preço por
+modelo; tem o preço genérico da IA, ia.entrada 0,25 e ia.saida 1,50 US$ por milhão (desde 01/10/2026), ia.audio 0,50 e
+câmbio 5,3951 (29/10/2026), que batem com o flash-lite. Na bateria, preços fictícios cadastrados na subida
+(entrada 0,25, saída 1,50, áudio 0,50, câmbio 5,00).
+
+**16.** `tests/test_es2_fotos_vendido_ficha.py` passa sozinho (20 passed): ele não carregava o módulo do turno, que as
+guardas procuram já carregado.
+
+**17. Capturas** em `docs/capturas_maratona10/ob5/` (1280, 1440, tablet; 75 arquivos) e `acessibilidade.json`: axe em 25
+telas, **0 violações** de qualquer nível.
+
+Testes antigos que conferiam o comportamento anterior e foram ajustados ao novo (itens 2, 4, 7, 10, 12, 14): test_fotos_f1
+(2), test_l7_fotos_rajada, test_m3_n4_ordem, test_sg1_pacote_de_ramo, test_s4a_configuracao, test_oc1 (26 passos),
+test_rg3, test_etapa2_bloco5; na tela, op1, op2, op4, ob1 (a tela do Plano não tem mais "Quando a loja pede"; o teste usa
+Regras), ob2, ob3; na bateria, cenários a, b, e, g. O gerador dos dados falsos do operador usa uma 3ª loja para o
+"encerrar" (uma experiência por loja).
+
+### Suíte no fim
+
+- **pytest** (agente-auto, `ob5`): **3900 passed, 0 falhas**, 106 fora (api/carga), 24 min. (A 1ª rodada completa achou 6
+  testes que conferiam o comportamento antigo; ajustados e a suíte rodada de novo inteira.)
+- **npm test** (leo-painel-web, `operador-web-b6`): **168 passed** (159 + 9 novos). **build** e **build:operador**: ok.
+- **scripts\e2e.py**: **14 passed** (modelo falso). Rodada final com **`--ia-real`: 14 passed**. Nela, a foto saiu no
+  singular ("Aqui está a foto do Corolla.") e a simulação com a taxa ("...com a taxa de 1,99% ao mês, a parcela fica em
+  torno de R$ 2.436,91. É uma estimativa..."). Texto completo: `logs/e2e/jornada/conversas.md`.
+- **axe:** 25 telas, 0 violações.
+
+### Gemini real (custo)
+
+| Rodada | Gasto (US$) |
+|---|---|
+| `-m api` do redator (item 3) | 0,0007 |
+| `--ia-real`, 1ª vez (13 passed; o cenário g lia o modelo falso, ver a lista do analista) | 0,0314 |
+| `--ia-real`, rodada final (14 passed) | 0,0361 |
+| **Total** | **0,0682** (teto 0,30; parar em 0,25) |
+
+### Para o analista
+
+- Linha da `main` no CLAUDE.md do leo-painel-web (Parte 1) e o merge da `operador-web-b5`/`b6`.
+- Modelos aprovados na Meta teriam de ser reenviados depois do item 1 (nenhum foi enviado de verdade ainda).
+- "Dias incompletos" conta usos sem preço (custo_completo = 0), não dias (item 10); a ajuda diz isso, o nome é da API.
+- No WhatsApp o id da mensagem enviada não é guardado; só o Instagram guarda (item 6). Se o relatório de entrega
+  precisar dele, é um pedido novo.
+- A bateria com `--ia-real` nunca tinha rodado o cenário g (as rodadas da M10 usavam `-k`); ele lia o que o modelo FALSO
+  recebeu. Agora, com IA real, confere que a resposta fala do Corolla.
+- O freio da bateria com IA real fica em US$ 0,40: o `scripts/e2e.py` roda com ambiente LIMPO e não deixa passar
+  `LEO_API_TETO_USD` nem `E2E_PARAR_USD` (as duas foram postas, 0,30 e 0,25, e o gasto.json ainda diz 0,40). O gasto
+  real ficou muito abaixo (US$ 0,036 por rodada). Não mudei; decidir se a bateria deve aceitar o teto de fora.
+
+### FECHAMENTO (10/12/2026, madrugada)
+
+- **Antes:** 12 peças "healthy"; banco **v34**: 6 lojas, 361 mensagens, 38 carros, 156 no Registro, 17 usuários, 7 vendas
+  (contado só para leitura). Capibaribe e Capibaribe 2 intactas.
+- **Backup cifrado:** `backups\leo_2026-12-10_011806.dump.cifrado` (280 KB). `scripts/backup.py conferir`: restaurado num
+  banco temporário, todas as tabelas iguais, "Tudo igual"; o temporário foi apagado.
+- **Docker:** `docker compose --profile demo --profile telegram up -d --build` a partir de `ob5` e `operador-web-b6`.
+  `migrar`: "Tabelas criadas/migradas (schema v34)" (nenhuma migração nova; a próxima livre continua 35). Postgres e
+  redis não foram recriados. **12 peças "healthy".**
+- **Depois:** banco **v34**, contagens **iguais** (6, 361, 38, 156, 17, 7). `https://localhost:8503` responde 200. O código
+  novo está nos contêineres ("Confirmado com a loja" na api-operador, a guarda da cutucada no relógio, "Colar a chave
+  (token)" na tela; nenhum link do Google).
+- **Energia:** script de manter acordado parado; na tomada, suspensão 15 min e hibernação 3 h de volta.
