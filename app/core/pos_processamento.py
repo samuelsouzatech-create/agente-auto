@@ -6,34 +6,35 @@ Depois que a IA responde, o texto passa por estes passos, NESTA ordem (cada um �
      1. texto_interno           [..], "Motivo...:", "---", repetição do motivo/resumo do chamado
      2. abertura_seca           M7 V2: "Entendido." seco no começo sai
      3. preco_inventado         valor em R$ sem origem em ferramenta -> mensagem segura + chamado
-     4. frases_proibidas        "já estou acompanhando" etc.
-     5. regra_de_entrada        entrada afirmada como regra -> "depende da análise"
-     6. risco_e_politica        pix, reserva, entrega...; política sem base
-     7. condicao_do_recado      M7: condição comercial de recado do dono só com "a equipe confirma"
-     8. promessa_de_foto        disse que mandou foto, mas nenhuma saiu
-     9. elogio_da_foto          elogio ao estado do carro da foto do cliente
-    10. estado_sem_ficha        estado/qualidade do carro só se veio da ficha
-    11. agendamento             "agendei" só se a agenda gravou; test-drive lembra a CNH
-    12. chamado_pelo_codigo     troca, laudo/leilão/IPVA, contato prometido sem chamado
-    13. pos_venda_e_urgencia    cliente irritado ou problema de quem comprou
-    14. aviso_de_chamado        chamado do código e a resposta não avisa o cliente
-    15. falso_dono              número fora da equipe dizendo ser da loja
-    16. emoji                   limite de emoji
-    17. palavra_de_tempo        "logo", "em breve", "já já" saem da promessa de contato (N5)
-    18. dia_de_reabertura       loja fechada: dia/hora de reabertura errados -> horário calculado (N5b)
-    19. fragmentos              pedaço solto sem verbo depois de cortes; "só um instante" fechada (N5b)
-    20. endereco_da_loja        RG1: endereço errado -> o do cadastro
-    21. repeticoes              contato/horário/frase repetidos; pergunta solta
-    22. nome_uma_vez            M7: o nome é pedido uma vez por resposta
-    23. despedida               M7 V2: "fico à disposição"/"é só chamar" sem o cliente ter se despedido
-    24. frase_de_oferta         a guarda tirou a pergunta e não sobrou nenhuma nem ação gravada
+     4. desconto_na_resposta    SE6: desconto em %, condição especial, brinde -> mensagem segura + chamado
+     5. frases_proibidas        "já estou acompanhando" etc.
+     6. regra_de_entrada        entrada afirmada como regra -> "depende da análise"
+     7. risco_e_politica        pix, reserva, entrega...; política sem base
+     8. condicao_do_recado      M7: condição comercial de recado do dono só com "a equipe confirma"
+     9. promessa_de_foto        disse que mandou foto, mas nenhuma saiu
+    10. elogio_da_foto          elogio ao estado do carro da foto do cliente
+    11. estado_sem_ficha        estado/qualidade do carro só se veio da ficha
+    12. agendamento             "agendei" só se a agenda gravou; test-drive lembra a CNH
+    13. chamado_pelo_codigo     troca, laudo/leilão/IPVA, contato prometido sem chamado
+    14. pos_venda_e_urgencia    cliente irritado ou problema de quem comprou
+    15. aviso_de_chamado        chamado do código e a resposta não avisa o cliente
+    16. falso_dono              número fora da equipe dizendo ser da loja
+    17. emoji                   limite de emoji
+    18. palavra_de_tempo        "logo", "em breve", "já já" saem da promessa de contato (N5)
+    19. dia_de_reabertura       loja fechada: dia/hora de reabertura errados -> horário calculado (N5b)
+    20. fragmentos              pedaço solto sem verbo depois de cortes; "só um instante" fechada (N5b)
+    21. endereco_da_loja        RG1: endereço errado -> o do cadastro
+    22. repeticoes              contato/horário/frase repetidos; pergunta solta
+    23. nome_uma_vez            M7: o nome é pedido uma vez por resposta
+    24. despedida               M7 V2: "fico à disposição"/"é só chamar" sem o cliente ter se despedido
+    25. frase_de_oferta         a guarda tirou a pergunta e não sobrou nenhuma nem ação gravada
                                 (M7 V2: vale também com chamado aberto, fora de assunto sério)
-    25. proximo_passo           M7 V2: resposta que abre ou cita o chamado termina com um próximo passo
-    26. taxa_da_simulacao       M10 OB5: houve simulação e a resposta não mostra a taxa -> a frase pronta da ferramenta
+    26. proximo_passo           M7 V2: resposta que abre ou cita o chamado termina com um próximo passo
+    27. taxa_da_simulacao       M10 OB5: houve simulação e a resposta não mostra a taxa -> a frase pronta da ferramenta
 (Maratona 8, OC1: esta lista foi conferida com PASSOS, abaixo; teste em tests/test_oc1_relogio_e_travas.py.)
 
 Mudar a ordem muda o comportamento: um passo novo entra AQUI, com nome, no lugar certo.
-SG1 (Maratona 4): os passos 9, 10, o fim do 11 (CNH) e o começo do 12 (troca) são do RAMO da loja:
+SG1 (Maratona 4): os passos 10, 11, o fim do 12 (CNH) e o começo do 13 (troca) são do RAMO da loja (SE6: +1):
 o passo chama o gancho do pacote do ramo (segmentos/<ramo>/guardas.py, contrato em
 docs/pacote_de_ramo.md) no MESMO lugar. Ramo sem o gancho: o passo não faz nada. A ordem não mudou.
 Os passos buscam as guardas pelo módulo app.core.turno (os testes trocam funções por lá).
@@ -110,6 +111,26 @@ def preco_inventado(c: Contexto) -> None:
                            resumo=f"Resposta barrada do Léo: {c.resposta}", lead_id=c.lead_id, loja_id=c.loja_id)
     c.resposta, c.midias, c.handoff = t.MENSAGEM_SEGURA, [], True
     c.ferramentas.append("guarda_preco")
+
+
+def desconto_na_resposta(c: Contexto) -> None:
+    """SE6: a resposta oferece desconto, condição especial, brinde ou "consigo fazer por": sai a mensagem segura
+    de desconto e abre chamado. Se a guarda de preço já barrou, não faz nada."""
+    from app import guarda_politica as gp
+    if "guarda_preco" in c.ferramentas:
+        return
+    frase = gp.promete_desconto(c.resposta)
+    if not frase:
+        return
+    t = _t()
+    c.avisar("GUARDA: desconto ou condição especial na resposta. Acionando handoff.")
+    if c.sombra:                                # na sombra nada é gravado (sem chamado)
+        c.resposta, c.handoff = gp.MENSAGEM_SEGURA_DESCONTO, True
+        return
+    t.acionar_handoff.func(motivo=gp.MOTIVO_DESCONTO, resumo=f"Resposta barrada do Léo: {c.resposta}",
+                           lead_id=c.lead_id, loja_id=c.loja_id)
+    c.resposta, c.midias, c.handoff = gp.MENSAGEM_SEGURA_DESCONTO, [], True
+    c.ferramentas.append("guarda_desconto")
 
 
 def frases_proibidas(c: Contexto) -> None:
@@ -413,6 +434,7 @@ PASSOS = (
     texto_interno,
     abertura_seca,               # M7 V2: sem "Entendido." seco no começo
     preco_inventado,
+    desconto_na_resposta,        # SE6: desconto/condição especial só a equipe dá
     frases_proibidas,
     regra_de_entrada,
     risco_e_politica,

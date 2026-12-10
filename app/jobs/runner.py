@@ -31,7 +31,7 @@ import traceback
 from datetime import datetime
 
 import banco
-from app import avisos, config, precos
+from app import avisos, config, logs, precos
 from app.jobs.alertas import rodar_ciclo
 from app.jobs.pos_venda import INTERVALO_S as INTERVALO_POS_VENDA_S
 from app.jobs.pos_venda import envio_real_ligado as pos_venda_real_ligado
@@ -268,6 +268,7 @@ def _rodar_trabalhos(args, vezes: dict, vivo) -> None:
     if _na_vez(vezes.get("retencao"), INTERVALO_RETENCAO_S):   # OC3: prazo de guarda dos dados
         vezes["retencao"] = time.monotonic()
         _um_trabalho("retenção", rodar_retencao, vivo, ignorar="")
+        _um_trabalho("logs antigos", logs.limpar_execucoes_antigas, vivo, ignorar="")    # SE6: 90 dias
 
 
 if __name__ == "__main__":

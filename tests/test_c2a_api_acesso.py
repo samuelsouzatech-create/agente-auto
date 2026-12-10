@@ -261,8 +261,10 @@ def test_rota_que_escreve_sem_csrf_e_recusada(cliente):
 def test_loja_id_no_corpo_ou_na_url_e_ignorado(cliente):
     loja2 = criar_loja("Garagem Dois")
     _pessoa()
-    r = cliente.post(f"{LOGIN}?loja_id={loja2}",
-                     json={"email": "ana@loja.com", "senha": SENHA, "loja_id": loja2})
+    # SE6: loja_id no CORPO agora é recusado (422, campo a mais); na URL continua ignorado.
+    r = cliente.post(LOGIN, json={"email": "ana@loja.com", "senha": SENHA, "loja_id": loja2})
+    assert r.status_code == 422 and "loja_id" in r.json()["campos"]
+    r = cliente.post(f"{LOGIN}?loja_id={loja2}", json={"email": "ana@loja.com", "senha": SENHA})
     assert r.status_code == 200 and r.json()["loja"]["nome"] == _nome_loja(1)
     assert "loja_id" not in json.dumps(r.json())
     assert cliente.get(EU, params={"loja_id": loja2}).json()["loja"]["nome"] == _nome_loja(1)

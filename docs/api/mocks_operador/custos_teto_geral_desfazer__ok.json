@@ -1,0 +1,201 @@
+{
+  "faltando": [
+    "IA: tokens de entrada (texto)",
+    "IA: tokens de saída",
+    "Cotação do dólar (R$ por US$ 1)"
+  ],
+  "meses": [
+    {
+      "ano": 2026,
+      "mes": 12,
+      "nome": "dezembro/2026"
+    },
+    {
+      "ano": 2026,
+      "mes": 11,
+      "nome": "novembro/2026"
+    },
+    {
+      "ano": 2026,
+      "mes": 10,
+      "nome": "outubro/2026"
+    },
+    {
+      "ano": 2026,
+      "mes": 9,
+      "nome": "setembro/2026"
+    },
+    {
+      "ano": 2026,
+      "mes": 8,
+      "nome": "agosto/2026"
+    },
+    {
+      "ano": 2026,
+      "mes": 7,
+      "nome": "julho/2026"
+    },
+    {
+      "ano": 2026,
+      "mes": 6,
+      "nome": "junho/2026"
+    },
+    {
+      "ano": 2026,
+      "mes": 5,
+      "nome": "maio/2026"
+    },
+    {
+      "ano": 2026,
+      "mes": 4,
+      "nome": "abril/2026"
+    },
+    {
+      "ano": 2026,
+      "mes": 3,
+      "nome": "março/2026"
+    },
+    {
+      "ano": 2026,
+      "mes": 2,
+      "nome": "fevereiro/2026"
+    },
+    {
+      "ano": 2026,
+      "mes": 1,
+      "nome": "janeiro/2026"
+    }
+  ],
+  "mes": {
+    "ano": 2026,
+    "mes": 12,
+    "nome": "dezembro/2026"
+  },
+  "lojas": [
+    {
+      "loja_id": 1,
+      "loja": "Loja 1",
+      "situacao": "Cliente",
+      "incompletas": 0,
+      "conversas": 0,
+      "custo_ia": 0,
+      "custo_meta": 0,
+      "custo_total": 0,
+      "custo_por_conversa": 0.0,
+      "custo_ia_texto": "R$ 0,0000",
+      "custo_meta_texto": "R$ 0,0000",
+      "custo_total_texto": "R$ 0,00",
+      "custo_por_conversa_texto": "R$ 0,0000"
+    },
+    {
+      "loja_id": 2,
+      "loja": "Loja Exemplo Boa Vista",
+      "situacao": "Em teste",
+      "incompletas": 6,
+      "conversas": 0,
+      "custo_ia": 0,
+      "custo_meta": 0,
+      "custo_total": 0,
+      "custo_por_conversa": 0.0,
+      "custo_ia_texto": "R$ 0,0000",
+      "custo_meta_texto": "R$ 0,0000",
+      "custo_total_texto": "R$ 0,00",
+      "custo_por_conversa_texto": "R$ 0,0000"
+    }
+  ],
+  "total": {
+    "incompletas": 6,
+    "conversas": 0,
+    "custo_ia": 0,
+    "custo_meta": 0,
+    "custo_total": 0,
+    "custo_por_conversa": 0.0,
+    "custo_ia_texto": "R$ 0,0000",
+    "custo_meta_texto": "R$ 0,0000",
+    "custo_total_texto": "R$ 0,00",
+    "custo_por_conversa_texto": "R$ 0,0000"
+  },
+  "implantacao": [
+    {
+      "loja": "Loja Exemplo Boa Vista",
+      "situacao": "Ainda em teste",
+      "conversas": 0,
+      "custo_ia": 0,
+      "custo_meta": 0,
+      "custo_total": 0,
+      "custo_por_conversa": 0.0,
+      "custo_ia_texto": "R$ 0,0000",
+      "custo_meta_texto": "R$ 0,0000",
+      "custo_total_texto": "R$ 0,00",
+      "custo_por_conversa_texto": "R$ 0,0000"
+    }
+  ],
+  "precos": [],
+  "itens_de_preco": [
+    {
+      "valor": "ia.entrada",
+      "rotulo": "IA: tokens de entrada (texto) (por 1 milhão de tokens)",
+      "moeda": "USD"
+    },
+    {
+      "valor": "ia.saida",
+      "rotulo": "IA: tokens de saída (por 1 milhão de tokens)",
+      "moeda": "USD"
+    },
+    {
+      "valor": "ia.audio",
+      "rotulo": "IA: tokens de áudio (entrada) (por 1 milhão de tokens)",
+      "moeda": "USD"
+    },
+    {
+      "valor": "cambio.usd_brl",
+      "rotulo": "Cotação do dólar (R$ por US$ 1) (por 1 dólar)",
+      "moeda": "BRL"
+    },
+    {
+      "valor": "meta.servico",
+      "rotulo": "WhatsApp: mensagem de serviço (por mensagem)",
+      "moeda": "BRL"
+    },
+    {
+      "valor": "meta.utilidade",
+      "rotulo": "WhatsApp: mensagem de utilidade (por mensagem)",
+      "moeda": "BRL"
+    },
+    {
+      "valor": "meta.marketing",
+      "rotulo": "WhatsApp: mensagem de marketing (por mensagem)",
+      "moeda": "BRL"
+    }
+  ],
+  "moedas": [
+    "USD",
+    "BRL"
+  ],
+  "hoje": "2026-12-10",
+  "lojas_para_escolher": [
+    {
+      "valor": "0",
+      "rotulo": "Todas as lojas"
+    },
+    {
+      "valor": "1",
+      "rotulo": "Loja 1"
+    },
+    {
+      "valor": "2",
+      "rotulo": "Loja Exemplo Boa Vista"
+    }
+  ],
+  "teto_geral": {
+    "valor": 15.0,
+    "valor_texto": "US$ 15,00",
+    "padrao": 15.0,
+    "gasto_hoje": 0.0,
+    "gasto_hoje_texto": "US$ 0,00",
+    "atingido": false,
+    "ajuda": "Somando todas as lojas. Ao chegar nele, o assistente para de responder em todas as lojas até a virada do dia (horário de Brasília) e as mensagens automáticas pausam. O teto de cada loja fica em Configuração > Avançado.",
+    "desfazer": null
+  },
+  "mensagem": "Teto geral voltou para US$ 15,00."
+}

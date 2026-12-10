@@ -255,7 +255,9 @@ def test_assumir_responder_e_registro(cliente, envios):
     assert vazia.json() == _mock("conversas_responder__vazia.json")
 
     texto = "Posso te receber amanhã às 10h?"
-    r = cliente.post(_url(LEAD1, "responder"), json={"texto": texto, "loja_id": 2}, headers=h)
+    outra = cliente.post(_url(LEAD1, "responder"), json={"texto": texto, "loja_id": 2}, headers=h)
+    assert outra.status_code == 422          # SE6: loja_id no corpo é recusado (antes: ignorado)
+    r = cliente.post(_url(LEAD1, "responder"), json={"texto": texto}, headers=h)
     assert r.status_code == 200, r.text
     _validar(ROTA + "/responder", "post", r)
     msg = r.json()
@@ -338,7 +340,8 @@ def test_registrar_venda(cliente):
     h = _entrar(papel="vendedor", nome="Ricardo Alves")
     ontem = date.today() - timedelta(days=1)
     pedido = {**_mock("pedido_registrar_venda.json"), "carro_id": carro,
-              "data_venda": ontem.isoformat(), "loja_id": 2}
+              "data_venda": ontem.isoformat()}
+    assert cliente.post(_url(LEAD1, "registrar-venda"), json={**pedido, "loja_id": 2}, headers=h).status_code == 422
     r = cliente.post(_url(LEAD1, "registrar-venda"), json=pedido, headers=h)
     assert r.status_code == 200, r.text
     _validar(ROTA + "/registrar-venda", "post", r)

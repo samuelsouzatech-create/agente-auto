@@ -125,6 +125,9 @@ async def transcrever_audio(id_audio: str, *, loja_id: int) -> str | None:
             mime = dados_midia.get("mime_type", "audio/ogg")
             if audio_passou_do_limite(tamanho=dados_midia.get("file_size")):   # N2: antes de baixar
                 raise MidiaGrandeDemais("audio")
+            from app.midia_meta import conferir_endereco_de_midia
+            if not conferir_endereco_de_midia(url_arquivo, loja_id=loja_id, tipo="Áudio"):
+                return None                                 # SE6: fora da Meta, o token não sai
 
             resp_audio = await cliente.get(url_arquivo, headers=cabecalho)
             resp_audio.raise_for_status()

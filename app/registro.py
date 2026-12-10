@@ -115,6 +115,12 @@ def registrar(acao, loja_id, antes, depois, conexao=None, alvo=None, agora=None)
     return novo_id
 
 
+# SE6: teto diário de IA de todas as lojas (configuração geral, sem loja).
+ACOES_RELEVANTES.update({
+    "alterar_teto_geral": "app.config_sistema.alterar_teto_geral",
+    "desfazer_teto_geral": "app.config_sistema.desfazer_teto_geral",
+})
+
 # S4b: Equipe, Canais e números de teste.
 ACOES_RELEVANTES.update({
     "criar_pessoa_equipe": "app.usuarios.criar_usuario",

@@ -106,8 +106,9 @@ def test_base_tem_as_mesmas_tabelas_e_colunas_do_sqlite_v20():
     mig31 = {"precos_estoque"}                     # M8 (ES2): histórico de preço
     mig32 = {"sessoes_operador"}                   # M9 (OP1): sessões do painel do operador
     mig33 = {"experiencias"}                       # M9 (OP5): período de experiência
+    mig35 = {"config_sistema"}                     # SE6: configuração geral do sistema (teto geral de IA)
     assert set(banco.tabelas()) == (set(ESQUEMA_V20) | memoria | mig21 | mig22 | mig25 | mig29 | mig30 | mig31
-                                    | mig32 | mig33)
+                                    | mig32 | mig33 | mig35)
     for tabela, colunas in ESQUEMA_V20.items():
         assert tuple(banco.colunas(tabela)) == colunas + novas_21.get(tabela, ()), tabela
 

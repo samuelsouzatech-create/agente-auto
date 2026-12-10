@@ -53,6 +53,7 @@ from app.sombra import em_sombra
 from app.modo_envio import real_para
 from app.custos import Uso, registrar_uso, uso_das_mensagens
 from app.guarda_politica import sem_emoji, tirar_texto_interno
+from app.texto_do_cliente import AVISO_DE_DADOS, bloco_de_dados, interesse_seguro, nome_seguro
 from app.filtro_remarketing import (acao_inventada, fato_inventado, preco_fora,
                                     parecido_com_a_cutucada, precos_da_conversa, precos_do_estoque,
                                     repete_toque)
@@ -60,6 +61,7 @@ from app.elegibilidade import Decisao, avaliar, candidatos, elegiveis
 from app.lojas import PADROES, TETO_TOQUES_REMARKETING, Loja, carregar_loja, modulo_ativo
 from app.relogio import agora_utc, do_banco, hora_local, para_banco
 from app.resultado_envio import ResultadoEnvio
+from app.limites_ia import automaticas_paradas     # SE6: teto diário de IA pausa as automáticas
 from app.templates import (
     ModeloInexistente, ModeloInvalido, ValoresFaltando, categoria_para_custo,
     modelo_aprovado, modelo_conforme_o_nome, modelo_do_segmento, preencher,
@@ -176,9 +178,6 @@ def _prompt_redator(loja: Loja, toque: int, dados: dict, historico: list[dict]) 
     cidade = loja.get("cidade") or ""
     max_toques = min(int(loja.get("remarketing.max_toques") or TETO_TOQUES_REMARKETING),
                      TETO_TOQUES_REMARKETING)
-    conversa = "\n".join(
-        f"{_QUEM.get(m['direcao'], m['direcao'])}: {str(m['conteudo'] or '')[:300]}"
-        for m in historico) or "(sem mensagens)"
     return f"""Você é {agente}, da equipe de vendas da {loja.nome}{' em ' + cidade if cidade else ''}.
 Seu tom: {loja.get('tom') or 'simples, cordial e direto'}.
 
@@ -188,7 +187,8 @@ vai mandar agora para retomar o contato (retomada {toque} de no máximo {max_toq
 Como escrever:
 - Uma mensagem só, curta: no máximo 2 frases e 300 caracteres.
 - Natural, como um vendedor de verdade no WhatsApp. Sem markdown, sem listas, sem emoji.
-- Retome o assunto da conversa abaixo. Não repita o que você já disse.
+- Retome o assunto da conversa (ela vem na mensagem seguinte). Não repita o que você já disse.
+- {AVISO_DE_DADOS}
 - OFEREÇA, não diga que já fez: nada de "separei", "consegui separar", "já te mandei" ou "reservei".
 - Não invente preço, condição nem desconto. Só fale de carros que aparecem na conversa
   ou na linha "Carro de interesse" abaixo.
@@ -203,10 +203,15 @@ Como escrever:
 
 Nome do cliente: {dados['nome'] or 'não informado'}
 Interesse anotado: {dados['interesse'] or '-'}
-Carro de interesse: {_linha_do_carro(dados)}
+Carro de interesse: {_linha_do_carro(dados)}"""
 
-Conversa (mais antiga primeiro):
-{conversa}"""
+
+def conversa_como_dados(historico: list[dict]) -> str:
+    """SE6 (item 6): a conversa vai na mensagem 'human', marcada como dado do cliente (nunca no prompt de sistema)."""
+    conversa = "\n".join(
+        f"{_QUEM.get(m['direcao'], m['direcao'])}: {str(m['conteudo'] or '')[:300]}"
+        for m in historico) or "(sem mensagens)"
+    return bloco_de_dados("Conversa (mais antiga primeiro):\n" + conversa)
 
 
 def _orientacao(toque: int, dados: dict) -> str:
@@ -298,7 +303,7 @@ def escrever_com_ia(loja: Loja, lead_id: str, canal: str, toque: int,
                     dados: dict, historico: list[dict]) -> tuple[str, Uso]:
     from app.core.agent import llm      # import tardio: os testes nunca chamam a IA
     resposta = llm.invoke([("system", _prompt_redator(loja, toque, dados, historico)),
-                           ("human", "Escreva a mensagem agora.")])
+                           ("human", conversa_como_dados(historico) + "\n\nEscreva a mensagem agora.")])
     return _texto_da_ia(resposta), uso_das_mensagens([resposta])
 
 
@@ -451,8 +456,8 @@ def _dados_do_lead(loja_id: int, lead_id: str) -> dict:
     vendido = bool(carro) and carro.situacao != "disponivel"
     alternativa = catalogo.parecido(loja_id, carro) if vendido else None
     return {
-        "nome": (lead["nome"] or "").strip() if lead else "",
-        "interesse": (lead["interesse"] or "").strip() if lead else "",
+        "nome": nome_seguro(lead["nome"]) if lead else "",                  # SE6 (item 6)
+        "interesse": interesse_seguro(lead["interesse"]) if lead else "",   # SE6 (item 6)
         "veiculo_id": carro.id if carro else None,
         "carro": carro.nome if carro else "",
         "carro_disponivel": bool(carro) and not vendido,
@@ -813,7 +818,7 @@ def rodar_remarketing(agora: datetime | None = None, *, envio_real: bool | None 
     for loja_id in (lojas or _ids_lojas_ativas()):
         try:
             loja = carregar_loja(loja_id)
-            if not loja.ativo or not modulo_ativo(loja, "remarketing") or pausado(loja_id):
+            if not loja.ativo or not modulo_ativo(loja, "remarketing") or pausado(loja_id) or automaticas_paradas(loja, agora):
                 continue
             if em_sombra(loja_id):          # L9: loja em sombra não manda nada
                 continue

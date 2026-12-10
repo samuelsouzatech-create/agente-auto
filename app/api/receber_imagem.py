@@ -4,6 +4,7 @@ import httpx
 
 from app.config import WHATSAPP_API_VERSION, whatsapp_api_url
 from app.credenciais import SemCredencial, credencial_whatsapp
+from app.midia_meta import conferir_endereco_de_midia
 
 from app.limites_midia import LIMITE_FOTO_BYTES as LIMITE_BYTES, MidiaGrandeDemais, conferir_foto   # N2
 from app.log import logger as _logger   # N3: registro técnico (logs/leo.log)
@@ -25,6 +26,8 @@ async def baixar_imagem_whatsapp(id_midia: str, *, loja_id: int) -> tuple[bytes,
             resp.raise_for_status()
             dados = resp.json()
             conferir_foto(dados.get("file_size"))          # N2: antes de baixar, se a Meta informar
+            if not conferir_endereco_de_midia(dados.get("url"), loja_id=loja_id, tipo="Foto"):
+                return None                                 # SE6: fora da Meta, o token não sai
             arquivo = await cliente.get(dados["url"], headers=cabecalho)
             arquivo.raise_for_status()
         conferir_foto(len(arquivo.content))

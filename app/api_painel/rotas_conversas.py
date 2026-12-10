@@ -16,7 +16,7 @@ from datetime import date
 from typing import Optional
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from app.entrada_estrita import EntradaEstrita
 
 from banco import conectar
 from app import envio_painel, handoff, interesse, sessoes, vendas
@@ -41,11 +41,11 @@ CARRO_FORA_DO_ESTOQUE = "Este carro não está no estoque desta loja."
 router = APIRouter(prefix="/conversas", tags=["Atender"])
 
 
-class ResponderEntrada(BaseModel):
+class ResponderEntrada(EntradaEstrita):
     texto: str = ""
 
 
-class VendaEntrada(BaseModel):
+class VendaEntrada(EntradaEstrita):
     carro_id: int
     data_venda: date
     forma_pagamento: str = ""

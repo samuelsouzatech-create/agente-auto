@@ -5,7 +5,7 @@ Implantação guiada (OP2): os passos (app/implantacao_guiada), marcar/desmarcar
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from app.entrada_estrita import EntradaEstrita
 
 from app.experiencia import ExperienciaInvalida
 from app import implantacao, implantacao_guiada, modo_envio, pedido_a_loja
@@ -17,11 +17,11 @@ from app.estado_loja import NO_AR, SoOperador, situacao_da_loja
 router = APIRouter(tags=["Implantação"])
 
 
-class Marcar(BaseModel):
+class Marcar(EntradaEstrita):
     observacao: str = ""
 
 
-class NoAr(BaseModel):
+class NoAr(EntradaEstrita):
     nome_digitado: str = ""
     como: str | None = None          # M10 (OB2): "experiencia" ou "cliente"
 

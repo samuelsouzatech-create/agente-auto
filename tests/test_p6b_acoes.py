@@ -14,7 +14,7 @@ from pathlib import Path
 import pytest
 
 from banco import conectar
-from app import (autenticacao, bloqueios, estado_loja, handoff, implantacao, importacao,
+from app import (autenticacao, bloqueios, config_sistema, estado_loja, handoff, implantacao, importacao,
                  lojas_admin, pausa, reativacao, vendas)
 from app.ator import AtorInvalido, SemAtor, como, sem_ator
 from app.lojas import criar_loja, salvar_config
@@ -68,6 +68,12 @@ def _importar(loja_id=1):
 
 # ------------------------------------------------------------ cenários
 # acao -> (preparar, executar(estado), consulta que conta o efeito da ação)
+
+def _prep_teto_alterado():
+    with como("Teste", "operador", "painel", None):
+        config_sistema.alterar_teto_geral(20)
+    return {}
+
 
 def _prep_nada():
     return {}
@@ -223,6 +229,14 @@ CENARIOS = {
         _prep_nada,
         lambda s: lojas_admin.renomear_loja(1, "Loja Renomeada"),
         "SELECT versao_config FROM lojas WHERE id = 1"),
+    "alterar_teto_geral": (                                  # SE6: teto de todas as lojas (sem loja)
+        _prep_nada,
+        lambda s: config_sistema.alterar_teto_geral(20),
+        "SELECT COUNT(*) FROM config_sistema"),
+    "desfazer_teto_geral": (
+        _prep_teto_alterado,
+        lambda s: config_sistema.desfazer_teto_geral(),
+        "SELECT -CAST(valor AS NUMERIC) FROM config_sistema"),   # 20 -> 15: o efeito sobe
     "marcar_item_implantacao": (
         _prep_nada,
         lambda s: implantacao.marcar_item(1, "teste_conversa"),
@@ -266,7 +280,7 @@ def test_cada_acao_deixa_rastro_com_o_ator(acao):
     # A função recebeu "Ana"; quem fica no Registro é o ATOR ("Teste").
     # S2: criar_loja grava na loja que acabou de nascer; as outras, na loja 1.
     # S8: preço e recálculo valem para todas as lojas: Registro sem loja.
-    if acao in ("cadastrar_preco", "apagar_preco", "recalcular_custos"):
+    if acao in ("cadastrar_preco", "apagar_preco", "recalcular_custos", "alterar_teto_geral", "desfazer_teto_geral"):
         loja_esperada = None
     else:
         loja_esperada = resultado if acao == "criar_loja" else 1

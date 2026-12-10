@@ -5,7 +5,7 @@ Chamam as mesmas funções do Streamlit (operador.py "Nova loja", paginas/operad
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from app.entrada_estrita import EntradaEstrita
 
 from app import equipe_canais, implantacao_guiada, lojas_admin, modo_envio, recebidas, resumo_loja
 from app.api_operador.comum import loja_do_endereco, numeros, quando
@@ -19,14 +19,14 @@ from app.telefone import formatar_telefone_br
 router = APIRouter(tags=["Lojas"])
 
 
-class NovaLoja(BaseModel):
+class NovaLoja(EntradaEstrita):
     nome: str = ""
     cidade: str = ""
     fuso: str = ""
     segmento: str = ""
 
 
-class Confirmacao(BaseModel):
+class Confirmacao(EntradaEstrita):
     confirmar: bool = False
 
 

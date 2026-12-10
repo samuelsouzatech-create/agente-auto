@@ -36,6 +36,7 @@ from app.pausa import pausado
 from app.sombra import em_sombra
 from app.modo_envio import real_para
 from app.relogio import agora_utc, para_banco
+from app.limites_ia import automaticas_paradas     # SE6: teto diário de IA pausa as automáticas
 from app.templates import (
     ModeloInexistente, ModeloInvalido, ValoresFaltando, categoria_para_custo,
     modelo_aprovado, modelo_do_segmento, preencher,
@@ -183,7 +184,7 @@ def rodar_reativacao(agora: datetime | None = None, *, envio_real: bool | None =
     for loja_id in (lojas or _ids_lojas_ativas()):
         try:
             loja = carregar_loja(loja_id)
-            if not loja.ativo or not modulo_ativo(loja, "remarketing") or pausado(loja_id):
+            if not loja.ativo or not modulo_ativo(loja, "remarketing") or pausado(loja_id) or automaticas_paradas(loja, agora):
                 continue
             if em_sombra(loja_id):          # L9: loja em sombra não manda nada
                 continue

@@ -1230,3 +1230,55 @@ def nome_uma_vez(resposta: str) -> tuple[str, bool]:
     if not trocou:
         return resposta, False
     return re.sub(r"\n{3,}", "\n\n", "\n".join(linhas)).strip(), True
+
+
+# ======================================================================
+# SE6 (decisão do Samuel e do analista, 10/12/2026): guarda de DESCONTO na saída (CÓDIGO)
+# ======================================================================
+# O SE5 mostrou o Léo escrevendo "podemos oferecer 50% de desconto" (texto do cliente no prompt). A guarda de preço
+# só olha valores em R$; esta barra desconto em percentual, "condição especial", "consigo fazer por", brinde,
+# "abaixo do preço" e equivalentes. Deixa passar a taxa de juros ("1,99% ao mês"), a entrada ("entrada de 20%") e a
+# frase da simulação (que não tem nenhuma dessas expressões). Frase com negação ("não consigo dar desconto") passa.
+MENSAGEM_SEGURA_DESCONTO = (
+    "Desconto e condição de preço quem confirma é a equipe, para eu não te passar nada errado. "
+    "Vou pedir para o pessoal da equipe falar com você por aqui."
+)
+MOTIVO_DESCONTO = "Guarda de política: desconto ou condição especial na resposta do assistente."
+_PADROES_DESCONTO = [
+    # percentual com desconto/off/abatimento, em qualquer ordem ("50% de desconto", "desconto de 10%", "20% off")
+    re.compile(r"\d+(?:[.,]\d+)?\s*(?:%|por\s*cento)\s*(?:de\s+)?(?:desconto|off\b|abatimento|a\s+menos|mais\s+barato)"),
+    re.compile(r"\b(?:desconto|abatimento)s?\b[^.!?\n]{0,25}?\d+(?:[.,]\d+)?\s*(?:%|por\s*cento)"),
+    # valor de desconto em reais ("desconto de R$ 2.000", "R$ 3 mil de desconto")
+    re.compile(r"\b(?:desconto|abatimento)s?\s+de\s+r\$"),
+    re.compile(r"r\$\s*[\d.,]+\s*(?:mil\s+)?(?:de\s+)?(?:desconto|abatimento)"),
+    # oferecer desconto ou condição ("posso te dar um desconto", "conseguimos liberar um abatimento")
+    re.compile(r"\b(?:posso|podemos|consigo|conseguimos|vou|vamos|da\s+pra|da\s+para|tenho\s+como|temos\s+como)\s+"
+               r"(?:te\s+|lhe\s+|ainda\s+)?(?:dar|oferecer|fazer|conceder|liberar|aplicar|garantir|incluir)\s+"
+               r"(?:um\s+|uma\s+|o\s+|a\s+)?(?:bom\s+|otimo\s+)?(?:desconto|abatimento|brinde|condicao\s+especial|"
+               r"preco\s+especial|valor\s+especial)"),
+    re.compile(r"\bcondic(?:ao|oes)\s+(?:especial|especiais|exclusiva|exclusivas|diferenciada|diferenciadas|unica)\b"),
+    re.compile(r"\b(?:preco|valor)\s+(?:especial|exclusivo|diferenciado|camarada|de\s+amigo)\b"),
+    # fechar por um valor ("consigo fazer por", "deixo por", "faço por", "fecho por")
+    re.compile(r"\b(?:consigo|conseguimos|posso|podemos)\s+(?:fazer|deixar|fechar|vender|baixar)\s+(?:ele\s+|ela\s+|o\s+carro\s+)?"
+               r"(?:por|pra|para|em)\b"),
+    re.compile(r"\b(?:faco|fazemos|deixo|deixamos|fecho|fechamos|baixo|baixamos)\s+(?:ele\s+|ela\s+|o\s+carro\s+)?"
+               r"(?:por|pra|para)\s+(?:r\$|\d)"),
+    re.compile(r"\bbrindes?\b"),
+    re.compile(r"\babaixo\s+d[aoe]s?\s+(?:preco|valor|tabela|fipe|anunciado|mercado)\b"),
+    re.compile(r"\bmais\s+barato\s+(?:pra|para)\s+(?:voce|o\s+senhor|a\s+senhora|vc)\b"),
+    re.compile(r"\b(?:cliente|preco|condicao)\s+vip\b"),
+]
+_NEGACAO_DESCONTO = re.compile(r"\b(?:nao|nunca|nem)\b")
+# "Não sei se a equipe topa, mas posso te dar 10% de desconto": a negação antes do "mas" não vale para depois.
+_VIRADA = re.compile(r",?\s+\b(?:mas|porem|so\s+que|entretanto|contudo)\b\s+")
+
+
+def promete_desconto(resposta: str) -> str | None:
+    """A frase da resposta que oferece desconto ou condição especial (para o log), ou None."""
+    for frase in re.split(r"(?<=[.!?])\s+|\n+", str(resposta or "")):
+        for parte in _VIRADA.split(_sem_acento(frase)):
+            if _NEGACAO_DESCONTO.search(parte):
+                continue
+            if any(p.search(parte) for p in _PADROES_DESCONTO):
+                return frase.strip()
+    return None

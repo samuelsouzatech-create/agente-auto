@@ -15,7 +15,7 @@ from datetime import date
 from typing import List, Optional
 
 from fastapi import APIRouter, Depends, File, UploadFile
-from pydantic import BaseModel
+from app.entrada_estrita import EntradaEstrita
 
 from app import estoque
 from app.api_painel.carros import (TAMANHO_PADRAO, fotos_para_o_painel, interessados, montar_carro,
@@ -37,7 +37,7 @@ CARRO_MUDOU = "Outra pessoa mudou este carro enquanto você editava. Recarregue 
 router = APIRouter(tags=["Estoque"])
 
 
-class CarroEntrada(BaseModel):
+class CarroEntrada(EntradaEstrita):
     marca: str = ""
     modelo: str = ""
     ano: int = 0
@@ -49,7 +49,7 @@ class CarroEntrada(BaseModel):
     fotos: List[str] = []
 
 
-class CarroEdicao(BaseModel):
+class CarroEdicao(EntradaEstrita):
     dados: CarroEntrada
     esperado: Optional[dict] = None
 
@@ -162,11 +162,11 @@ def editar(id: int, entrada: CarroEdicao, sessao: dict = Depends(escrita(ESTOQUE
 
 # ------------------------------------------------------------ fotos do carro (Maratona Fotos, F2)
 
-class FotoPorLinkEntrada(BaseModel):
+class FotoPorLinkEntrada(EntradaEstrita):
     link: str = ""
 
 
-class OrdemDasFotosEntrada(BaseModel):
+class OrdemDasFotosEntrada(EntradaEstrita):
     fotos: List[str] = []
 
 
@@ -237,16 +237,16 @@ from app.api_painel.formato import horario   # noqa: E402
 TIPO_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
-class ImportacaoTextoEntrada(BaseModel):
+class ImportacaoTextoEntrada(EntradaEstrita):
     texto: str = ""
 
 
-class LinhaParaConfirmar(BaseModel):
+class LinhaParaConfirmar(EntradaEstrita):
     linha: int = 0
     valores: dict = {}
 
 
-class ImportacaoConfirmarEntrada(BaseModel):
+class ImportacaoConfirmarEntrada(EntradaEstrita):
     origem: str = "planilha"
     linhas: List[LinhaParaConfirmar] = []
 
@@ -348,15 +348,15 @@ from app import fotos_em_massa as _massa   # noqa: E402
 from app.api_painel.carros import dinheiro   # noqa: E402
 
 
-class FichaEntrada(BaseModel):
+class FichaEntrada(EntradaEstrita):
     ficha: dict = {}
 
 
-class VendidoNaLojaEntrada(BaseModel):
+class VendidoNaLojaEntrada(EntradaEstrita):
     motivo: str = ""
 
 
-class FotosEmMassaPreviaEntrada(BaseModel):
+class FotosEmMassaPreviaEntrada(EntradaEstrita):
     nomes: List[str] = []
 
 

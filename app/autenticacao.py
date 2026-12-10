@@ -50,9 +50,16 @@ MAX_EMAIL = 254
 MAX_TENTATIVAS = 5
 JANELA_TENTATIVAS_MIN = 15
 MAX_LOGIN_ERRADO_ORIGEM = 20
+# SE6 (decisão do Samuel e do analista, 10/12/2026): além dos limites por e-mail+origem e por origem, 20 erros em
+# 1 hora na MESMA CONTA (somando todas as origens) travam a conta por 15 minutos e avisam o operador. Login certo,
+# senha trocada, senha criada pelo link ("Esqueci a senha") ou redefinida pelo operador zeram a conta.
+MAX_ERROS_CONTA = 20
+JANELA_CONTA_MIN = 60
+TRAVA_CONTA_MIN = 15
+OK = "ok"
+ZERAM_A_CONTA = (OK, "senha_trocada", "senha_por_link", "senha_redefinida")
 ORIGEM_LOCAL = "local"            # terminal, scripts e telas que rodam no próprio computador
 LOGIN_ERRADO_ORIGEM = "login_errado_origem"
-OK = "ok"
 BLOQUEADO = "bloqueado"
 FALHAS = ("senha_errada", "email_desconhecido", "sem_senha", "desativado")
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -218,6 +225,9 @@ def definir_senha(usuario_id: int, senha: str) -> bool:
         _exigir_operador(u["loja_id"])
         conexao.execute("UPDATE usuarios SET senha_hash = ? WHERE id = ?",
                         (_hasher.hash(senha), usuario_id))
+        if u["email"]:                          # SE6: senha nova destrava a conta
+            conexao.execute("INSERT INTO acessos (usuario_id, email, quando, resultado) VALUES (?, ?, ?, ?)",
+                            (usuario_id, u["email"], para_banco(agora_utc()), "senha_redefinida"))
         registrar("redefinir_senha", u["loja_id"], {"tinha_senha": bool(u["senha_hash"])},
                   {"senha": "trocada"}, conexao=conexao, alvo=f"usuario:{usuario_id}")
         conexao.commit()
@@ -251,6 +261,59 @@ def bloqueado_por_tentativas(email, agora=None, *, origem=ORIGEM_LOCAL) -> bool:
     finally:
         conexao.close()
     return erros >= MAX_TENTATIVAS
+
+
+def _erros_da_conta(email_limpo: str, momento) -> list:
+    """Horários dos erros desta conta (todas as origens) na última hora, depois do último login certo ou troca de
+    senha. Mais novo primeiro."""
+    marcas, zeram = ", ".join("?" for _ in FALHAS), ", ".join("?" for _ in ZERAM_A_CONTA)
+    conexao = conectar()
+    try:
+        linhas = conexao.execute(
+            f"SELECT quando FROM acessos WHERE email = ? AND quando >= ? AND quando <= ? "
+            f"AND resultado IN ({marcas}) AND id > COALESCE((SELECT MAX(id) FROM acessos "
+            f"WHERE email = ? AND resultado IN ({zeram})), 0) ORDER BY quando DESC",
+            (email_limpo, para_banco(momento - timedelta(minutes=JANELA_CONTA_MIN)), para_banco(momento),
+             *FALHAS, email_limpo, *ZERAM_A_CONTA)).fetchall()
+    finally:
+        conexao.close()
+    return [l[0] for l in linhas]
+
+
+def conta_travada(email, agora=None) -> bool:
+    """SE6: MAX_ERROS_CONTA erros na última hora (somando origens) = conta travada por TRAVA_CONTA_MIN minutos,
+    contados do último erro. Durante a trava as tentativas viram 'bloqueado' (não contam como erro)."""
+    email_limpo = str(email or "").strip().lower()[:MAX_EMAIL]
+    if not email_limpo:
+        return False
+    momento = agora or agora_utc()
+    erros = _erros_da_conta(email_limpo, momento)
+    if len(erros) < MAX_ERROS_CONTA:
+        return False
+    from app.relogio import do_banco
+    return momento < do_banco(erros[0]) + timedelta(minutes=TRAVA_CONTA_MIN)
+
+
+def _avisar_conta_travada(email_limpo: str, agora) -> None:
+    """Um aviso ao operador por trava (a referência é o horário do erro que travou). Nunca derruba o login."""
+    try:
+        from app import avisos
+        conexao = conectar()
+        try:
+            u = conexao.execute("SELECT nome, loja_id FROM usuarios WHERE email = ?", (email_limpo,)).fetchone()
+        finally:
+            conexao.close()
+        if u is None:                       # e-mail sem conta: não há conta para proteger
+            return
+        ultimo = _erros_da_conta(email_limpo, agora or agora_utc())[0]
+        chat = avisos.chat_do_operador()
+        avisos.avisar_uma_vez(u["loja_id"], "conta_travada", f"{email_limpo}:{ultimo}", [chat] if chat else [],
+                              f"🔒 Acesso de {u['nome']} travado por {TRAVA_CONTA_MIN} minutos: "
+                              f"{MAX_ERROS_CONTA} senhas erradas em 1 hora (de um ou mais lugares). "
+                              "Se não foi a própria pessoa, alguém pode estar tentando adivinhar a senha. "
+                              "\"Esqueci a senha\" continua funcionando e destrava.")
+    except Exception as erro:
+        print(f"[Login] Aviso: não consegui avisar o operador da conta travada ({type(erro).__name__}).")
 
 
 def _chave_da_origem(origem) -> str:
@@ -289,7 +352,7 @@ def autenticar(email, senha, agora=None, *, origem=ORIGEM_LOCAL) -> dict | None:
     senha_texto = senha if isinstance(senha, str) else ""
     momento = para_banco(agora or agora_utc())
     sql_acesso = "INSERT INTO acessos (usuario_id, email, quando, resultado) VALUES (?, ?, ?, ?)"
-    if bloqueado_por_tentativas(email_limpo, agora, origem=origem):
+    if bloqueado_por_tentativas(email_limpo, agora, origem=origem) or conta_travada(email_limpo, agora):
         conexao = conectar()
         try:
             conexao.execute(sql_acesso, (None, email_limpo, momento, BLOQUEADO))
@@ -320,6 +383,8 @@ def autenticar(email, senha, agora=None, *, origem=ORIGEM_LOCAL) -> dict | None:
     finally:
         conexao.close()
     if resultado != OK:
+        if conta_travada(email_limpo, agora):          # SE6: este erro travou a conta: avisa o operador
+            _avisar_conta_travada(email_limpo, agora)
         return None
     return {"id": u["id"], "nome": u["nome"], "papel": u["papel"],
             "rotulo_papel": rotulo_papel(u["papel"]), "loja_id": u["loja_id"], "email": email_limpo}

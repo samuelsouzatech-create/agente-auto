@@ -9,7 +9,7 @@ Acesso ao painel do operador (D4): entrar, sair e eu.
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Request, Response
-from pydantic import BaseModel
+from app.entrada_estrita import EntradaEstrita
 
 import banco
 from app import autenticacao, sessoes_operador
@@ -22,7 +22,7 @@ MAX_EMAIL = 254
 router = APIRouter(prefix="/auth", tags=["Acesso"])
 
 
-class Entrada(BaseModel):
+class Entrada(EntradaEstrita):
     email: str = ""
     senha: str = ""
 

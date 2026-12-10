@@ -377,6 +377,11 @@ def test_gerar_op3(monkeypatch):
     guardar("custos_12_meses__ok", "/custos/12-meses", "get", c.get(PREFIXO + "/custos/12-meses"))
     guardar("custos_precos__apagado", "/custos/precos/{preco_id}", "delete",
             c.delete(f"{PREFIXO}/custos/precos/{preco['id']}"))
+    # SE6: teto diário de IA de todas as lojas (mudar e desfazer)
+    guardar("custos_teto_geral__ok", "/custos/teto-geral", "post",
+            c.post(PREFIXO + "/custos/teto-geral", json={"valor": 20}))
+    guardar("custos_teto_geral_desfazer__ok", "/custos/teto-geral/desfazer", "post",
+            c.post(PREFIXO + "/custos/teto-geral/desfazer"))
 
     indice_arquivo.write_text(json.dumps(dict(sorted(indice.items())), ensure_ascii=False, indent=2) + "\n",
                               encoding="utf-8")

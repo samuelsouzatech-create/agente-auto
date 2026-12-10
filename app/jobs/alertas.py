@@ -21,7 +21,7 @@ from app.usuarios import contatos_para_aviso, listar_usuarios
 from banco import conectar
 
 COLUNA = {"aviso": "avisado_em", "reaviso": "reavisado_em", "gestor": "gestor_avisado_em"}
-FAIXAS_GASTO = ((1.0, "gasto_100"), (0.8, "gasto_80"))   # a maior primeiro
+FAIXAS_GASTO = ((1.0, "teto_ia_loja"), (0.8, "gasto_80"))   # a maior primeiro (SE6: 100% = o aviso do turno)
 LIMITE_RESUMO = 600
 
 
@@ -205,25 +205,27 @@ def verificar_handoffs(agora: datetime | None = None) -> int:
 
 # ---------------------------------------------------------------- gasto
 def _texto_gasto(loja: Loja, dia, gasto: float, teto: float, faixa: float) -> str:
-    if faixa >= 1.0:
-        cabecalho = f"💰 {loja.nome}: passou do teto diário de custo."
-    else:
-        cabecalho = f"💰 {loja.nome}: chegou a 80% do teto diário de custo."
+    """SE6: o teto é em US$ (só IA) e PARA o assistente. 80% = aviso; 100% = o mesmo aviso do turno."""
     pct = int(round(gasto / teto * 100))
-    return (f"{cabecalho}\n\nGasto de hoje ({dia:%d/%m}): {_brl(gasto)} de {_brl(teto)} ({pct}%).\n"
-            "O agente continua respondendo normalmente. Ajuste em Plano e limites, se precisar.")
+    if faixa >= 1.0:
+        return (f"⛔ {loja.nome}: chegou no teto diário de IA (US$ {teto:.2f}). O assistente parou de responder "
+                "nesta loja até a virada do dia; as mensagens automáticas também pausaram. A equipe recebe os "
+                "chamados.")
+    return (f"💰 {loja.nome}: chegou a 80% do teto diário de IA.\n\nGasto de hoje ({dia:%d/%m}): US$ {gasto:.2f} de "
+            f"US$ {teto:.2f} ({pct}%).\nAo chegar em 100%, o assistente para de responder nesta loja até a virada do "
+            "dia. Ajuste em Configuração > Avançado, se precisar.")
 
 
 def _gasto_da_loja(loja: Loja, agora: datetime, chat: str) -> int:
-    teto = loja.get("custos.teto_diario_llm")
-    if not teto:
-        return 0
+    from app import limites_ia
+    teto = limites_ia.teto_da_loja(loja)
     dia = relogio.dia_local(loja, agora)
-    gasto = custos.gasto_do_dia(loja.id, dia, fuso=loja.get("fuso"))
+    gasto = limites_ia.gasto_ia_usd_da_loja(loja, agora)
     for faixa, tipo in FAIXAS_GASTO:
         if gasto >= teto * faixa:
-            r = avisos.avisar_uma_vez(loja.id, tipo, f"loja:{loja.id}:{dia.isoformat()}",
-                                      [chat] if chat else [],
+            # 100%: mesmo tipo e referência do aviso do turno (app/limites_ia): sai uma vez só no dia.
+            referencia = f"loja:{loja.id}:{dia.isoformat()}" if faixa < 1.0 else f"loja:{loja.id}:{dia:%Y%m%d}"
+            r = avisos.avisar_uma_vez(loja.id, tipo, referencia, [chat] if chat else [],
                                       _texto_gasto(loja, dia, gasto, teto, faixa))
             return r["enviados"]
     return 0

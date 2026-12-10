@@ -37,6 +37,7 @@ from app.interesse import pode_contatar
 from app.janela import CANAIS_COM_JANELA, CANAIS_SEM_JANELA, DURACAO_JANELA, MARGEM_SEGURANCA
 from app.lojas import Loja, carregar_loja, modulo_ativo
 from app.relogio import agora_utc, dia_local, do_banco, para_banco
+from app.limites_ia import automaticas_paradas     # SE6: teto diário de IA pausa as automáticas
 
 CUTUCADA_PADRAO_MIN = 5
 ATRASO_MAXIMO = timedelta(hours=1)          # cutucada é rápida: com mais de 1 h de atraso, não sai
@@ -226,16 +227,15 @@ def candidatos(loja: Loja, agora: datetime) -> list[tuple[str, str]]:
 # ------------------------------------------------------------ texto
 
 def _prompt_cutucada(loja: Loja, dados: dict, historico: list[dict]) -> str:
-    from app.jobs.remarketing import _QUEM, _linha_do_carro
+    from app.jobs.remarketing import _linha_do_carro
+    from app.texto_do_cliente import AVISO_DE_DADOS
     agente = loja.get("nome_agente") or "Léo"
-    conversa = "\n".join(f"{_QUEM.get(m['direcao'], m['direcao'])}: {str(m['conteudo'] or '')[:300]}"
-                         for m in historico) or "(sem mensagens)"
     return f"""Você é {agente}, da equipe de vendas da {loja.nome}.
 Seu tom: {loja.get('tom') or 'simples, cordial e direto'}.
 
 Você está no meio de uma conversa com este cliente. {_quem_falou_por_ultimo(dados)} e ele
 ainda não respondeu. Escreva UMA frase curta para continuar a conversa: uma pergunta ou uma ajuda
-concreta sobre o assunto da conversa abaixo (ex.: tirar uma dúvida, mandar fotos que ele pediu, marcar
+concreta sobre o assunto da conversa, que vem na mensagem seguinte (ex.: tirar uma dúvida, mandar fotos que ele pediu, marcar
 uma visita).
 
 Como escrever:
@@ -248,12 +248,10 @@ Como escrever:
   que aparecem na conversa ou na linha "Carro de interesse".
 - Não diga prazo nem palavra de tempo ("já já", "em breve", "logo").{_ofertas(loja)}
 - Escreva só a frase, sem aspas.
+- {AVISO_DE_DADOS}
 
 Nome do cliente: {dados['nome'] or 'não informado'}
-Carro de interesse: {_linha_do_carro(dados)}
-
-Conversa (mais antiga primeiro):
-{conversa}"""
+Carro de interesse: {_linha_do_carro(dados)}"""
 
 
 def _quem_falou_por_ultimo(dados: dict) -> str:
@@ -274,9 +272,9 @@ def _ofertas(loja) -> str:
 def escrever_cutucada_com_ia(loja: Loja, lead_id: str, canal: str, dados: dict,
                              historico: list[dict]) -> tuple[str, Uso]:
     from app.core.agent import llm      # import tardio: os testes nunca chamam a IA
-    from app.jobs.remarketing import _texto_da_ia
+    from app.jobs.remarketing import _texto_da_ia, conversa_como_dados
     resposta = llm.invoke([("system", _prompt_cutucada(loja, dados, historico)),
-                           ("human", "Escreva a frase agora.")])
+                           ("human", conversa_como_dados(historico) + "\n\nEscreva a frase agora.")])
     return _texto_da_ia(resposta), uso_das_mensagens([resposta])
 
 
@@ -388,7 +386,7 @@ def rodar_cutucadas(agora: datetime | None = None, *, envio_real: bool | None = 
     for loja_id in (lojas or _ids_lojas_ativas()):
         try:
             loja = carregar_loja(exigir_loja(loja_id))
-            if not loja.ativo or not modulo_ativo(loja, "remarketing") or pausado(loja_id) or em_sombra(loja_id):
+            if not loja.ativo or not modulo_ativo(loja, "remarketing") or pausado(loja_id) or automaticas_paradas(loja, agora) or em_sombra(loja_id):
                 continue
             if not envio_liberado(loja, "cutucada"):    # M9 (OP5): a experiência desliga a cutucada?
                 continue

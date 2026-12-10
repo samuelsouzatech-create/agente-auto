@@ -7,7 +7,7 @@ volta), testar a conexão, desativar/reativar canal e os números de teste.
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from app.entrada_estrita import EntradaEstrita
 
 from app import codigos_telegram, equipe_canais, links_senha, servico_bots, usuarios
 from app.api_operador.comum import loja_do_endereco
@@ -22,7 +22,7 @@ router = APIRouter(tags=["Equipe e canais"])
 PAPEIS_DA_EQUIPE = usuarios.PAPEIS
 
 
-class Pessoa(BaseModel):
+class Pessoa(EntradaEstrita):
     nome: str = ""
     papel: str = "vendedor"
     telegram: str = ""
@@ -33,27 +33,27 @@ class PessoaEditada(Pessoa):
     versao: dict
 
 
-class Ativo(BaseModel):
+class Ativo(EntradaEstrita):
     ativo: bool
 
 
-class CanalNovo(BaseModel):
+class CanalNovo(EntradaEstrita):
     tipo: str = ""
     identificador: str = ""
     nome_chave: str = ""
 
 
-class Token(BaseModel):
+class Token(EntradaEstrita):
     token: str = ""
 
 
-class NumeroDeTeste(BaseModel):
+class NumeroDeTeste(EntradaEstrita):
     canal: str = ""
     numero: str = ""
     nome: str = ""
 
 
-class NomeOpcional(BaseModel):
+class NomeOpcional(EntradaEstrita):
     nome: str = ""
 
 
