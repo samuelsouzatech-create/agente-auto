@@ -104,7 +104,8 @@ def test_trinta_por_hora_depois_texto_fixo_uma_vez_e_silencio(relogio_parado, li
     r = _turno("alô?", grafo=grafo)
     assert not r.texto and r.silenciado and grafo.chamadas == 30                 # texto fixo só 1 vez
     # a fala do cliente continua gravada e visível
-    falas = _ler("SELECT conteudo FROM mensagens WHERE loja_id = 1 AND lead_id = ? AND direcao = 'cliente'", (LEAD,))
+    falas = _ler("SELECT conteudo FROM mensagens WHERE loja_id = 1 AND lead_id = ? AND direcao = 'cliente' "
+                 "ORDER BY id", (LEAD,))                 # SE6b: sem ORDER BY a ordem oscilava na suíte cheia
     assert [f["conteudo"] for f in falas][-2:] == ["e agora?", "alô?"]
     # chamado "limite de mensagens", um só
     chamados = _ler("SELECT motivo FROM handoffs WHERE loja_id = 1 AND lead_id = ?", (LEAD,))
