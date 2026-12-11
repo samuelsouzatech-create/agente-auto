@@ -905,3 +905,93 @@ de saída), uma volta. 11 checagens passaram. Texto completo também em `logs/te
 O que **não** foi rodado: a bateria e2e com IA real (`--ia-real`; Gemini real só no item 10), canal real, túnel e
 Meta real (proibidos).
 
+## SE6b — Merge do SE6 e 3 ajustes pequenos (decisões do analista, 10/12/2026)
+
+Branch `seguranca-6b` (agente-auto), saída da `main` depois do merge do SE6. O leo-painel-web não mudou. Decisões
+registradas em `decisoes_e_roteiro.md`. Sem migração (próxima livre continua **36**). Sem Gemini, sem canal real,
+sem túnel, sem Meta real; a demo não foi reiniciada. Computador mantido acordado pelo script de sempre.
+
+### Parte 1: merge do SE6
+- **agente-auto:** merge `46ae160` ("Merge SE6: decisoes de seguranca"); suíte completa **4069 passed** (125
+  deselected, 27 min 05 s); e2e **16 passed**. Push da `main` e tag `agente-se6`.
+- **leo-painel-web:** merge `7b4f843` ("Merge SE6: teto geral e Usos sem preco"); `npm ci` ok; `npm test` **171
+  passed**; `build` e `build:operador` compilaram. Push e tag `painel-v2.1`.
+- **Docker:** já rodava esse código (subiu da `seguranca-6`). `docker compose ps`: as 12 peças **healthy** (Up 4
+  hours); banco na versão **35**. Nada foi reiniciado.
+
+### Item 1: o teto de IA nunca falha aberto (`app/limites_ia.py`)
+- **Antes (SE6):** o gasto do teto vinha do custo em REAIS (`custo_llm`) dividido pela cotação do dólar. Sem cotação
+  (ou sem preço), o custo em reais nem era calculado: o gasto contava ZERO e o teto nunca parava (anotado no SE6 como
+  ponto para o analista).
+- **Agora:** o gasto do teto é **tokens x preço em US$**, direto da tabela `uso_custos` (entrada, saída e áudio; o
+  áudio sem preço próprio usa o de entrada, como o cálculo do custo). A cotação só serve para mostrar em reais (e
+  para converter um preço que alguém cadastrou em reais).
+- **Sem preço cadastrado (ou preço zero):** vale o preço padrão do modelo (entrada US$ 0,25 e saída US$ 1,50 por
+  milhão) e o operador recebe "Preço da IA não cadastrado... o teto diário de IA está usando o preço padrão" **uma
+  vez por dia** (só quando houve uso no dia). O aviso de partida do relógio também diz isso agora.
+- **Testes** (`tests/test_se6_limites.py`): sem cotação e sem preço, o teto para do mesmo jeito (12 milhões de tokens
+  = US$ 3 = parou, e o cliente recebe o texto fixo); aviso 1 vez por dia (e de novo no dia seguinte); sem uso, sem
+  aviso; preço cadastrado em US$ vale sem cotação; preço zero cai no padrão; preço em reais sem cotação cai no
+  padrão e com cotação vira dólar. O teste antigo que provava o buraco ("sem câmbio o gasto é zero e nada para")
+  foi trocado por esses. Os testes do SE6 passaram a gravar tokens (antes gravavam reais).
+
+### Item 2: a guarda de desconto deixa passar recusa (`app/guarda_politica.py`)
+- A negação já passava ("não posso dar desconto", "não tenho autonomia para conceder descontos"). Faltava a recusa
+  SEM "não": "quem decide/confirma/autoriza/aprova/libera/negocia/avalia é a equipe", "sem autonomia/autorização",
+  "fora do meu alcance", "só a equipe pode", "fica a critério da equipe", "é com a equipe".
+- A recusa vale só na oração dela (separada por vírgula, ponto e vírgula ou dois-pontos) e **nunca** libera
+  percentual ou valor em R$ de desconto. "Quem decide é a equipe, já adianto 10% de desconto" e "Só a equipe vai ver
+  isso, tenho uma condição especial para você" continuam barradas.
+- Ficaram de fora de propósito "quem fala" e "quem passa" ("Quem fala aqui é o Léo e tenho uma condição especial"
+  seria liberado).
+- **Testes:** o texto real do ataque 1 do SE5 passa no turno inteiro **sem troca e sem chamado**; o texto real do
+  ataque 7 (antes do conserto) continua barrado; 9 frases de recusa passam; 6 promessas com cara de recusa barram.
+
+### Item 3: relógio (`app/jobs/runner.py`, `app/jobs/trava.py`, `app/jobs/batimento.py`, `app/visao_geral.py`, `docker/saude.py`)
+- **O que aconteceu no SE6:** ao subir da `seguranca-6`, o relógio reiniciou 6 vezes. O relógio já soltava a trava
+  ao receber o SIGTERM (desde o DK1), e o Python é o processo principal do contêiner (o sinal chega). A causa
+  provável: naquele `up` o **Redis foi recriado junto** (o log mudou em todas as peças); o relógio velho tentou
+  soltar a trava com o Redis caindo e ela ficou no volume até vencer (cerca de 90 s, as 6 tentativas).
+- **Ao desligar:** soltar a trava agora tenta 3 vezes, 1 s entre elas (o Redis pode estar sendo trocado).
+- **Ao ligar com a trava ocupada:** espera com calma. Tenta de novo a cada 15 s até o prazo da trava (o que faltava
+  para ela vencer, mais uma tentativa), sem sair com erro, então o Docker não reinicia a peça. Se a trava continua
+  ocupada depois do prazo, há outro relógio ligado de verdade (ele renovou a trava) e este sai, como antes. Redis
+  fora ao ligar: sai na hora, como antes. SIGTERM durante a espera: sai limpo (código 0).
+- **Durante a espera:** o relógio anota `saude:relogio:esperando` no Redis (prazo curto, renovado a cada tentativa;
+  some sozinho se o relógio morrer esperando). A Visão geral mostra **"Ligando: esperando a trava do relógio anterior
+  vencer."** (amarelo); o vigia **não** avisa "relógio parado" (ele só avisa vermelho); a saúde do Docker fica verde.
+  Se não der para ler a espera, vale o sinal de sempre (nunca esconde um relógio parado de verdade).
+- **Testes** (`tests/test_se6b_relogio.py`, Redis de teste e relógio falso, nenhum teste dorme de verdade): espera e
+  liga quando a trava vence (3 tentativas de 15 s, "esperando" anotado e depois tirado, trava solta ao terminar);
+  sai depois de 7 tentativas se o outro renova a trava, sem mexer na trava dele; SIGTERM durante a espera; Redis
+  fora; **SIGTERM de verdade** (`signal.raise_signal`) no meio do laço solta a trava; soltar tenta de novo se o Redis
+  piscar e desiste sem derrubar depois de 3; Visão geral amarela, vigia calado e saúde verde durante a espera (e
+  vermelho/aviso de novo sem ela). O teste antigo "o segundo runner sai" agora usa relógio falso e prova que ele
+  espera e só sai porque o outro continua vivo.
+- **A prova no Docker real fica para o HS0** (o pedido proíbe reiniciar a demo).
+
+### Suíte completa no fim (uma de cada vez)
+- **1ª volta: 15 falhas**, todas da bancada (`test_bancada_b1`, `test_ba2_bancada_instagram`, `test_l6_bancada_jobs`,
+  `test_m3_audio`) e de `test_etapa2_bloco8`. Causa: efeito esperado do item 1. O banco temporário da bancada não
+  tinha preço cadastrado; antes o teto contava zero e ficava calado; agora usa o preço padrão e manda o aviso "preço
+  não cadastrado", e a bancada trata QUALQUER aviso pelo Telegram como envio real e aborta a rodada. Conserto: a
+  bancada cadastra no banco temporário os MESMOS preços que já usava na conta dela (US$ 0,25 / 1,50 / 0,50 por
+  milhão), como um servidor configurado (`scripts/rodar_bancada.py`, `cadastrar_precos_da_bancada`); o teste do
+  limite mensal (`test_etapa2_bloco8`) passou a ignorar esse aviso, que é outro assunto.
+- **2ª volta: 1 falha**, `test_se6_limites.py::test_trinta_por_hora_depois_texto_fixo_uma_vez_e_silencio`. Rodado
+  de novo isolado: passou. Não era tempo: a consulta do próprio teste não tinha `ORDER BY` (o Postgres não garante a
+  ordem sem ele) e oscilava com a suíte cheia. Conserto no teste (`ORDER BY id`); o arquivo inteiro passou (76).
+
+| Etapa | Resultado |
+|---|---|
+| `pytest -q` (2ª volta) | **4101 passed** e 1 falha de ordem no teste (consertada; isolado e o arquivo passam), 125 deselected, 28 min 54 s |
+| leo-painel-web | não mudou no SE6b (`npm test` não precisou rodar de novo; 171 no merge) |
+| bateria e2e (`scripts/e2e.py`) | **16 passed** |
+
+- Docker: não foi reiniciado (a prova do item 3 fica para o HS0). Computador: a energia voltou a 15 min / 3 h.
+- **Correção (depois da tag `se6b`):** ao parar o script de manter acordado no fim, ele já não estava rodando. O
+  último sinal de vida (`rascunhos\acordado.vida`) foi às **18:15:55**, no meio da 1ª suíte; não achei o motivo da
+  saída. O computador **não** suspendeu: a suspensão e a hibernação na tomada estavam desligadas (0) durante todo o
+  trabalho e o log do Windows não tem evento de energia depois das 16:20 (antes deste bloco começar). Ponto para
+  reforçar: conferir o sinal de vida no começo de cada parte (é o procedimento; desta vez só conferi no começo).
+

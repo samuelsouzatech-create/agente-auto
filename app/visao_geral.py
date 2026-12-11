@@ -167,6 +167,12 @@ def _item_relogio(cliente, agora: datetime) -> dict:
     except Exception:
         _logger("visao_geral").exception("Não consegui ler o sinal do relógio no Redis.")
         return _item("relogio", DESCONHECIDO, "Não deu para ler o sinal do relógio no Redis.")
+    try:
+        esperando = batimento.esperando(cliente)
+    except Exception:        # sem ler a espera, vale o sinal (nunca esconde um relógio parado)
+        esperando = False
+    if esperando:            # SE6b: o relógio novo espera a trava do anterior vencer (não é "parado")
+        return _item("relogio", AMARELO, "Ligando: esperando a trava do relógio anterior vencer.")
     ligar = REINICIAR_RELOGIO
     if sinal is None:
         return _item("relogio", VERMELHO, "Sem sinal: o relógio não está ligado.", [ligar])

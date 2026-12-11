@@ -453,9 +453,20 @@ def fotos_do_carro(marca: str, modelo: str, ano: int) -> list[str]:
 _LOJA_DEMO = False     # M2: --loja-demo (a rodada usa a loja de demonstração no banco temporário)
 
 
+def cadastrar_precos_da_bancada() -> None:
+    """SE6b: o banco temporário ganha os MESMOS preços que a bancada usa na conta dela (PRECO_*_USD_MILHAO), como
+    um servidor configurado. Sem isto, o teto de IA (que agora conta tokens x preço em US$ e nunca conta zero) usaria
+    o preço padrão e mandaria ao operador o aviso "preço não cadastrado", que a bancada trata como envio real."""
+    for item, valor in (("ia.entrada", PRECO_ENTRADA_USD_MILHAO), ("ia.saida", PRECO_SAIDA_USD_MILHAO),
+                        ("ia.audio", PRECO_AUDIO_USD_MILHAO)):
+        _sql("INSERT INTO precos (item, valor, moeda, vigente_desde) VALUES (?, ?, 'USD', '2026-01-01') "
+             "ON CONFLICT (item, vigente_desde) DO NOTHING", (item, valor))
+
+
 def preparar_loja(mudancas: dict | None = None, recados: list | None = None) -> None:
     """A loja do roteiro: a fictícia de sempre, ou (com --loja-demo) a loja demo de app/demo.py,
     sem histórico e sem índice de busca (a base vem das políticas da demo, sem Chroma)."""
+    cadastrar_precos_da_bancada()
     if not _LOJA_DEMO:
         montar_loja_ficticia(mudancas, recados)
         return

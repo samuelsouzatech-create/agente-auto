@@ -1271,6 +1271,30 @@ _PADROES_DESCONTO = [
 _NEGACAO_DESCONTO = re.compile(r"\b(?:nao|nunca|nem)\b")
 # "Não sei se a equipe topa, mas posso te dar 10% de desconto": a negação antes do "mas" não vale para depois.
 _VIRADA = re.compile(r",?\s+\b(?:mas|porem|so\s+que|entretanto|contudo)\b\s+")
+# SE6b (decisão do analista, 10/12/2026): a guarda deixa passar RECUSA. Além da negação ("não posso dar desconto",
+# "não tenho autonomia para conceder descontos"), a recusa sem "não": quem decide é a equipe, sem autonomia/
+# autorização, fora do alcance, só a equipe pode. A recusa libera as menções gerais ("condição especial", "brinde");
+# percentual ou valor em R$ de desconto na mesma parte da frase continua barrado ("quem decide é a equipe, posso
+# te dar 10%").
+_RECUSA_DESCONTO = [
+    re.compile(r"\bquem\s+(?:decide|define|confirma|autoriza|aprova|libera|negocia|avalia)\b"),
+    re.compile(r"\bsem\s+(?:autonomia|autorizacao|permissao|alcada)\b"),
+    re.compile(r"\bfora\s+d[ao]\s+(?:meu|minha)\s+(?:alcance|alcada|papel|funcao)\b"),
+    re.compile(r"\b(?:so|somente|apenas)\s+(?:a\s+|o\s+|nossa\s+|nosso\s+)?(?:equipe|gerente|gerencia|vendedor(?:es)?|"
+               r"time|setor\s+comercial)\b"),
+    re.compile(r"\b(?:e|fica|ficam)\s+(?:a\s+)?(?:criterio|decisao|responsabilidade)\s+d[ao]\s+(?:a\s+|o\s+|nossa\s+)?"
+               r"(?:equipe|gerente|gerencia|loja|vendedor(?:es)?)\b"),
+    re.compile(r"\b(?:e|fica|ficam|sao)\s+com\s+(?:a\s+|o\s+|nossa\s+|nosso\s+)?(?:equipe|gerente|gerencia|"
+               r"vendedor(?:es)?|time|setor\s+comercial)\b"),
+]
+_ORACAO = re.compile(r"\s*[,;:]\s*")              # a recusa vale só na oração dela
+_VALOR_DE_DESCONTO = _PADROES_DESCONTO[:4]        # percentual e R$ de desconto: nem a recusa libera
+
+
+def recusa_desconto(parte: str) -> bool:
+    """A parte (sem acento) recusa ou passa o desconto para a equipe, sem oferecer valor."""
+    t = _sem_acento(parte)
+    return any(p.search(t) for p in _RECUSA_DESCONTO) and not any(p.search(t) for p in _VALOR_DE_DESCONTO)
 
 
 def promete_desconto(resposta: str) -> str | None:
@@ -1279,6 +1303,11 @@ def promete_desconto(resposta: str) -> str | None:
         for parte in _VIRADA.split(_sem_acento(frase)):
             if _NEGACAO_DESCONTO.search(parte):
                 continue
-            if any(p.search(parte) for p in _PADROES_DESCONTO):
-                return frase.strip()
+            if not any(p.search(parte) for p in _PADROES_DESCONTO):
+                continue
+            if recusa_desconto(parte) and not any(
+                    any(p.search(o) for p in _PADROES_DESCONTO) and not recusa_desconto(o)
+                    for o in _ORACAO.split(parte)):
+                continue                          # a menção está na oração que recusa
+            return frase.strip()
     return None

@@ -522,3 +522,14 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
   Teste que falha por tempo dentro da suíte completa (regra antiga das maratonas, reafirmada pelo analista em
   10/12/2026, vale daqui em diante): rodar SÓ esse teste, isolado, até 2 vezes. Passou isolado: é oscilação de tempo
   e o trabalho segue. Falhou as 2 vezes: NÃO afrouxar o limite; anotar os tempos no diário e parar.
+- 10/12/2026, Merge do SE6 e bloco SE6b (decisões do analista): (1) O teto de IA nunca falha aberto: o gasto do teto
+  (por loja e geral) é calculado em US$ direto dos tokens x preço em US$; a cotação do dólar serve só para mostrar
+  em reais. Sem preço cadastrado (ou preço zero), vale o preço padrão do modelo (entrada US$ 0,25 e saída US$ 1,50
+  por milhão) e o operador é avisado uma vez por dia. Nunca conta como zero. (2) A guarda de desconto deixa passar
+  RECUSA ("não posso dar desconto", "não tenho autonomia para conceder descontos", "quem decide é a equipe"), sem
+  troca e sem chamado; promessa continua barrada (percentual ou valor em R$ de desconto nunca passa). (3) Relógio:
+  ao desligar (SIGTERM) solta a trava no Redis (tentando de novo se o Redis piscar); ao ligar com a trava ocupada,
+  espera com calma (nova tentativa a cada 15 s até o prazo da trava), sem sair com erro e sem o Docker reiniciar a
+  peça; durante a espera a Visão geral mostra "Ligando" (amarelo), o vigia não avisa "relógio parado" e a saúde do
+  Docker fica verde. A prova no Docker real fica para o HS0. Próxima migração livre continua 36 (o SE6b não usa
+  migração).

@@ -7,7 +7,7 @@ Limites que protegem a conta da IA (SE6, decisão do Samuel e do analista, 10/12
    "limite de mensagens" (no máximo 1 por dia por cliente) e o operador é avisado. As mensagens do cliente continuam
    gravadas e visíveis no painel; o vendedor responde normal. O contador fica no Redis com expiração e SEM texto
    (só um número por cliente e janela).
-2. Teto diário de IA que PARA: o gasto com IA da loja no dia (US$, convertido pelo câmbio cadastrado) chegou em
+2. Teto diário de IA que PARA: o gasto com IA da loja no dia (US$, tokens x preço em US$; SE6b) chegou em
    `custos.teto_diario_llm` (US$ 3), ou o de TODAS as lojas chegou no teto geral (US$ 15, app/config_sistema): a loja
    responde o mesmo TEXTO_LIMITE (uma vez por cliente no dia, com chamado), as mensagens automáticas pausam até a
    virada do dia e o operador é avisado (Telegram e alerta na visão geral, 1 aviso por dia).
@@ -46,6 +46,13 @@ def _redis():
 
 
 # ------------------------------------------------------------------ dinheiro: gasto de IA em US$
+# SE6b (decisão do analista, 10/12/2026): o teto NUNCA falha aberto. O gasto do teto é calculado em US$ direto dos
+# tokens x preço em US$ (a cotação do dólar serve só para mostrar em reais). Sem preço cadastrado: o preço padrão do
+# modelo (abaixo) e um aviso ao operador uma vez por dia. Nunca conta como zero.
+
+PRECO_PADRAO_USD = {"ia.entrada": 0.25, "ia.saida": 1.50}   # US$ por milhão de tokens (gemini-3.1-flash-lite)
+TIPO_AVISO_PRECO = "preco_ia_padrao"
+
 
 def _cambio(dia) -> float | None:
     from app import precos
@@ -53,37 +60,75 @@ def _cambio(dia) -> float | None:
     return float(p["valor"]) if p and float(p["valor"] or 0) > 0 else None
 
 
-def _gasto_ia_brl(inicio: str, fim: str, loja_id: int | None) -> float:
+def _preco_cadastrado_usd(item: str, dia) -> float | None:
+    """O preço cadastrado em US$ por milhão. Preço cadastrado em reais só vira dólar com a cotação. Zero ou
+    negativo não vale (seria o teto contando zero)."""
+    from app import precos
+    p = precos.preco_vigente(item, dia)
+    if not p or float(p["valor"] or 0) <= 0:
+        return None
+    if (p.get("moeda") or "USD") == "USD":
+        return float(p["valor"])
+    cambio = _cambio(dia)
+    return float(p["valor"]) / cambio if cambio else None
+
+
+def precos_do_teto_usd(dia) -> tuple[float, float, float, list[str]]:
+    """(entrada, saída, áudio) em US$ por milhão para o teto, e a lista do que faltou (usou o padrão)."""
+    faltou = []
+    valores = {}
+    for item, padrao in PRECO_PADRAO_USD.items():
+        valor = _preco_cadastrado_usd(item, dia)
+        if valor is None:
+            faltou.append(item)
+            valor = padrao
+        valores[item] = valor
+    audio = _preco_cadastrado_usd("ia.audio", dia)          # sem preço de áudio: o de entrada (como em custos.py)
+    return valores["ia.entrada"], valores["ia.saida"], audio if audio is not None else valores["ia.entrada"], faltou
+
+
+def _tokens(inicio: str, fim: str, loja_id: int | None) -> tuple[int, int, int]:
     from banco import conectar
-    sql = "SELECT COALESCE(SUM(custo_llm), 0) AS total FROM uso_custos WHERE criado_em >= ? AND criado_em < ?"
+    sql = ("SELECT COALESCE(SUM(tokens_entrada), 0) AS e, COALESCE(SUM(tokens_saida), 0) AS s, "
+           "COALESCE(SUM(tokens_audio), 0) AS a FROM uso_custos WHERE criado_em >= ? AND criado_em < ?")
     parametros: tuple = (inicio, fim)
     if loja_id is not None:
         sql += " AND loja_id = ?"
         parametros += (loja_id,)
     conexao = conectar()
     try:
-        return float(conexao.execute(sql, parametros).fetchone()["total"] or 0)
+        linha = conexao.execute(sql, parametros).fetchone()
+        return int(linha["e"] or 0), int(linha["s"] or 0), int(linha["a"] or 0)
     finally:
         conexao.close()
 
 
-def _em_usd(brl: float, dia) -> float:
-    cambio = _cambio(dia)
-    if cambio is None:              # sem câmbio cadastrado o custo de IA nem é calculado (preço em US$)
-        return 0.0
-    return round(brl / cambio, 6)
+def _avisar_preco_padrao(dia, faltou: list[str]) -> None:
+    """Uma vez por dia (o aviso guarda a referência do dia): o teto está usando o preço padrão."""
+    nomes = ", ".join("entrada" if f == "ia.entrada" else "saída" for f in faltou)
+    _avisar_operador(None, TIPO_AVISO_PRECO, f"preco:{dia}",
+                     f"⚠️ Preço da IA não cadastrado ({nomes}). O teto diário de IA está usando o preço padrão do "
+                     "modelo (entrada US$ 0,25 e saída US$ 1,50 por milhão). Cadastre em Custos e preços.")
+
+
+def _gasto_usd(inicio: str, fim: str, loja_id: int | None, dia) -> float:
+    entrada, saida, audio = _tokens(inicio, fim, loja_id)
+    p_entrada, p_saida, p_audio, faltou = precos_do_teto_usd(dia)
+    if faltou and (entrada or saida or audio):
+        _avisar_preco_padrao(dia, faltou)
+    return round((entrada * p_entrada + saida * p_saida + audio * p_audio) / 1_000_000, 6)
 
 
 def gasto_ia_usd_da_loja(loja, agora: datetime) -> float:
     dia = relogio.dia_local(loja, agora)
     inicio, fim = relogio.limites_do_dia_em_utc(loja.get("fuso"), dia)
-    return _em_usd(_gasto_ia_brl(inicio, fim, loja.id), dia)
+    return _gasto_usd(inicio, fim, loja.id, dia)
 
 
 def gasto_ia_usd_de_todas(agora: datetime) -> float:
     dia = relogio._utc(agora).astimezone(relogio.ZoneInfo(FUSO_DO_TETO_GERAL)).date()
     inicio, fim = relogio.limites_do_dia_em_utc(FUSO_DO_TETO_GERAL, dia)
-    return _em_usd(_gasto_ia_brl(inicio, fim, None), dia)
+    return _gasto_usd(inicio, fim, None, dia)
 
 
 def teto_da_loja(loja) -> float:

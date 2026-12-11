@@ -205,11 +205,19 @@ def test_trava_deixa_um_runner_so():
 
 
 def test_segundo_runner_sai_e_o_primeiro_libera_ao_terminar(monkeypatch):
+    """SE6b: o segundo ESPERA com calma (relógio falso) e só sai porque o outro continua ligado (renova a trava)."""
     from app.jobs import runner
     servidor = fakeredis.FakeServer()
     monkeypatch.setattr(runner, "cliente_redis_sincrono", lambda: _redis(servidor))
     outro = TravaRunner(_redis(servidor))
     assert outro.adquirir()
+    relogio_falso = [0.0]
+
+    def dormir(segundos):
+        relogio_falso[0] += segundos
+        outro.renovar()                                   # o outro relógio está vivo
+    monkeypatch.setattr(runner.time, "monotonic", lambda: relogio_falso[0])
+    monkeypatch.setattr(runner.time, "sleep", dormir)
     assert runner.main(["--uma-vez"]) == 1
     outro.liberar()
     assert runner.main(["--uma-vez"]) == 0
