@@ -995,3 +995,26 @@ sem túnel, sem Meta real; a demo não foi reiniciada. Computador mantido acorda
   trabalho e o log do Windows não tem evento de energia depois das 16:20 (antes deste bloco começar). Ponto para
   reforçar: conferir o sinal de vida no começo de cada parte (é o procedimento; desta vez só conferi no começo).
 
+### Fechamento do merge (11/12/2026, validado pelo analista)
+- **Merge:** `31898cd` ("Merge SE6b: teto em US$, recusa de desconto, espera da trava do relogio") na `main`.
+  Suíte completa **4102 passed**, 0 falhas (125 deselected, 31 min 22 s); e2e **16 passed**. Só depois: push da
+  `main` e tag **`agente-se6b`** (→ `31898cd`). O leo-painel-web não mudou.
+- **Filtro do bloco8** (`tests/test_etapa2_bloco8.py`): os dois testes ignoram só o aviso de tipo exatamente
+  `"preco_ia_padrao"` (comparação `==` pelo tipo); qualquer outro aviso continua contado. Não precisou apertar.
+- **Backup antes do Docker:** `leo_2026-12-11_121427.dump.cifrado`, conferido "Tudo igual" (lojas 6, mensagens
+  361, carros 38, Registro 156, usuários 17, vendas 7).
+- **Prova do relógio no Docker** (`up -d --build` da `main`, 09:14:55 a 09:17:38): antes, o contêiner velho tinha
+  RestartCount 6 (as voltas do SE6). O `up` recriou o relógio (contêiner novo, ligado às 09:16:54); ele disse
+  "Ligado" às 09:17:12 **de primeira, sem espera**. Acompanhado por 3 min (09:17:46 a 09:20:48, de 30 em 30 s):
+  RestartCount **0** o tempo todo, running e healthy. Desta vez o Redis **não** foi recriado (no ar desde
+  10/12 17:26), então o relógio velho soltou a trava ao receber o SIGTERM e o novo a pegou na hora. Ou seja: provado
+  no Docker que ao desligar ele solta a trava e o novo não reinicia; **o caminho da espera ("Ligando", trava
+  ocupada) não aconteceu e não foi exercitado no Docker real** (só nos testes com Redis de teste). Para provar,
+  seria preciso recriar o relógio com a trava ocupada (por exemplo, recriando Redis e relógio juntos), o que fica
+  para o HS0.
+- **Depois do `up`:** as 12 peças healthy; banco na versão **35** (log da migração); `https://localhost:8503` → 200;
+  contagens iguais ao backup ("Tudo igual" de novo, conferido contra o banco de uso).
+- **Computador:** script de manter acordado ligado no começo (PID 21464) e conferido no começo de cada parte e no
+  meio da suíte (sempre vivo); suspensão desligada na tomada durante o trabalho; no fim, script parado e energia de
+  volta a 15 min / 3 h.
+

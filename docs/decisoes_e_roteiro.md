@@ -533,3 +533,8 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
   peça; durante a espera a Visão geral mostra "Ligando" (amarelo), o vigia não avisa "relógio parado" e a saúde do
   Docker fica verde. A prova no Docker real fica para o HS0. Próxima migração livre continua 36 (o SE6b não usa
   migração).
+- 11/12/2026, Merge do SE6b (validado pelo analista): merge `31898cd` na `main`, tag `agente-se6b`; suíte 4102
+  passed, e2e 16 passed. Filtro do bloco8 ignora só o aviso de tipo `preco_ia_padrao` (sem mudança). Docker subiu
+  da `main`: relógio ligou de primeira e RestartCount ficou 0 por 3 min (soltou a trava no SIGTERM); a espera da
+  trava ocupada não aconteceu no Docker real e segue para o HS0. 12 peças healthy, banco v35, 8503 responde 200,
+  contagens iguais ao backup. Energia restaurada (15 min / 3 h).
