@@ -43,7 +43,9 @@ PASSOS = (
      "implantacao", ("teste_conversa", "plano_contrato", "modelos_meta")),
 )
 REVISAO = ("revisao", "Revisão final e colocar no ar",
-           "Conferir o que falta e colocar a loja no ar (não tem volta).", "implantacao")
+           "Conferir o que falta e colocar a loja no ar (não tem volta). A implantação termina aqui, no \"Colocar no "
+           "ar\". É nele que se escolhe começar o período de experiência ou entrar já como cliente.",   # Correções 1 (B4)
+           "implantacao")
 
 
 def itens_dos_passos() -> list[str]:

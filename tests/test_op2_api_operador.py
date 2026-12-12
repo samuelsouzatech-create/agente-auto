@@ -183,6 +183,7 @@ def test_confirmar_tira_a_marca_a_confirmar(op, lojas):
     antes = op.get(_L(a) + "/configuracao/identidade").json()
     assert antes["a_confirmar"] > 0
     valores = {c["chave"]: c["valor"] for c in antes["campos"]}
+    valores["endereco"] = "Rua do Exemplo, 10"     # Correções 1 (B7): endereço vazio não fica confirmado
     r = op.put(_L(a) + "/configuracao/identidade",
                json={"valores": valores, "confirmar": True, "versao": antes["versao"]})
     assert r.status_code == 200, r.text

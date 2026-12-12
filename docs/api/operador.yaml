@@ -2292,6 +2292,7 @@ components:
                   agora: {type: string}
                   volta_para: {type: string}
         mensagem: {type: string}
+        aviso: {type: string, description: "Correções 1 (B7): salvo, mas com algo a conferir (ex.: taxa salva sem marcar Confirmado com a loja)."}
     SalvarAssunto:
       type: object
       required: [valores, confirmar, versao]
@@ -2359,6 +2360,7 @@ components:
         ativo: {type: boolean}
         recebe_avisos: {type: boolean}
         versao: {type: object, description: O cadastro como a tela viu (volta no salvar).}
+        email: {type: string, description: "Correções 1 (B2): e-mail de acesso ao painel da loja (vazio = sem e-mail)."}
     Equipe:
       type: object
       required: [pessoas, resumo, papeis, ultima_alteracao]
@@ -2381,6 +2383,7 @@ components:
         papel: {type: string}
         telegram: {type: string}
         whatsapp: {type: string}
+        email: {type: string, description: "Correções 1 (B2): e-mail de acesso (vazio = não mexe no que já existe)."}
     PessoaEditada:
       allOf:
         - {$ref: "#/components/schemas/Pessoa"}
@@ -2393,7 +2396,7 @@ components:
       required: [link, texto]
       additionalProperties: false
       properties:
-        link: {type: string}
+        link: {type: string, description: "Vazio quando o link foi mandado por e-mail (Correções 1, B2)."}
         texto: {type: string}
     CanalDaLojaCompleto:
       type: object
@@ -2429,12 +2432,6 @@ components:
               tratar_como_cliente: {type: boolean, description: "Tratar como cliente durante o teste (24 h)."}
               tratar_como_cliente_ate: {type: string, description: "Até quando, no fuso da loja (texto pronto)."}
         mensagem: {type: string}
-    Ligado:
-      type: object
-      required: [ligado]
-      additionalProperties: false
-      properties:
-        ligado: {type: boolean}
     CanalNovo:
       type: object
       required: [tipo, identificador]
@@ -2645,13 +2642,15 @@ components:
             properties:
               arquivo: {type: string}
               mensagem: {type: string}
-        mensagem: {type: string}
+        mensagem: {type: string, description: "Conta o envio inteiro (todos os lotes até aqui): \"6 fotos adicionadas a 3 carros.\""}
+        envio: {type: string, description: "Correções 1 (B1): o envio deste lote (mande o mesmo nos próximos lotes)."}
     EnvioDeFotos:
       type: object
       required: [arquivos, destinos]
       properties:
         arquivos: {type: array, items: {type: string, format: binary}}
         destinos: {type: array, items: {type: integer}, description: "O item de cada arquivo, na mesma ordem (0 = não enviar)."}
+        envio: {type: string, description: "Correções 1 (B1): o mesmo em todos os lotes de um envio (8 a 64 letras, números, - ou _). O Desfazer tira o envio inteiro."}
     Planilha:
       type: object
       required: [arquivo]

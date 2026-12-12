@@ -204,7 +204,7 @@
       "chave": "remarketing.faixa_inicio",
       "rotulo": "1º toque: começa a partir de (hora)",
       "tipo": "inteiro",
-      "ajuda": "Vale todos os dias, sem depender do horário da loja. Padrão 9.",
+      "ajuda": "Vale todos os dias, sem depender do horário da loja nem do horário de envio. Padrão 9.",
       "padrao": "9",
       "opcoes": [],
       "valor": 9,

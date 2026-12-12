@@ -87,9 +87,10 @@ def test_nenhuma_entrou_e_422_com_a_mensagem(cliente, lojas):
 def test_limite_de_20_por_carro(cliente, lojas):
     h = _entrar(loja=1, papel="dono")
     carro = _carro(cliente, h)
-    r = _enviar(cliente, h, carro["id"], *[(f"{i}.png", _png()) for i in range(19)])
+    # Correções 1 (B1): foto repetida no mesmo carro é recusada; por isso cada foto tem uma cor.
+    r = _enviar(cliente, h, carro["id"], *[(f"{i}.png", _png((10 * i, 30, 30))) for i in range(19)])
     assert len(r.json()["fotos"]) == 19
-    r = _enviar(cliente, h, carro["id"], ("20.png", _png()), ("21.png", _png()))
+    r = _enviar(cliente, h, carro["id"], ("20.png", _png((0, 200, 0))), ("21.png", _png((0, 0, 250))))
     assert len(r.json()["fotos"]) == 20
     assert r.json()["recusadas"][0]["mensagem"] == fotos.MSG_DEMAIS
 
@@ -124,7 +125,8 @@ def test_mudar_a_ordem_muda_a_capa(cliente, lojas):
 def test_apagar_tira_do_carro_e_do_deposito(cliente, lojas):
     h = _entrar(loja=1, papel="dono")
     carro = _carro(cliente, h)
-    antes = _enviar(cliente, h, carro["id"], ("a.png", _png()), ("b.png", _png())).json()["fotos"]
+    antes = _enviar(cliente, h, carro["id"], ("a.png", _png()), ("b.png", _png((0, 0, 200)))).json()["fotos"]
+    assert len(antes) == 2
     nome = antes[0].rsplit("/", 1)[-1]
     r = cliente.delete(f"{PREFIXO}/estoque/{carro['id']}/fotos/{nome}", headers=h)
     assert r.status_code == 200 and r.json()["fotos"] == antes[1:]

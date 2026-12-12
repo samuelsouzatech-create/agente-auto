@@ -197,7 +197,7 @@
     "ajuda": "Somando todas as lojas. Ao chegar nele, o assistente para de responder em todas as lojas até a virada do dia (horário de Brasília) e as mensagens automáticas pausam. O teto de cada loja fica em Configuração > Avançado.",
     "desfazer": {
       "quem": "Operador Exemplo",
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "volta_para_texto": "US$ 15,00"
     }
   },

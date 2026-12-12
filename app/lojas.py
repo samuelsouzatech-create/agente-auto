@@ -535,6 +535,10 @@ def modulo_ativo(loja: Loja, nome: str) -> bool:
     return bool(loja.config.get("modulos", {}).get(nome, False))
 
 
+# Correções 1 (B7): chaves que, vazias, não contam como confirmadas com a loja (vazio = "a loja não informou").
+SEM_CONFIRMAR_VAZIO = ("endereco",)
+
+
 def pendentes(loja: Loja, papel: str | None = None) -> list[str]:
     """Variáveis ainda no padrão do produto, não confirmadas com o cliente
     (a marca 'padrão, a confirmar' da tela).
@@ -618,7 +622,10 @@ def salvar_config(loja_id: int, mudancas: dict[str, Any], usuario: str,
             except KeyError:
                 antigo = None
             _gravar_chave(custom, chave, valor)
-            confirmados.add(chave)
+            if chave in SEM_CONFIRMAR_VAZIO and not str(valor or "").strip():
+                confirmados.discard(chave)      # Correções 1 (B7): endereço vazio nunca fica "confirmado"
+            else:
+                confirmados.add(chave)
             historico.append((
                 loja_id, usuario, chave,
                 json.dumps(antigo, ensure_ascii=False),

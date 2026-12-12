@@ -1,5 +1,5 @@
 {
-  "atualizado_em": "2026-12-12T02:17:49.717883+00:00",
+  "atualizado_em": "2026-12-12T02:50:46.340922+00:00",
   "saude": [
     {
       "chave": "banco",
@@ -30,7 +30,7 @@
       "nivel": "verde",
       "texto": "Recebendo.",
       "detalhes": [
-        "WhatsApp: última mensagem de cliente 07/12 21:17 (há 4 dias)."
+        "WhatsApp: última mensagem de cliente 07/12 21:50 (há 4 dias)."
       ]
     },
     {

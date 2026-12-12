@@ -82,3 +82,11 @@ def fotos(pasta: Path) -> list[Path]:
         img.save(caminho, "JPEG", quality=80)
         nomes.append(caminho)
     return nomes
+
+
+def jpeg(cor: tuple[int, int, int]) -> bytes:
+    """Correções 1 (cenário j): uma foto simples de uma cor."""
+    import io
+    saida = io.BytesIO()
+    Image.new("RGB", (640, 480), cor).save(saida, "JPEG", quality=80)
+    return saida.getvalue()

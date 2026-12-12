@@ -292,6 +292,7 @@ ROTULOS.update({
 ROTULOS.update({
     "cadastrar_carro": "Cadastrou carro",
     "alterar_carro": "Mudou carro",
+    "enviar_fotos_em_massa": "Enviou fotos em massa",      # Correções 1 (B1)
     "criar_documento": "Criou texto do conhecimento",
     "alterar_documento": "Mudou texto do conhecimento",
     "apagar_documento": "Apagou texto do conhecimento",

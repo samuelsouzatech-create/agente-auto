@@ -15,7 +15,7 @@ import pytest
 
 from banco import conectar
 from app import (autenticacao, bloqueios, config_sistema, estado_loja, handoff, implantacao, importacao,
-                 lojas_admin, pausa, reativacao, vendas)
+                 lojas_admin, pausa, reativacao, tratar_como_cliente, vendas)
 from app.ator import AtorInvalido, SemAtor, como, sem_ator
 from app.lojas import criar_loja, salvar_config
 from app.registro import ACOES_RELEVANTES, HISTORICO_PROPRIO
@@ -147,7 +147,35 @@ def _prep_item_marcado():
     return {}
 
 
+def _prep_numero_da_equipe():
+    """Correções 1 (A5): número de teste que também é de alguém da equipe da loja 1."""
+    conexao = conectar()
+    try:
+        conexao.execute("INSERT INTO usuarios (loja_id, nome, papel, contato_telegram, ativo) "
+                        "VALUES (1, 'Juliana', 'gestor', '5550101', 1)")
+        novo = conexao.execute("INSERT INTO numeros_de_teste (loja_id, tipo_de_canal, id_externo, ativo) "
+                               "VALUES (1, 'telegram', '5550101', 1)").lastrowid
+        conexao.commit()
+    finally:
+        conexao.close()
+    return {"numero": novo}
+
+
+def _prep_numero_tratado_como_cliente():
+    estado = _prep_numero_da_equipe()
+    tratar_como_cliente.ligar(1, estado["numero"])
+    return estado
+
+
 CENARIOS = {
+    "tratar_como_cliente_ligar": (                          # Correções 1 (A5)
+        _prep_numero_da_equipe,
+        lambda s: tratar_como_cliente.ligar(1, s["numero"]),
+        "SELECT COUNT(*) FROM numeros_de_teste WHERE cliente_ate IS NOT NULL"),
+    "tratar_como_cliente_desligar": (
+        _prep_numero_tratado_como_cliente,
+        lambda s: tratar_como_cliente.desligar(1, s["numero"]),
+        "SELECT COUNT(*) FROM numeros_de_teste WHERE cliente_ate IS NULL"),
     "pausar_envios": (
         _prep_nada,
         lambda s: pausa.pausar(1, usuario="Ana", papel="cliente"),

@@ -4,7 +4,7 @@
     {
       "id": 2,
       "titulo": "Documentos",
-      "atualizado": "hoje 23:17",
+      "atualizado": "hoje 23:50",
       "versao": {
         "titulo": "Documentos",
         "texto": "RG, CPF e comprovante de residência."
@@ -13,7 +13,7 @@
     {
       "id": 1,
       "titulo": "Garantia",
-      "atualizado": "hoje 23:17",
+      "atualizado": "hoje 23:50",
       "versao": {
         "titulo": "Garantia",
         "texto": "Garantia de 6 meses."
@@ -22,11 +22,11 @@
   ],
   "ultima_alteracao": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 23:17"
+    "quando": "hoje 23:50"
   },
   "desfazer": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 23:17",
+    "quando": "hoje 23:50",
     "texto": "Documento \"Garantia\": volta ao texto anterior"
   },
   "mensagem": "Garantia: alterações salvas.",

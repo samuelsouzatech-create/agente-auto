@@ -86,6 +86,12 @@ def provedor():
     return PROVEDORES[nome]()
 
 
+def envio_configurado() -> bool:
+    """Correções 1 (B2): há um provedor que manda e-mail DE VERDADE? O "arquivo" (falso) e o "nenhum" não mandam."""
+    nome = (os.environ.get("LEO_EMAIL_PROVEDOR") or "arquivo").strip().lower()
+    return nome in PROVEDORES and nome not in ("arquivo", "nenhum")
+
+
 def enviar_email(email: Email) -> bool:
     """Manda pelo provedor do .env. True se enviou. Nunca levanta erro."""
     p = provedor()

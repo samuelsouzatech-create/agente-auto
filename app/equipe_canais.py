@@ -40,8 +40,8 @@ AJUDA_TELEGRAM = ("Número do chat da pessoa no Telegram (só dígitos). Antes, 
                   "abrir o robô de avisos e tocar em Iniciar.")
 NOTA_CANAIS = ("Por onde os clientes falam com o assistente. A chave de cada canal fica "
                "guardada só no servidor: aqui aparece apenas se ela foi encontrada.")
-AJUDA_ID_CANAL = ("WhatsApp: a identificação do número na Meta. Telegram: o número do robô "
-                  "(a parte antes dos dois-pontos da chave).")
+AJUDA_ID_CANAL = ("WhatsApp: Phone number ID da Meta (só números, uns 15 dígitos). Não é o telefone nem o ID da conta do WhatsApp Business. "   # Correções 1 (B5)
+                  "Telegram: o número do robô (a parte antes dos dois-pontos da chave).")
 AJUDA_NOME_CHAVE = ("Deixe vazio: a chave do canal fica guardada no cofre (depois de ligar o canal, use "
                     "\"Colar o token\" no cartão dele). Só preencha se a chave já estiver no servidor com "
                     "um nome, por exemplo WHATSAPP_TOKEN_LOJA2. Nunca cole a chave aqui.")      # M7 IM
@@ -113,9 +113,74 @@ def equipe_da_loja(loja_id) -> list[dict]:
             "whatsapp_tela": _whatsapp_na_tela(u["contato_whatsapp"]),
             "ativo": ativo,
             "recebe_avisos": ativo and bool(u["contato_telegram"]),
+            "email": u.get("email") or "",                                    # Correções 1 (B2)
             "versao": {c: u[c] for c in CAMPOS_DO_CADASTRO},
         })
     return saida
+
+
+# ------------------------------------------------------------ Correções 1 (B2): e-mail e link de senha pela tela
+
+def _email_livre(email: str, usuario_id: int | None) -> str:
+    """O e-mail normalizado, ou DadosInvalidos (inválido ou já usado por outra pessoa)."""
+    from app.autenticacao import DadosInvalidos, normalizar_email
+    limpo = normalizar_email(email)
+    conexao = conectar()
+    try:
+        outro = conexao.execute("SELECT id FROM usuarios WHERE email = ?", (limpo,)).fetchone()
+    finally:
+        conexao.close()
+    if outro and outro["id"] != usuario_id:
+        raise DadosInvalidos("Esse e-mail já é usado por outra pessoa.")
+    return limpo
+
+
+def cadastrar_pessoa(loja_id, nome: str, papel: str, telegram: str, whatsapp: str, email: str) -> int:
+    """Cadastra e, se veio, grava o e-mail de acesso (conferido ANTES, para não deixar meio cadastro)."""
+    from app.autenticacao import definir_email
+    from app.usuarios import criar_usuario
+    loja_id = exigir_loja(loja_id)
+    email = str(email or "").strip()
+    if email:
+        _email_livre(email, None)
+    novo = criar_usuario(loja_id, nome, papel, telegram, whatsapp)
+    if email:
+        definir_email(novo, email)
+    return novo
+
+
+def editar_pessoa(loja_id, pessoa_id: int, nome: str, papel: str, telegram: str, whatsapp: str, email: str,
+                  esperado: dict) -> None:
+    """Edita o cadastro; e-mail vazio = não mexe no e-mail que já existe."""
+    from app.autenticacao import definir_email
+    from app.usuarios import atualizar_usuario
+    loja_id = exigir_loja(loja_id)
+    email = str(email or "").strip()
+    if email:
+        _email_livre(email, pessoa_id)
+    atualizar_usuario(pessoa_id, loja_id, nome, papel, telegram, whatsapp, esperado=esperado)
+    if email:
+        definir_email(pessoa_id, email)
+
+
+def link_de_senha(loja_id, pessoa_id: int, agora=None) -> dict:
+    """Gera o link de senha. Com envio de e-mail de verdade configurado, manda por e-mail e não mostra o link;
+    sem ele (o caso de hoje), devolve o link para copiar UMA vez, com a validade no horário da loja."""
+    from app import links_senha
+    from app.email_envio import envio_configurado
+    loja_id = exigir_loja(loja_id)
+    achado = links_senha.gerar_link_pelo_operador(pessoa_id, agora=agora)
+    tipo = "criar a senha" if achado["tipo"] == links_senha.CRIAR else "trocar a senha"
+    pessoa = next((p for p in equipe_da_loja(loja_id) if p["id"] == pessoa_id), None)
+    email = pessoa["email"] if pessoa else ""
+    if envio_configurado() and email:
+        links_senha.ENVIADOR(email, achado["link"], achado["tipo"])
+        usuario, _, dominio = email.partition("@")
+        return {"link": "", "texto": f"Link para {tipo} enviado por e-mail para {usuario[:1]}***@{dominio}."}
+    validade = horario_para_tela(carregar_loja(loja_id), achado["expira_em"], agora=agora)
+    return {"link": achado["link"],
+            "texto": f"Link para {tipo}. Copie e mande para a pessoa agora: ele aparece só esta vez, serve uma vez "
+                     f"só e vale até {validade}."}
 
 
 def resumo_da_equipe(loja_id) -> dict:

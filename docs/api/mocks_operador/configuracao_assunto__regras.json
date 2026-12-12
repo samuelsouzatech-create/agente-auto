@@ -106,9 +106,9 @@
     },
     {
       "chave": "remarketing.horario_envio",
-      "rotulo": "Horário de envio",
+      "rotulo": "Horário de envio (2º e 3º toques, pós-venda e reativação)",
       "tipo": "horario",
-      "ajuda": "Entre 08:00 e 21:00.",
+      "ajuda": "Entre 08:00 e 21:00. Vale só nos dias de envio e dentro do horário da loja. O 1º toque não usa este campo: usa a faixa própria acima.",
       "padrao": "09:00-19:00",
       "opcoes": [],
       "valor": "09:00-19:00",
@@ -122,7 +122,7 @@
     },
     {
       "chave": "remarketing.dias_envio",
-      "rotulo": "Dias de envio",
+      "rotulo": "Dias de envio (2º e 3º toques, pós-venda e reativação)",
       "tipo": "dias",
       "ajuda": "",
       "padrao": "Seg, Ter, Qua, Qui, Sex, Sáb",

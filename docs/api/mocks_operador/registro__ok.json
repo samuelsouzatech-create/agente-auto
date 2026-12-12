@@ -1,7 +1,7 @@
 {
   "linhas": [
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -9,7 +9,7 @@
       "detalhe": "compras apagadas: 1, contatos apagados: 2"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -17,15 +17,15 @@
       "detalhe": "cancelados: 1"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
       "o_que": "Montou fila de reativação",
-      "detalhe": "ignorados: {'tem_pos_venda': 1}, lote: 2026-12-12 02:17:43, maximo: 50, meses: 6, na fila: 1, publico: todos"
+      "detalhe": "ignorados: {'tem_pos_venda': 1}, lote: 2026-12-12 02:50:39, maximo: 50, meses: 6, na fila: 1, publico: todos"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -33,7 +33,7 @@
       "detalhe": "arquivo: base.csv, compras novas: 1, consentimento: True, contatos atualizados: 0, contatos novos: 2, recusadas: 1"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -41,7 +41,7 @@
       "detalhe": "Cliente: Cliente sem nome (…0001) · ativo: False"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -49,7 +49,7 @@
       "detalhe": "Cliente: Cliente sem nome (…0001) · tipo: todos"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -57,7 +57,7 @@
       "detalhe": "Cliente: Cliente sem nome (…0001) · estado: encerrado"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -65,7 +65,7 @@
       "detalhe": "Cliente: Cliente sem nome (…0001) · Chevrolet Onix LT 2021, venda em 11/12/2026, financiado em 48 meses, não veio do Léo"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -73,7 +73,7 @@
       "detalhe": "—"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -81,7 +81,7 @@
       "detalhe": "Motivo: Feriado"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -89,7 +89,7 @@
       "detalhe": "Cliente: Cliente sem nome (…0001) · estado: humano_assumiu, vendedor: Operador Exemplo"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -97,7 +97,7 @@
       "detalhe": "ativo: False, texto: Revisão grátis para quem fechar esta semana, valido ate: 2026-12-16"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -105,7 +105,7 @@
       "detalhe": "Documentos · criado"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -113,7 +113,7 @@
       "detalhe": "Documentos · apagado"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -121,7 +121,7 @@
       "detalhe": "Garantia · texto alterado"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -129,7 +129,7 @@
       "detalhe": "Documentos · criado"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -137,7 +137,7 @@
       "detalhe": "Garantia · criado"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -145,7 +145,7 @@
       "detalhe": "Chevrolet Onix LT 2021 · Motivo: Venda no balcão"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -153,7 +153,7 @@
       "detalhe": "apagados: 2, indisponiveis: 0, mantidos: 0, voltaram: 0"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -161,7 +161,7 @@
       "detalhe": "Carro fora da planilha nova"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -169,7 +169,7 @@
       "detalhe": "Carro fora da planilha nova"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -177,7 +177,7 @@
       "detalhe": "alterados: 0, ignorados: 0, novos: 2"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -185,7 +185,7 @@
       "detalhe": "Toyota Corolla XEi 2020 · Disponível · R$ 112.000,00"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -193,7 +193,15 @@
       "detalhe": "Chevrolet Onix LT 1.0 2021 · Disponível · R$ 69.900,00"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
+      "loja": "Loja Exemplo Boa Vista",
+      "quem": "Operador Exemplo",
+      "papel": "Operador",
+      "o_que": "Enviou fotos em massa",
+      "detalhe": "1 foto adicionada a 1 carro"
+    },
+    {
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -201,7 +209,7 @@
       "detalhe": "Chevrolet Onix LT 2021 · Fotos alteradas"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -209,7 +217,7 @@
       "detalhe": "Chevrolet Onix LT 2021 · Preço: R$ 67.900,00 → R$ 69.900,00"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -217,7 +225,7 @@
       "detalhe": "Chevrolet Onix LT 2021 · Preço: R$ 69.900,00 → R$ 67.900,00"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -225,7 +233,7 @@
       "detalhe": "Toyota Corolla XEi 2020 · Reservado · R$ 112.000,00"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Loja Exemplo Boa Vista",
       "quem": "Operador Exemplo",
       "papel": "Operador",
@@ -233,7 +241,7 @@
       "detalhe": "Chevrolet Onix LT 2021 · Disponível · R$ 69.900,00"
     },
     {
-      "quando": "hoje 23:17",
+      "quando": "hoje 23:50",
       "loja": "Sistema",
       "quem": "Teste",
       "papel": "Operador",
@@ -293,6 +301,10 @@
     {
       "valor": "devolver_ao_agente",
       "rotulo": "Devolveu ao assistente"
+    },
+    {
+      "valor": "enviar_fotos_em_massa",
+      "rotulo": "Enviou fotos em massa"
     },
     {
       "valor": "importar_base",

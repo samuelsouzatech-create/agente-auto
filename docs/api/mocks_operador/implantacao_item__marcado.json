@@ -36,7 +36,7 @@
           "nivel_rotulo": "Obrigatório",
           "ajuda": "Cidade preenchida e endereço confirmado com a loja, em Configuração > Identidade.",
           "feito": false,
-          "detalhe": "Falta: cidade.",
+          "detalhe": "Falta: cidade, endereço confirmado.",
           "marcado_por": null,
           "marcado_em": null,
           "observacao": null
@@ -87,7 +87,7 @@
           "nivel_rotulo": "Obrigatório",
           "ajuda": "Ao menos uma pessoa ativa que recebe aviso (com Telegram), em Configuração > Equipe (botão \"Descobrir o número do Telegram\").",
           "feito": true,
-          "detalhe": "1 pessoa recebe aviso.",
+          "detalhe": "2 pessoas cadastradas; 1 com Telegram ligado (recebe aviso).",
           "marcado_por": null,
           "marcado_em": null,
           "observacao": null
@@ -264,7 +264,7 @@
           "feito": true,
           "detalhe": "",
           "marcado_por": "Operador Exemplo",
-          "marcado_em": "hoje 23:17",
+          "marcado_em": "hoje 23:50",
           "observacao": "Conversa de teste completa"
         },
         {
@@ -299,7 +299,7 @@
   "revisao": {
     "chave": "revisao",
     "titulo": "Revisão final e colocar no ar",
-    "descricao": "Conferir o que falta e colocar a loja no ar (não tem volta).",
+    "descricao": "Conferir o que falta e colocar a loja no ar (não tem volta). A implantação termina aqui, no \"Colocar no ar\". É nele que se escolhe começar o período de experiência ou entrar já como cliente.",
     "onde": "implantacao"
   },
   "faltando": [

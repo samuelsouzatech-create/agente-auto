@@ -56,6 +56,8 @@ import banco as _banco  # noqa: E402
 _banco.declarar_sistema("webhook (app/api/webhook.py)")
 from app import erros as _erros  # noqa: E402
 _erros.instalar("webhook")       # OC2: erros vão ao serviço de erros (desligado sem LEO_ERROS_DSN)
+from app.api_painel import logs as _logs_de_acesso  # noqa: E402
+_logs_de_acesso.instalar()       # Correções 1 (B11): o log de acesso não mostra o hub.verify_token
 canal_whatsapp = CanalWhatsApp()   # só lê o webhook; quem envia diz a loja a cada chamada
 
 # Última mensagem recebida de cada cliente (para marcar como lida antes de responder).

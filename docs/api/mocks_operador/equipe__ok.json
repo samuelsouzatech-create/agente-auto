@@ -15,6 +15,7 @@
         "contato_telegram": null,
         "contato_whatsapp": null
       },
+      "email": "bruno@exemplo.com",
       "whatsapp_texto": ""
     },
     {
@@ -32,6 +33,7 @@
         "contato_telegram": null,
         "contato_whatsapp": "81999990000"
       },
+      "email": "",
       "whatsapp_texto": "(81) 9 9999-0000"
     }
   ],
@@ -55,6 +57,6 @@
   ],
   "ultima_alteracao": {
     "quem": "Teste",
-    "quando": "hoje 23:17"
+    "quando": "hoje 23:50"
   }
 }

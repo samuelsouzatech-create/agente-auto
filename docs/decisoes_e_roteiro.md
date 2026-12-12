@@ -538,3 +538,16 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
   da `main`: relógio ligou de primeira e RestartCount ficou 0 por 3 min (soltou a trava no SIGTERM); a espera da
   trava ocupada não aconteceu no Docker real e segue para o HS0. 12 peças healthy, banco v35, 8503 responde 200,
   contagens iguais ao backup. Energia restaurada (15 min / 3 h).
+- 12/12/2026, Correções 1 (branch `correcoes-1`, a validar pelo analista): (1) Assistente da equipe: o modo equipe
+  do robô da loja conversa como colega (prompt próprio `prompts/equipe.md`; o prompt do Léo que atende cliente não
+  mudou), responde nome, endereço, horário, data e hora da loja, regras (Conhecimento) e estoque, só com ferramentas
+  de leitura; recado só dono/gerente; números do negócio e dados de cliente nunca (o código confere número sem
+  origem e troca por um texto que aponta o painel); limite por pessoa 50 respostas/dia (campo avançado
+  `custos.respostas_equipe_dia`); falha ou limite = texto fixo humano. O robô de avisos continua sem IA (só muda a
+  frase para quem é da equipe e manda texto que não é código). (2) "Tratar como cliente durante o teste": migração
+  **36** (`numeros_de_teste.cliente_ate`), vale 24 h e vence sozinho; ligar/desligar/vencer no Registro. **Próxima
+  migração livre: 37.** (3) Um lugar só para começar a experiência: o "Colocar no ar" da implantação (segue a decisão
+  M10 OB2); a página Período de experiência fica só leitura com link. (4) Os dois horários das mensagens automáticas
+  continuam (faixa do 1º toque e horário de envio dos outros envios): só os rótulos ficaram claros; juntar é decisão
+  em aberto. (5) Desfazer do Estoque desfaz o envio de fotos em massa inteiro (todos os lotes); foto repetida no
+  mesmo carro é recusada.

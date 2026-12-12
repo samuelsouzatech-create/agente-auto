@@ -1,5 +1,5 @@
 """
-Log do servidor sem o número do cliente (decisão D3).
+Log do servidor sem o número do cliente (decisão D3) e sem a senha de verificação do webhook (Correções 1, B11).
 
 O endereço da conversa tem o lead (ex.: /conversas/5581999990001). O log de
 acesso do uvicorn mostra /conversas/***. Só muda o texto do log; a rota
@@ -12,11 +12,12 @@ import re
 
 _CONVERSA = re.compile(r"(/conversas/)[^/?#\s]+")
 _LINK = re.compile(r"(/v/)[^/?#\s]+")          # C3: o token do link do vendedor
+_VERIFICACAO = re.compile(r"(hub\.verify_token=)[^&#\s\"]+")   # Correções 1 (B11): senha de verificação da Meta
 LOGGERS = ("uvicorn.access",)
 
 
 def esconder(texto: str) -> str:
-    return _LINK.sub(r"\1***", _CONVERSA.sub(r"\1***", texto))
+    return _VERIFICACAO.sub(r"\1***", _LINK.sub(r"\1***", _CONVERSA.sub(r"\1***", texto)))
 
 
 class EsconderConversa(logging.Filter):

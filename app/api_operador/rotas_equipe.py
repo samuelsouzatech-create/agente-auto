@@ -14,6 +14,7 @@ from app.api_operador.comum import loja_do_endereco
 from app.api_operador.dependencias import ator, exigir_csrf, operador_logado
 from app.api_operador.erros import ErroApi, recusado
 from app.apresentacao import nome_do_canal
+from app.autenticacao import DadosInvalidos
 from app.canais import CanalDeOutraLoja, cadastrar_canal, desativar_canal_da_loja, reativar_canal_da_loja
 from app.estado_loja import (TIPOS_DE_CANAL, NumeroInvalido, SoOperador, cadastrar_numero_de_teste,
                              desativar_numero_de_teste)
@@ -27,6 +28,7 @@ class Pessoa(EntradaEstrita):
     papel: str = "vendedor"
     telegram: str = ""
     whatsapp: str = ""
+    email: str = ""          # Correções 1 (B2): e-mail de acesso ao painel da loja (vazio = não mexe)
 
 
 class PessoaEditada(Pessoa):
@@ -61,7 +63,7 @@ def _equipe(loja) -> dict:
     pessoas = equipe_canais.equipe_da_loja(loja.id)
     return {
         "pessoas": [{k: p[k] for k in ("id", "nome", "papel", "rotulo_papel", "telegram", "whatsapp", "ativo",
-                                        "recebe_avisos", "versao")} | {"whatsapp_texto": p["whatsapp_tela"]}
+                                        "recebe_avisos", "versao", "email")} | {"whatsapp_texto": p["whatsapp_tela"]}
                     for p in pessoas],
         "resumo": equipe_canais.resumo_da_equipe(loja.id),
         "papeis": [{"valor": p, "rotulo": usuarios.rotulo_papel(p)} for p in PAPEIS_DA_EQUIPE],
@@ -91,9 +93,12 @@ def cadastrar_pessoa(loja_id: int, entrada: Pessoa, sessao: dict = Depends(exigi
     loja = loja_do_endereco(loja_id)
     with ator(sessao):
         try:
-            usuarios.criar_usuario(loja.id, entrada.nome, entrada.papel, entrada.telegram, entrada.whatsapp)
+            equipe_canais.cadastrar_pessoa(loja.id, entrada.nome, entrada.papel, entrada.telegram, entrada.whatsapp,
+                                           entrada.email)
         except usuarios.UsuarioInvalido as erro:
             raise _erro_de_usuario(erro) from None
+        except DadosInvalidos as erro:
+            raise ErroApi("recusado", mensagem=str(erro), campos={"email": str(erro)}) from None
     return {**_equipe(loja), "mensagem": "Pessoa cadastrada."}
 
 
@@ -103,12 +108,14 @@ def editar_pessoa(loja_id: int, pessoa_id: int, entrada: PessoaEditada, sessao: 
     _pessoa_da_loja(loja, pessoa_id)
     with ator(sessao):
         try:
-            usuarios.atualizar_usuario(pessoa_id, loja.id, entrada.nome, entrada.papel, entrada.telegram,
-                                       entrada.whatsapp, esperado=entrada.versao)
+            equipe_canais.editar_pessoa(loja.id, pessoa_id, entrada.nome, entrada.papel, entrada.telegram,
+                                        entrada.whatsapp, entrada.email, esperado=entrada.versao)
         except usuarios.PessoaMudou as erro:
             raise ErroApi("conflito", mensagem=str(erro)) from None
         except usuarios.UsuarioInvalido as erro:
             raise _erro_de_usuario(erro) from None
+        except DadosInvalidos as erro:
+            raise ErroApi("recusado", mensagem=str(erro), campos={"email": str(erro)}) from None
     return {**_equipe(loja), "mensagem": "Cadastro salvo."}
 
 
@@ -127,12 +134,9 @@ def link_de_senha(loja_id: int, pessoa_id: int, sessao: dict = Depends(exigir_cs
     _pessoa_da_loja(loja, pessoa_id)
     with ator(sessao):
         try:
-            achado = links_senha.gerar_link_pelo_operador(pessoa_id)
+            return equipe_canais.link_de_senha(loja.id, pessoa_id)                     # Correções 1 (B2)
         except (links_senha.SemAcesso, SoOperador) as erro:
             raise recusado(erro) from None
-    tipo = "criar a senha" if achado["tipo"] == links_senha.CRIAR else "trocar a senha"
-    return {"link": achado["link"],
-            "texto": f"Link para {tipo}. Mande para a pessoa agora: ele aparece só esta vez e vale por tempo limitado."}
 
 
 @router.post("/lojas/{loja_id}/equipe/{pessoa_id}/telegram")

@@ -359,7 +359,7 @@ def test_migracoes_23_e_24_sobem_da_22_sem_apagar_dado(tmp_path, monkeypatch):
         assert banco.migrar() == [20, 21, 22]
         _exec("INSERT INTO mensagens (lead_id, loja_id, canal, direcao, conteudo) VALUES ('m24', 1, 'whatsapp', 'cliente', 'antes')")
         monkeypatch.setattr(banco, "PASTA_MIGRACOES", original)
-        assert banco.migrar() == [23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35]  # SE6: + 35; RG3b: + 25; RG3c: + 26; M7: + 27, 28 e 29 (IM); M8: + 30 (ES1) e 31 (ES2); M9: + 32 (OP1) e 33 (OP5); M10: + 34 (OB4)
+        assert banco.migrar() == [23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36]  # CR1: + 36; SE6: + 35; RG3b: + 25; RG3c: + 26; M7: + 27, 28 e 29 (IM); M8: + 30 (ES1) e 31 (ES2); M9: + 32 (OP1) e 33 (OP5); M10: + 34 (OB4)
         assert _ler("SELECT conteudo FROM mensagens WHERE lead_id = 'm24'") == [{"conteudo": "antes"}]
         assert banco.migrar() == []
     finally:

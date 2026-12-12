@@ -137,7 +137,6 @@ ACOES_RELEVANTES.update({
 ACOES_RELEVANTES.update({
     "tratar_como_cliente_ligar": "app.tratar_como_cliente.ligar",
     "tratar_como_cliente_desligar": "app.tratar_como_cliente.desligar",
-    "tratar_como_cliente_venceu": "app.tratar_como_cliente.vencer_os_passados",
 })
 
 

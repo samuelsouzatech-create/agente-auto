@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from app.lojas import MODULOS, PADROES, Loja, pendentes
+from app.lojas import MODULOS, PADROES, SEM_CONFIRMAR_VAZIO, Loja, pendentes
 
 DIAS = ("Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom")
 DONOS = ("cliente", "operador")
@@ -147,7 +147,8 @@ CAMPOS: tuple[Campo, ...] = (
     Campo("remarketing.primeiro_toque_h", "Horas até o 1º toque", "inteiro", "Remarketing",
           "Contadas da cutucada (ou da última fala do Léo). Entre 1 e 72.", dono="operador"),
     Campo("remarketing.faixa_inicio", "1º toque: começa a partir de (hora)", "inteiro", "Remarketing",
-          "Vale todos os dias, sem depender do horário da loja. Padrão 9.", dono="operador"),
+          "Vale todos os dias, sem depender do horário da loja nem do horário de envio. Padrão 9.",
+          dono="operador"),
     Campo("remarketing.faixa_fim", "1º toque: não começa a partir de (hora)", "inteiro", "Remarketing",
           "Padrão 20: depois das 20:00, fica para as 09:00 seguintes.", dono="operador"),
     Campo("remarketing.max_toques_30d", "Máximo de retomadas por cliente em 30 dias", "inteiro", "Remarketing",
@@ -158,9 +159,13 @@ CAMPOS: tuple[Campo, ...] = (
           '(padrão "48, 48, 120"; o 1º toque usa o campo próprio). Cada um com no mínimo 24.', dono="operador"),
     Campo("remarketing.max_toques", "Máximo de toques por cliente", "inteiro", "Remarketing",
           "No máximo 3 (regra do produto)."),
-    Campo("remarketing.horario_envio", "Horário de envio", "horario", "Remarketing",
-          "Entre 08:00 e 21:00."),
-    Campo("remarketing.dias_envio", "Dias de envio", "dias", "Remarketing"),
+    # Correções 1 (B6): os dois horários valem no código, para mensagens diferentes (app/elegibilidade.py): o 1º
+    # toque usa a faixa acima (todo dia); este vale para o 2º e o 3º toques, o pós-venda, a reativação e a régua,
+    # cortado pelo horário da loja. Só os rótulos ficaram claros; o comportamento não mudou.
+    Campo("remarketing.horario_envio", "Horário de envio (2º e 3º toques, pós-venda e reativação)", "horario",
+          "Remarketing", "Entre 08:00 e 21:00. Vale só nos dias de envio e dentro do horário da loja. O 1º toque "
+          "não usa este campo: usa a faixa própria acima."),
+    Campo("remarketing.dias_envio", "Dias de envio (2º e 3º toques, pós-venda e reativação)", "dias", "Remarketing"),
     Campo("remarketing.limite_mensal", "Limite mensal de envios", "inteiro_opcional",
 "Remarketing", "Do contrato. Vazio enquanto não estiver definido.", dono="operador"),
     Campo("remarketing.max_por_dia", "Limite diário do remarketing", "inteiro", "Remarketing",
@@ -666,9 +671,27 @@ def mudancas_da_tela(loja: Loja, valores: dict, confirmar: bool = False) -> tupl
         except (ValueError, TypeError) as erro:
             erros.append(f"{c.rotulo}: {erro}")
             continue
+        if chave in SEM_CONFIRMAR_VAZIO and not str(novo or "").strip() and novo == loja.get(chave):
+            continue    # Correções 1 (B7): endereço vazio não é marcado "Confirmado com a loja" (fica a confirmar)
         if novo != loja.get(chave) or (confirmar and chave in faltam):
             mudancas[chave] = novo
     return mudancas, erros
+
+
+AVISO_TAXA_SEM_CONFIRMAR = ("A taxa de juros foi salva sem marcar \"Confirmado com a loja\". Confira com a loja se "
+                            "ela está certa antes de colocar no ar.")
+AVISO_ENDERECO_VAZIO = ("O endereço está vazio, então não foi marcado como confirmado com a loja. Escreva o "
+                        "endereço para confirmar.")
+
+
+def aviso_ao_salvar(valores: dict, mudancas: dict, confirmar: bool) -> str | None:
+    """Correções 1 (B7): o que foi salvo, mas pede atenção (taxa sem confirmar; endereço vazio não confirmado)."""
+    avisos = []
+    if "financiamento.taxa_mensal" in mudancas and not confirmar:
+        avisos.append(AVISO_TAXA_SEM_CONFIRMAR)
+    if confirmar and any(chave in valores and not str(valores[chave] or "").strip() for chave in SEM_CONFIRMAR_VAZIO):
+        avisos.append(AVISO_ENDERECO_VAZIO)
+    return " ".join(avisos) or None
 
 
 def traduzir_erro(mensagem: str) -> str:

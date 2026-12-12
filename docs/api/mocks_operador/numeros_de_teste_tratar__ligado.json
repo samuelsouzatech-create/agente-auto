@@ -33,7 +33,7 @@
       "pessoa_da_equipe": "Ana Exemplo Lima",
       "aviso_equipe": "Esta pessoa é da equipe e será tratada como equipe.",
       "tratar_como_cliente": true,
-      "tratar_como_cliente_ate": "Tratada como cliente até amanhã 23:17"
+      "tratar_como_cliente_ate": "Tratada como cliente até amanhã 23:50"
     }
   ],
   "mensagem": "Pronto: por 24 h esta pessoa conversa com o assistente como cliente. Os avisos da equipe continuam chegando para ela."

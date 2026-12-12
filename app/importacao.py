@@ -188,14 +188,22 @@ def _motivo_telefone(bruto: str) -> str:
 
 
 def ler_planilha(conteudo: bytes, *, hoje: date | None = None) -> Previa:
-    """Lê e confere o CSV. Não grava nada."""
+    """Lê e confere a planilha (CSV ou XLSX). Não grava nada."""
     if not conteudo:
         raise PlanilhaInvalida("O arquivo está vazio.")
     if len(conteudo) > MAX_BYTES:
         raise PlanilhaInvalida("Arquivo grande demais (máximo 5 MB). Divida em partes.")
-    texto = _decodificar(conteudo)
-    leitor = csv.reader(io.StringIO(texto), delimiter=_separador(texto))
-    cheias = [(n, l) for n, l in enumerate(leitor, start=1) if any(c.strip() for c in l)]
+    if conteudo[:2] == b"PK":                           # Correções 1 (B8): XLSX, pelo leitor protegido do estoque
+        from app.importar_estoque import ImportacaoInvalida as _XlsxInvalido, ler_xlsx
+        try:
+            linhas = ler_xlsx(conteudo, MAX_LINHAS)
+        except _XlsxInvalido as erro:
+            raise PlanilhaInvalida(str(erro)) from None
+        linhas = [[str(c or "") for c in l] for l in linhas]
+    else:
+        texto = _decodificar(conteudo)
+        linhas = csv.reader(io.StringIO(texto), delimiter=_separador(texto))
+    cheias = [(n, l) for n, l in enumerate(linhas, start=1) if any(c.strip() for c in l)]
     if not cheias:
         raise PlanilhaInvalida("O arquivo está vazio.")
     (_, cabecalho), dados = cheias[0], cheias[1:]

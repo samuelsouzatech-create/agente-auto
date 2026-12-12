@@ -116,39 +116,49 @@ _NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 
 
 def _coluna_da_celula(ref: str) -> int:
-    letras = re.match(r"[A-Z]+", ref or "A").group(0)
+    achado = re.match(r"[A-Z]+", ref or "A")
+    if achado is None:                                  # Correções 1 (B8): referência quebrada era erro 500
+        raise ImportacaoInvalida("Não consegui abrir a planilha XLSX (salve de novo ou use CSV).")
+    letras = achado.group(0)
     n = 0
     for letra in letras:
         n = n * 26 + (ord(letra) - 64)
     return n - 1
 
 
-def _ler_do_pacote(pacote, nome: str) -> bytes:
+def _ler_do_pacote(pacote, nome: str, max_linhas: int) -> bytes:
     """Lê um arquivo de dentro do zip parando no limite (o tamanho anotado no zip pode mentir)."""
+    grande = f"Planilha grande demais depois de aberta (use até {max_linhas} linhas)."
     if pacote.getinfo(nome).file_size > MAX_DESCOMPACTADO:
-        raise ImportacaoInvalida("Planilha grande demais depois de aberta (use até 500 linhas).")
+        raise ImportacaoInvalida(grande)
     with pacote.open(nome) as arquivo:
         conteudo = arquivo.read(MAX_DESCOMPACTADO + 1)
     if len(conteudo) > MAX_DESCOMPACTADO:
-        raise ImportacaoInvalida("Planilha grande demais depois de aberta (use até 500 linhas).")
+        raise ImportacaoInvalida(grande)
     return conteudo
 
 
-def _ler_xlsx(dados: bytes) -> list[list[str]]:
+def ler_xlsx(dados: bytes, max_linhas: int) -> list[list[str]]:
+    """O leitor protegido de XLSX (limites do SE5), usado pelo estoque e pela base de clientes (Correções 1, B8)."""
+    return _ler_xlsx(dados, max_linhas)
+
+
+def _ler_xlsx(dados: bytes, max_linhas: int = MAX_LINHAS) -> list[list[str]]:
     """XLSX simples (a primeira aba), sem pacote extra: o arquivo é um zip com XML."""
     try:
         with zipfile.ZipFile(io.BytesIO(dados)) as pacote:
             nomes = pacote.namelist()
             compartilhados = []
             if "xl/sharedStrings.xml" in nomes:
-                raiz = ElementTree.fromstring(_ler_do_pacote(pacote, "xl/sharedStrings.xml"))
+                raiz = ElementTree.fromstring(_ler_do_pacote(pacote, "xl/sharedStrings.xml", max_linhas))
                 for si in raiz.iter(f"{_NS}si"):
                     compartilhados.append("".join(t.text or "" for t in si.iter(f"{_NS}t")))
             abas = sorted(n for n in nomes if re.fullmatch(r"xl/worksheets/sheet\d+\.xml", n))
             if not abas:
                 raise ImportacaoInvalida("A planilha não tem nenhuma aba.")
             raiz = ElementTree.fromstring(_ler_do_pacote(pacote, "xl/worksheets/sheet1.xml"
-                                                         if "xl/worksheets/sheet1.xml" in abas else abas[0]))
+                                                         if "xl/worksheets/sheet1.xml" in abas else abas[0],
+                                                         max_linhas))
     except (zipfile.BadZipFile, ElementTree.ParseError, KeyError):
         raise ImportacaoInvalida("Não consegui abrir a planilha XLSX (salve de novo ou use CSV).") from None
     tabela = []
@@ -172,8 +182,8 @@ def _ler_xlsx(dados: bytes) -> list[list[str]]:
                 raise ImportacaoInvalida("A planilha tem colunas demais (use só as colunas do modelo).")
             celulas[coluna] = texto
         if celulas:
-            if len(tabela) > MAX_LINHAS:                 # cabeçalho + MAX_LINHAS: o resto nem é montado
-                raise ImportacaoInvalida(f"No máximo {MAX_LINHAS} linhas por importação.")
+            if len(tabela) > max_linhas:                 # cabeçalho + max_linhas: o resto nem é montado
+                raise ImportacaoInvalida(f"No máximo {max_linhas} linhas por importação.")
             tabela.append([celulas.get(i, "") for i in range(max(celulas) + 1)])
     return tabela
 
