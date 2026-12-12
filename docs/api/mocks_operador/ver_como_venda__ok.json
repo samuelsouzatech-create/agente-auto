@@ -12,26 +12,26 @@
     "estado": "humano_assumiu",
     "estado_rotulo": "Com vendedor",
     "vendedor": "Operador Exemplo",
-    "ultima": "hoje 12:55"
+    "ultima": "hoje 23:50"
   },
   "mensagens": [
     {
       "de": "cliente",
       "autor": "",
       "texto": "Oi, o Onix ainda está disponível?",
-      "quando": "hoje 12:55"
+      "quando": "hoje 23:50"
     },
     {
       "de": "agente",
       "autor": "",
       "texto": "Está sim! Quer agendar uma visita?",
-      "quando": "hoje 12:55"
+      "quando": "hoje 23:50"
     },
     {
       "de": "vendedor",
       "autor": "Operador Exemplo",
       "texto": "Pode vir amanhã às 10h.",
-      "quando": "hoje 12:55"
+      "quando": "hoje 23:50"
     }
   ],
   "cartao": {
@@ -53,7 +53,7 @@
       }
     ],
     "compras": [
-      "Comprou Chevrolet Onix LT 2021 em 10/12/2026"
+      "Comprou Chevrolet Onix LT 2021 em 11/12/2026"
     ]
   },
   "pode_responder": true,
@@ -74,6 +74,6 @@
       "rotulo": "Financiado"
     }
   ],
-  "hoje": "2026-12-10",
+  "hoje": "2026-12-11",
   "mensagem": "Venda registrada: Chevrolet Onix LT 2021."
 }

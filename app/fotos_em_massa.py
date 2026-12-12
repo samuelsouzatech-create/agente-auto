@@ -12,10 +12,17 @@ Regra do nome (a mesma no operador e no painel):
 
 Nada é gravado na prévia. Na confirmação cada foto passa pelo MESMO preparo (app/fotos.py, via
 estoque.adicionar_fotos: sem metadados, reduzida, depósito da loja). Item vendido não recebe foto.
+
+Correções 1 (B1): a tela manda as fotos em lotes abaixo de 20 MB (o limite do porteiro), todos com o mesmo
+"envio". Cada lote vai ao Registro como "enviar_fotos_em_massa" (fotos de cada carro antes e depois); o Desfazer
+do Estoque tira o ENVIO inteiro (todos os lotes), e a mensagem conta o envio inteiro: "6 fotos adicionadas a
+3 carros". Foto repetida no mesmo carro é recusada em estoque.adicionar_fotos.
 """
 from __future__ import annotations
 
+import json
 import re
+import secrets
 import unicodedata
 
 from banco import conectar
@@ -24,6 +31,10 @@ MAX_ARQUIVOS = 200
 MSG_DEMAIS = f"No máximo {MAX_ARQUIVOS} fotos por vez."
 SEM_PAR = "Não achamos o carro pelo nome do arquivo. Escolha o carro."
 VARIOS = "O nome do arquivo serve para mais de um carro. Escolha o carro."
+
+ACAO_ENVIO = "enviar_fotos_em_massa"
+_ENVIO_VALIDO = re.compile(r"[A-Za-z0-9_-]{8,64}")
+_OLHAR_ENVIOS = 200          # quantos registros de envio olhar para juntar os lotes de um mesmo envio
 
 _ORDEM = re.compile(r"(?:[\s_\-.]+\(?(\d{1,3})\)?|\((\d{1,3})\))$")
 
@@ -88,11 +99,47 @@ def previa(loja_id, nomes: list[str]) -> dict:
     return {"arquivos": saida, "itens": [{"item_id": i["id"], "item": nome_do_item(i)} for i in itens]}
 
 
-def confirmar(loja_id, arquivos: list[tuple[str, bytes]], destinos: list) -> dict:
+def lotes_do_envio(loja_id, envio: str) -> list[dict]:
+    """Os registros (antes/depois) dos lotes deste envio, do mais antigo ao mais novo."""
+    conexao = conectar()
+    try:
+        linhas = conexao.execute(
+            "SELECT id, antes, depois FROM registro_acoes WHERE loja_id = ? AND acao = ? ORDER BY id DESC LIMIT ?",
+            (loja_id, ACAO_ENVIO, _OLHAR_ENVIOS)).fetchall()
+    finally:
+        conexao.close()
+    saida = []
+    for l in linhas:
+        depois = json.loads(l["depois"] or "{}")
+        if depois.get("envio") == envio:
+            saida.append({"id": l["id"], "antes": json.loads(l["antes"] or "{}"), "depois": depois})
+    return list(reversed(saida))
+
+
+def resumo_do_envio(lotes: list[dict]) -> tuple[int, dict, dict]:
+    """(fotos enviadas, fotos de cada carro ANTES do 1º lote, fotos de cada carro DEPOIS do último lote)."""
+    antes, depois, enviadas = {}, {}, 0
+    for lote in lotes:
+        enviadas += int(lote["depois"].get("enviadas") or 0)
+        for item, refs in (lote["antes"].get("fotos") or {}).items():
+            antes.setdefault(item, refs)
+        depois.update(lote["depois"].get("fotos") or {})
+    return enviadas, antes, depois
+
+
+def texto_do_envio(enviadas: int, carros: int) -> str:
+    fotos = "1 foto adicionada" if enviadas == 1 else f"{enviadas} fotos adicionadas"
+    return f"{fotos} a {carros} carro{'s' if carros != 1 else ''}."
+
+
+def confirmar(loja_id, arquivos: list[tuple[str, bytes]], destinos: list, envio: str | None = None) -> dict:
     """arquivos: [(nome, bytes)]; destinos: o item de cada arquivo, na mesma ordem (None/0 = não enviar).
     Agrupa por item, ordena pelo número do fim do nome e chama estoque.adicionar_fotos (o preparo único).
-    Devolve {"enviadas": n, "itens": n, "recusadas": [(nome, mensagem)]}."""
+    envio: o mesmo em todos os lotes de um envio (Correções 1, B1); sem ele, o lote é um envio sozinho.
+    Devolve {"enviadas": n, "itens": n, "recusadas": [(nome, mensagem)], "envio", "envio_enviadas", "envio_itens"}."""
     from app import estoque
+    from app.registro import registrar
+    envio = envio if envio and _ENVIO_VALIDO.fullmatch(str(envio)) else secrets.token_urlsafe(12)
     if len(arquivos) > MAX_ARQUIVOS:
         raise ValueError(MSG_DEMAIS)
     if len(destinos) != len(arquivos):
@@ -107,14 +154,21 @@ def confirmar(loja_id, arquivos: list[tuple[str, bytes]], destinos: list) -> dic
             recusadas.append((nome, "Carro não encontrado nesta loja ou já vendido."))
             continue
         grupos.setdefault(int(destino), []).append((nome, dados))
-    enviadas = 0
+    enviadas, antes, depois = 0, {}, {}
     for item_id, lista in grupos.items():
         lista.sort(key=lambda a: (_base_e_ordem(a[0])[1], a[0].lower()))
+        ja_tinha = estoque.fotos_do_carro(item_id, loja_id=loja_id)
         try:
-            _refs, recusadas_do_item = estoque.adicionar_fotos(item_id, lista, loja_id=loja_id)
+            refs, recusadas_do_item = estoque.adicionar_fotos(item_id, lista, loja_id=loja_id)
         except estoque.FotosInvalidas as erro:
             recusadas.extend((nome, str(erro)) for nome, _ in lista)
             continue
         recusadas.extend(recusadas_do_item)
         enviadas += len(lista) - len(recusadas_do_item)
-    return {"enviadas": enviadas, "itens": len(grupos), "recusadas": recusadas}
+        antes[str(item_id)], depois[str(item_id)] = ja_tinha, refs
+    if enviadas:
+        registrar(ACAO_ENVIO, loja_id, {"fotos": antes},
+                  {"fotos": depois, "enviadas": enviadas, "carros": len(depois), "envio": envio}, alvo="estoque")
+    total, _, depois_do_envio = resumo_do_envio(lotes_do_envio(loja_id, envio))
+    return {"enviadas": enviadas, "itens": len(depois), "recusadas": recusadas, "envio": envio,
+            "envio_enviadas": total, "envio_itens": len(depois_do_envio)}

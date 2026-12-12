@@ -4,7 +4,7 @@
     {
       "id": 1,
       "titulo": "Garantia",
-      "atualizado": "hoje 12:55",
+      "atualizado": "hoje 23:50",
       "versao": {
         "titulo": "Garantia",
         "texto": "Garantia de 3 meses de motor e câmbio."
@@ -13,7 +13,7 @@
   ],
   "ultima_alteracao": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 12:55"
+    "quando": "hoje 23:50"
   },
   "desfazer": null,
   "mensagem": "Garantia: documento salvo.",

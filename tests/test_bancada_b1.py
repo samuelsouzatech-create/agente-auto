@@ -471,7 +471,7 @@ def test_l3_dono_cai_no_modo_equipe_e_numero_inventado_nao_sai():
                    GrafoFalso(responder))
     res = rodada.resultados[0]
     assert res.status == rb.AVISO              # o modelo escreveu número; a resposta fixa segurou
-    assert "os números ficam no painel" in res.texto_do_leo
+    assert "ficam no painel da loja" in res.texto_do_leo   # Correções 1 (A4): texto fixo novo, mesma trava
     assert vistos == ["5581999990001"]
 
 
@@ -524,8 +524,11 @@ def test_l3b_motivo_contem_e_falso_dono_na_bancada():
 
 
 def test_l3b_vendedor_nao_vira_lead_na_bancada():
+    # Correções 1 (A2): o vendedor agora conversa com o assistente da equipe (antes: frase fixa); recado continua só
+    # de dono/gerente (o prompt do vendedor não tem a ferramenta). Aqui o modelo falso responde o que o real diria.
     rodada = rodar([roteiro(remetente="5581999990002", falas=["avisa que tem feirão"],
-                            deve={"vira_lead": False, "contem": ["dono ou do gestor"]})], GrafoFalso())
+                            deve={"vira_lead": False, "contem": ["dono|gerente"]})],
+                   GrafoFalso(lambda t, l, c: [AIMessage(content="Recado para os clientes só o dono ou o gerente deixam.")]))
     assert rodada.resultados[0].status == rb.PASSOU
     cliente = rodar([roteiro(falas=["oi"], deve={"vira_lead": False})], GrafoFalso())
     assert cliente.resultados[0].status == rb.FALHOU

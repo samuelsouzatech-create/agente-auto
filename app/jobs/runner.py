@@ -279,6 +279,12 @@ def _capturar_erro(onde: str) -> None:
         pass
 
 
+def _vencer_tratar_como_cliente() -> dict:
+    """Correções 1 (A5): o "Tratar como cliente durante o teste" vence sozinho em 24 h (com Registro)."""
+    from app.tratar_como_cliente import vencer_os_passados
+    return vencer_os_passados()
+
+
 def _um_trabalho(nome: str, funcao, vivo, ignorar: str) -> None:
     """Roda um trabalho; erro dele não derruba o relógio (só a trava perdida, que sobe). Depois de
     CADA trabalho a trava é renovada (OC1: antes, só no começo da volta)."""
@@ -302,6 +308,7 @@ def _rodar_trabalhos(args, vezes: dict, vivo) -> None:
     cada volta; remarketing, pós-venda e reativação a cada 5 min; OC3: o prazo de guarda dos dados
     (app/retencao.py) a cada 6 h (só nas lojas com o prazo preenchido)."""
     _um_trabalho("avisos", rodar_ciclo, vivo, ignorar="")
+    _um_trabalho("tratar como cliente", _vencer_tratar_como_cliente, vivo, ignorar="")   # Correções 1 (A5)
     if not args.sem_remarketing:          # RG3b: a cutucada é conferida a CADA ciclo (30 s)
         _um_trabalho("cutucada", rodar_cutucadas, vivo, ignorar="pulado")
     if not args.sem_remarketing and _na_vez(vezes["remarketing"], INTERVALO_REMARKETING_S):

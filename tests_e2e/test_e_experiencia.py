@@ -10,6 +10,8 @@ from datetime import timedelta
 
 import pytest
 
+import banco
+from app.ator import como
 from tests_e2e.ajuda import criar_operador, entrar_operador
 from tests_e2e.ambiente import agora_utc, como_o_relogio
 from tests_e2e.test_a_implantacao import ESTADO
@@ -36,7 +38,16 @@ def test_e_experiencia(sistema, pagina):
     s, loja = sistema, ESTADO["loja"]
     entrar_operador(pagina, s, criar_operador("Operador Implantacao", "implantacao@exemplo.com"))
     pagina.goto(f"{s.operador.url}/lojas/{loja}/experiencia")
-    pagina.get_by_role("button", name="Começar hoje").click()
+    # Correções 1 (B4): um lugar só para começar a experiência (o "Colocar no ar" da implantação); aqui a página só
+    # mostra e leva até lá. A loja do cenário (a) entrou "já como cliente"; a experiência começa pelo caminho do
+    # servidor (o mesmo que o "Colocar no ar" chama), só para este cenário.
+    pagina.get_by_text("Esta loja não está em período de experiência.").wait_for()
+    assert pagina.get_by_role("button", name="Começar hoje").count() == 0
+    assert pagina.get_by_role("link", name="Ir para a implantação").is_visible()
+    from app import experiencia as _exp
+    with banco.como_sistema("e2e: começar a experiência"), como("Operador Implantacao", "operador", "painel"):
+        _exp.iniciar(loja)
+    pagina.reload()
     pagina.get_by_role("button", name="Converter em cliente").wait_for()
     # M10 OB1: meio-dia de HOJE no fuso da loja (antes: agora + 1 h, que virava o dia depois das 23:00 e o aviso
     # de "3 dias" saía um dia antes do esperado)
@@ -63,8 +74,6 @@ def test_e_experiencia(sistema, pagina):
         pytest.skip("depende do cenário (d)")
     from app.relogio import do_banco
     from app import templates
-    from app.ator import como
-    import banco
     with banco.como_sistema("e2e: a Meta aprovou os modelos"), como("Bateria e2e (script)", "operador", "painel"):
         for nome in templates.modelos_da_loja(loja):      # fora da janela de 24 h, o 2º toque vai por modelo
             templates.registrar_status(loja, nome, "aprovado")
@@ -117,8 +126,9 @@ def test_e_experiencia(sistema, pagina):
     with banco.como_sistema("e2e: preparar"), como("Bateria e2e (script)", "operador", "painel"):
         outra = achada[0]["id"] if achada else criar_loja("Loja E2E Encerrar")
         colocar_no_ar(outra)
+    with banco.como_sistema("e2e: começar a experiência"), como("Bateria e2e (script)", "operador", "painel"):
+        _exp.iniciar(outra)                                   # Correções 1 (B4): ver o começo do cenário
     pagina.goto(f"{s.operador.url}/lojas/{outra}/experiencia")
-    pagina.get_by_role("button", name="Começar hoje").click()
     pagina.get_by_role("button", name="Encerrar", exact=True).wait_for()
     daqui = (agora_utc() + timedelta(days=30)).astimezone(__import__("zoneinfo").ZoneInfo("America/Recife"))
 

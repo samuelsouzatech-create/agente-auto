@@ -267,7 +267,7 @@ def previa_das_fotos(loja_id: int, entrada: Nomes, sessao: dict = Depends(exigir
 
 @router.post("/lojas/{loja_id}/estoque/fotos-em-massa", status_code=201)
 def enviar_fotos(loja_id: int, arquivos: List[UploadFile] = File(...), destinos: List[int] = Form(...),
-                 sessao: dict = Depends(exigir_csrf)):
+                 envio: str = Form(""), sessao: dict = Depends(exigir_csrf)):
     """destinos[i] = o item do arquivos[i] (0 = não enviar), na MESMA ordem do envio."""
     loja = loja_do_endereco(loja_id)
     if len(arquivos) > _massa.MAX_ARQUIVOS:
@@ -275,13 +275,14 @@ def enviar_fotos(loja_id: int, arquivos: List[UploadFile] = File(...), destinos:
     lidos = [(a.filename or "foto", a.file.read()) for a in arquivos]
     with ator(sessao):
         try:
-            feito = _massa.confirmar(loja.id, lidos, destinos)
+            feito = _massa.confirmar(loja.id, lidos, destinos, envio=envio or None)
         except ValueError as erro:
             raise recusado(erro) from None
-    texto = f"{feito['enviadas']} foto(s) enviada(s) para {feito['itens']} item(ns)."
+    # Correções 1 (B1): a mensagem conta o ENVIO inteiro (todos os lotes até aqui)
+    texto = _massa.texto_do_envio(feito["envio_enviadas"], feito["envio_itens"])
     if feito["recusadas"]:
         texto += " Não entraram: " + "; ".join(f"{n} ({m})" for n, m in feito["recusadas"])
-    return {"enviadas": feito["enviadas"], "itens": feito["itens"],
+    return {"enviadas": feito["enviadas"], "itens": feito["itens"], "envio": feito["envio"],
             "recusadas": [{"arquivo": n, "mensagem": m} for n, m in feito["recusadas"]], "mensagem": texto}
 
 

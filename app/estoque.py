@@ -236,6 +236,34 @@ def _regravar_fotos(carro: dict, refs: list, loja_id) -> None:
                     carro["cambio"], carro["preco"], carro["status"], _fotos.juntar(refs), loja_id=loja_id)
 
 
+def _resumos_das_fotos(loja_id, refs) -> set:
+    """As impressões digitais das fotos que o carro já tem (a que não abre fica de fora, sem quebrar)."""
+    from app import deposito as _deposito
+    from app import fotos as _fotos
+    saida = set()
+    for ref in refs:
+        try:
+            saida.add(_fotos.resumo(_fotos.ler(loja_id, ref)))
+        except (_deposito.FotoNaoEncontrada, _deposito.FalhaNoDeposito, _deposito.DepositoMalConfigurado, OSError):
+            continue
+    return saida
+
+
+def fotos_do_carro(carro_id, *, loja_id) -> list:
+    from app import fotos as _fotos
+    carro = buscar_carro(carro_id, loja_id)
+    return _fotos.separar(carro["fotos"]) if carro else []
+
+
+def voltar_fotos(carro_id, esperadas: list, voltar_para: list, *, loja_id) -> None:
+    """Correções 1 (B1): o Desfazer do envio de fotos. Só volta se o carro ainda tem exatamente as fotos do envio."""
+    from app import fotos as _fotos
+    carro = _carro_para_fotos(carro_id, loja_id)
+    if _fotos.separar(carro["fotos"]) != list(esperadas):
+        raise CarroMudou("As fotos deste carro mudaram depois do envio.")
+    _regravar_fotos(carro, list(voltar_para), loja_id)
+
+
 def adicionar_fotos(carro_id, arquivos, *, loja_id) -> tuple[list, list]:
     """arquivos: [(nome, bytes)]. Cada um passa pelo preparo; os recusados não impedem os outros.
     Devolve (referências do carro na ordem, [(nome, mensagem)] recusados). Nenhum entrou: FotosInvalidas."""
@@ -243,12 +271,19 @@ def adicionar_fotos(carro_id, arquivos, *, loja_id) -> tuple[list, list]:
     carro = _carro_para_fotos(carro_id, loja_id)
     atuais = _fotos.separar(carro["fotos"])
     novas, recusadas = [], []
+    vistas = _resumos_das_fotos(loja_id, atuais)       # Correções 1 (B1): a mesma foto não entra duas vezes
     for nome, dados in arquivos:
         if len(atuais) + len(novas) >= _fotos.MAX_FOTOS_POR_CARRO:
             recusadas.append((nome, _fotos.MSG_DEMAIS))
             continue
         try:
-            novas.append(_fotos.guardar(loja_id, dados))
+            pronta = _fotos.preparar(dados)
+            marca = _fotos.resumo(pronta)
+            if marca in vistas:
+                recusadas.append((nome, _fotos.MSG_REPETIDA))
+                continue
+            novas.append(_fotos.guardar_preparada(loja_id, pronta))
+            vistas.add(marca)
         except _fotos.FotoRecusada as erro:
             recusadas.append((nome, str(erro)))
     if not novas:

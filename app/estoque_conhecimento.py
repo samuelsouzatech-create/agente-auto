@@ -22,7 +22,7 @@ from app.chaves import exigir_loja
 from app.config_assunto import DesfazerRecusado, NadaParaDesfazer
 from app.lojas import carregar_loja
 
-ACOES_ESTOQUE = ("cadastrar_carro", "alterar_carro")
+ACOES_ESTOQUE = ("cadastrar_carro", "alterar_carro", "enviar_fotos_em_massa")   # Correções 1 (B1): o envio
 ACOES_CONHECIMENTO = conhecimento.ACOES
 ACOES_DO_ASSUNTO = {"Estoque": ACOES_ESTOQUE, "Conhecimento": ACOES_CONHECIMENTO}
 ACOES_S4C = ACOES_ESTOQUE + ACOES_CONHECIMENTO
@@ -161,6 +161,9 @@ def detalhe_do_registro(acao: str, antes, depois) -> str:
         return " · ".join(p for p in partes if p)
     if acao == "alterar_carro":
         return " · ".join(p for p in (str(d.get("carro") or ""), _mudancas_carro(a, d)) if p)
+    if acao == "enviar_fotos_em_massa":
+        from app.fotos_em_massa import texto_do_envio
+        return texto_do_envio(int(d.get("enviadas") or 0), int(d.get("carros") or 0)).rstrip(".")
     if acao == "criar_documento":
         return f"{d.get('titulo', '')} · criado"
     if acao == "alterar_documento":
@@ -185,6 +188,11 @@ def o_que_desfazer(loja_id, assunto, agora=None) -> dict | None:
         alvo = _id(l["alvo"], "carro")
         # M10 OB4 (revisão como usuário): "volta Fotos alteradas" confundia; diz o que mudou e o que o Desfazer faz
         texto = f"{d.get('carro') or 'Carro'} ({_mudancas_carro(a, d)}). Desfazer devolve como estava"
+    elif l["acao"] == "enviar_fotos_em_massa":                                   # Correções 1 (B1)
+        from app.fotos_em_massa import lotes_do_envio, resumo_do_envio, texto_do_envio
+        enviadas, a, d = resumo_do_envio(lotes_do_envio(loja_id, d.get("envio")))
+        alvo = None
+        texto = f"Envio de fotos ({texto_do_envio(enviadas, len(d)).rstrip('.')}). Desfazer tira as fotos desse envio"
     elif l["acao"] == "alterar_documento":
         alvo = _id(l["alvo"], "documento")
         texto = f"Documento \"{a.get('titulo')}\": volta ao texto anterior"
@@ -218,6 +226,18 @@ def desfazer_ultima(loja_id, assunto) -> str:
         except (estoque.StatusInvalido, estoque.CarroMudou) as erro:
             raise DesfazerRecusado(f"{erro} Nada foi desfeito.") from erro
         return f"{_titulo_carro(atual)}: alteração desfeita."
+    if plano["acao"] == "enviar_fotos_em_massa":                                 # Correções 1 (B1)
+        carros = [(int(item), d[item], a.get(item, [])) for item in d]
+        for item_id, esperadas, _ in carros:                     # confere TUDO antes de mexer em qualquer carro
+            if estoque.fotos_do_carro(item_id, loja_id=loja_id) != list(esperadas):
+                raise DesfazerRecusado("As fotos de algum carro mudaram depois do envio. Nada foi desfeito.")
+        for item_id, esperadas, voltar in carros:
+            try:
+                estoque.voltar_fotos(item_id, esperadas, voltar, loja_id=loja_id)
+            except (estoque.CarroMudou, estoque.CarroNaoEncontrado, estoque.StatusInvalido) as erro:
+                raise DesfazerRecusado(f"{erro} O resto do envio pode ter sido desfeito; confira os carros.") from erro
+        tiradas = sum(len(e) - len(v) for _, e, v in carros)
+        return f"Envio de fotos desfeito: {tiradas} foto(s) tirada(s) de {len(carros)} carro(s)."
     if plano["acao"] == "alterar_documento":
         try:
             conhecimento.salvar_documento(loja_id, a["titulo"], a["texto"], plano["alvo_id"],

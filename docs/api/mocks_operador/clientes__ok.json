@@ -10,7 +10,7 @@
   "importacoes": [
     {
       "id": 1,
-      "quando": "hoje 12:55",
+      "quando": "hoje 23:50",
       "arquivo": "base.csv",
       "quem": "Operador Exemplo",
       "contatos_novos": 2,

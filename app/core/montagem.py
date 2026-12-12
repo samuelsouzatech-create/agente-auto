@@ -9,8 +9,9 @@ Camadas do prompt (item 1.3 da Arquitetura 4.0):
   6. (L3/L4) Recados ativos do dono ou gestor.
   7. Data e hora no fuso da loja.
 
-L3/L4: quem escreve é dono ou gestor cadastrado? Prompt e ferramenta são outros
-(montar_prompt_equipe + FERRAMENTAS_EQUIPE): o Léo só anota recados.
+L3/L4: quem escreve é da equipe cadastrada? Prompt e ferramentas são outros (montar_prompt_equipe +
+ferramentas_da_equipe). Correções 1: o assistente da equipe conversa (loja, horário, regras, estoque) e o
+dono/gerente ainda deixa recados (FERRAMENTAS_EQUIPE, nunca para cliente).
 
 Etapa 2, Bloco 1: as ferramentas do ramo vêm da pasta do segmento
 (segmentos/<segmento>/ferramentas.py), via app/segmentos.py.
@@ -56,7 +57,7 @@ TODAS_AS_FERRAMENTAS = [
 
 # L3/L4: no modo equipe só existe esta ferramenta (nunca aparece para cliente).
 FERRAMENTAS_EQUIPE = [registrar_recado]
-ROTULOS_EQUIPE = {"dono": "dono", "gestor": "gerente"}
+ROTULOS_EQUIPE = {"dono": "dono", "gestor": "gerente", "vendedor": "vendedor"}
 
 # Guia das ferramentas do MOTOR. SG1: as do ramo vêm de segmentos/<ramo>/ferramentas.py (DESCRICOES).
 DESCRICOES = {
@@ -416,10 +417,79 @@ def montar_prompt(loja, ferramentas, agora, *, em_espera: bool = False,
 
 
 
-def montar_prompt_equipe(loja, membro: dict, agora) -> str:
-    """L3/L4: prompt do modo equipe (dono ou gestor cadastrado escrevendo)."""
+def ferramentas_da_equipe(loja, membro: dict) -> list:
+    """Correções 1 (A2): ferramentas do assistente da equipe. Só leitura: as de ficha do catálogo do ramo
+    (estoque), conhecimento e fotos (se o módulo estiver ligado); registrar_recado só para dono ou gerente.
+    Nenhuma lê cliente, telefone, conversa, venda ou gasto."""
+    from app.recados import pode_deixar_recado
+    de_ficha = set(valor_do_ramo(segmento_da_loja(loja), "ferramentas", "FERRAMENTAS_DE_FICHA", ()) or ())
+    leitura = de_ficha | {"buscar_conhecimento", "enviar_fotos"}
+    lista = [f for f in ferramentas_da_loja(loja) if f.name in leitura]
+    if pode_deixar_recado(membro):
+        lista.extend(FERRAMENTAS_EQUIPE)
+    return lista
+
+
+GUIA_EQUIPE = {
+    "buscar_conhecimento": "a pessoa pergunta uma regra da loja (troca, garantia, documentos, financiamento, "
+                           "test-drive, pagamento).",
+    "enviar_fotos": "a pessoa pede foto de um carro do estoque.",
+    "registrar_recado": "a pessoa deixa um recado para você comentar com os clientes (campanha, feirão, evento, "
+                        "aviso). Texto curto, nas palavras dela. valido_ate: o último dia que ela disse, no formato "
+                        "AAAA-MM-DD, contando a partir do AGORA; se não disse, vazio.",
+}
+
+
+def _dados_da_loja_para_equipe(loja, agora) -> str:
+    """Correções 1 (A2): o que o assistente da equipe sabe da loja. Tudo vem do cadastro e do relógio."""
+    cfg = loja.config
+    cidade = str(valor_config(cfg, "cidade", "") or "").strip() or "não cadastrada"
+    endereco = str(valor_config(cfg, "endereco", "") or "").strip() or "não cadastrado"
+    vista = _loja_para_relogio(loja)
+    horario = descrever_horarios(vista) or "não cadastrado"
+    linhas = ["DADOS DA LOJA (do cadastro)",
+              f"- Nome da loja: {loja.nome}",
+              f"- Cidade: {cidade}",
+              f"- Endereço: {endereco}",
+              f"- Horário da equipe: {horario}"]
+    try:
+        linhas.append(f"- Situação agora: {status_agora(vista, agora)}")
+    except Exception:
+        _logger("montagem").exception("Não consegui montar o status de horário da loja (equipe).")
+    linhas.append(f"AGORA: {agora.strftime('%d/%m/%Y')}, {DIAS_SEMANA[agora.weekday()]}, "
+                  f"{agora.strftime('%H:%M')} (horário da loja)")
+    return "\n".join(linhas)
+
+
+def _guia_da_equipe(loja, ferramentas) -> str:
+    do_ramo = valor_do_ramo(segmento_da_loja(loja), "ferramentas", "DESCRICOES", {})
+    linhas = ["FERRAMENTAS (só estas existem aqui)"]
+    for f in ferramentas:
+        guia = GUIA_EQUIPE.get(f.name) or do_ramo.get(f.name) or f.description.strip().splitlines()[0]
+        guia = guia.replace("o cliente", "a pessoa")
+        linhas.append(f"- {f.name}: {guia}")
+    return "\n".join(linhas)
+
+
+TEXTO_RECADO_GESTOR = ("Recado para os clientes (campanha, feirão, evento, aviso): chame registrar_recado. Se não "
+                       "der para entender qual é o recado, pergunte em uma frase curta.")
+TEXTO_RECADO_VENDEDOR = ("Recado para os clientes só o dono ou o gerente deixam. Se pedirem, diga isso com "
+                         "naturalidade.")
+
+
+def montar_prompt_equipe(loja, membro: dict, agora, ferramentas=None) -> str:
+    """Correções 1 (A2): prompt do assistente da equipe (dono, gerente ou vendedor cadastrado escrevendo).
+    Separado do prompt do Léo (prompts/equipe.md); o nome da pessoa vem do cadastro da equipe."""
+    from app.assistente_equipe import onde_ficam_os_numeros, primeiro_nome
+    from app.recados import pode_deixar_recado
     modelo = _ler_arquivo(str(PASTA_PROMPTS / "equipe.md"))
-    hoje = f"{agora.strftime('%d/%m/%Y')} ({DIAS_SEMANA[agora.weekday()]})"
-    return modelo.format(nome=membro.get("nome") or "alguém da equipe",
-                         papel=ROTULOS_EQUIPE.get(membro.get("papel"), membro.get("papel")),
-                         loja=loja.nome, agente=loja.get("nome_agente") or "Léo", hoje=hoje)
+    nome = " ".join(str(membro.get("nome") or "").split()) or "alguém da equipe"
+    corpo = modelo.format(
+        agente=valor_config(loja.config, "nome_agente", "Léo"), loja=loja.nome, nome=nome,
+        primeiro_nome=primeiro_nome(membro) or nome,
+        papel=ROTULOS_EQUIPE.get(membro.get("papel"), membro.get("papel") or "pessoa"),
+        recados=TEXTO_RECADO_GESTOR if pode_deixar_recado(membro) else TEXTO_RECADO_VENDEDOR,
+        onde=onde_ficam_os_numeros(membro))
+    if ferramentas is None:
+        ferramentas = ferramentas_da_equipe(loja, membro)
+    return "\n\n".join([corpo, _dados_da_loja_para_equipe(loja, agora), _guia_da_equipe(loja, ferramentas)])

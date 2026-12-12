@@ -7,9 +7,9 @@
     "dias": 14,
     "dia": 13
   },
-  "inicio": "28/11/2026",
-  "ultimo_dia": "11/12/2026",
-  "periodo": "28/11/2026 a 10/12/2026",
+  "inicio": "29/11/2026",
+  "ultimo_dia": "12/12/2026",
+  "periodo": "29/11/2026 a 11/12/2026",
   "numeros": [
     {
       "rotulo": "Conversas",
@@ -20,8 +20,8 @@
     },
     {
       "rotulo": "Fora do horário",
-      "valor": 1,
-      "texto": "1 conversa(s), 1 mensagem(ns) (33%)",
+      "valor": 3,
+      "texto": "3 conversa(s), 3 mensagem(ns) (100%)",
       "medido": true,
       "fonte": "Mensagens de clientes que chegaram fora do horário de atendimento do cadastro"
     },

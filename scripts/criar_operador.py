@@ -3,6 +3,7 @@
 Na raiz do projeto (ou dentro do Docker: docker compose exec api-operador python scripts/criar_operador.py ...):
   python scripts/criar_operador.py criar "Samuel" samuel@exemplo.com
   python scripts/criar_operador.py nova-senha samuel@exemplo.com
+  python scripts/criar_operador.py listar           (nome e e-mail escondido; nunca a senha)
 
 - A senha é GERADA aqui (forte, 20 caracteres), mostrada UMA vez na tela e nunca gravada em log nem em arquivo.
   Anote num lugar seguro. Perdeu? Rode "nova-senha" (as sessões abertas dessa pessoa caem na hora).
@@ -66,6 +67,24 @@ def nova_senha(email: str, *, senha: str | None = None) -> str:
     return senha
 
 
+def email_escondido(email: str) -> str:
+    """Correções 1 (B9): "samuel@exemplo.com" vira "s***@exemplo.com"."""
+    usuario, _, dominio = (email or "").partition("@")
+    return f"{usuario[:1]}***@{dominio}" if dominio else "***"
+
+
+def listar() -> list[tuple[str, str, bool]]:
+    """Os operadores: (nome, e-mail escondido, ativo). Nunca lê nem mostra senha."""
+    from banco import conectar
+    conexao = conectar()
+    try:
+        linhas = conexao.execute("SELECT nome, email, ativo FROM usuarios WHERE papel = 'operador' "
+                                 "ORDER BY nome, id").fetchall()
+    finally:
+        conexao.close()
+    return [(l["nome"], email_escondido(l["email"]), bool(l["ativo"])) for l in linhas]
+
+
 def _mostrar(senha: str) -> None:
     print("Senha (aparece só agora; anote num lugar seguro):")
     print("    " + senha)
@@ -79,6 +98,13 @@ def main(argv=None) -> int:
             _, senha = criar(args[1], args[2])
             print(f"Operador criado: {args[1]} ({args[2]}). Entre no painel do operador (porta 8503).")
             _mostrar(senha)
+            return 0
+        if args == ["listar"]:
+            operadores = listar()
+            if not operadores:
+                print("Nenhum operador cadastrado.")
+            for nome, email, ativo in operadores:
+                print(f"{nome} · {email}" + ("" if ativo else " · desativado"))
             return 0
         if len(args) == 2 and args[0] == "nova-senha":
             senha = nova_senha(args[1])

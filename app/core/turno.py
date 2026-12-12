@@ -8,7 +8,7 @@ Ordem do turno:
   0. P7: loja em teste? Só número de teste e simulador passam. Os outros:
      silêncio, nada gravado, evento no Registro (porta_fechada)
      L3/L4: quem escreve é da equipe cadastrada desta loja? Não vira lead.
-     Dono ou gestor: MODO EQUIPE (só anota recados). Vendedor: resposta fixa.
+     Correções 1: MODO EQUIPE = assistente da equipe (dono, gerente ou vendedor); recado só dono/gerente.
   1. separa o que aconteceu enquanto o Léo estava fora (vendedor no comando)
   2. grava a mensagem do cliente
   3. vendedor assumiu? -> Léo em silêncio
@@ -72,8 +72,7 @@ from app.naturalidade import parece_robotica
 from app.pedido_parada import registrar_se_pediu_parada
 from app import sombra
 from app.sombra import em_sombra
-from app.recados import (MENSAGEM_SO_DONO, MENSAGEM_SO_RECADOS, membro_da_equipe,
-                         pode_deixar_recado)
+from app.recados import membro_da_equipe
 from app.redis_debounce import acumular_e_esperar
 from app.redis_lock import adquirir_lock_esperando
 from app.segmentos import NomesDoMotorEDosRamos, gancho, ramo_da_loja_id
@@ -850,54 +849,90 @@ def resposta_do_turno(do_turno, ultima) -> str:
 
 
 def _quem_da_equipe(loja_id: int, canal: str, lead_id: str) -> dict | None:
-    """Pessoa da equipe desta loja? Erro ao ler = trata como cliente (atende normal)."""
+    """Pessoa da equipe desta loja? Erro ao ler = trata como cliente (atende normal).
+    Correções 1 (A5): número de teste com "Tratar como cliente durante o teste" ligado = cliente."""
     try:
-        return membro_da_equipe(loja_id, canal, lead_id)
+        membro = membro_da_equipe(loja_id, canal, lead_id)
+        if membro:
+            from app.tratar_como_cliente import ligado_para
+            if ligado_para(loja_id, canal, lead_id):
+                print(f"[Turno][loja {loja_id}] {membro['nome']} é da equipe, mas está sendo tratada como cliente "
+                      "durante o teste.")
+                return None
+        return membro
     except Exception as erro:
         print(f"[Turno][loja {loja_id}] Não consegui ler a equipe ({erro!r}). Segue como cliente.")
         return None
 
 
-_TEM_NUMERO = re.compile(r"\d")
+def _fontes_da_equipe(loja_id: int, texto: str, do_turno) -> list[str]:
+    """De onde um número da resposta à equipe pode ter vindo: a pergunta, as ferramentas do turno e os dados da
+    loja (cadastro e relógio) dos últimos minutos (o prompt foi montado há instantes)."""
+    from datetime import datetime, timedelta
+    from app.core.montagem import _dados_da_loja_para_equipe, fuso_da_loja
+    from app.lojas import carregar_loja
+    fontes = [texto] + [str(m.content) for m in do_turno if isinstance(m, ToolMessage)]
+    try:
+        loja = carregar_loja(loja_id)
+        agora = datetime.now(fuso_da_loja(loja))
+        fontes += [_dados_da_loja_para_equipe(loja, agora - timedelta(minutes=m)) for m in (0, 1, 2)]
+    except Exception:
+        _logger("turno").exception("Não consegui montar os dados da loja para conferir a resposta à equipe.")
+    return fontes
+
+
+def thread_da_equipe(loja_id: int, canal: str, lead_id: str) -> str:
+    """Correções 1: a memória do assistente da equipe é separada da conversa de cliente do mesmo número
+    (o "tratar como cliente durante o teste" não mistura as duas)."""
+    return thread_id(loja_id, canal, lead_id) + ":equipe"
 
 
 def _turno_da_equipe(loja_id: int, canal: str, lead_id: str, texto: str,
                            membro: dict, grafo, inicio: float) -> ResultadoTurno:
-    """L3/L4: equipe escrevendo. Nada vira lead nem conversa de cliente.
-    Dono ou gestor: o Léo só anota recados (registrar_recado). A resposta depois
-    de gravar sai da ferramenta (repete recado e validade). Sem recado gravado e
-    com número na resposta: resposta fixa (o Léo não inventa número do dia)."""
+    """Correções 1 (A2 a A4): alguém da equipe escrevendo conversa com o assistente da equipe. Nada vira lead nem
+    conversa de cliente. Dono ou gerente ainda deixam recados (a resposta depois de gravar sai da ferramenta, que
+    repete recado e validade). Antes da IA: teto da loja e limite por pessoa (texto fixo). Depois: número sem origem
+    vira o texto fixo do painel (o assistente não inventa número do negócio nem passa telefone)."""
+    from app import assistente_equipe as ae
     rotulo = _rotulo(canal, loja_id)
     print(f"\n{rotulo} {membro['nome']} ({membro['papel']}, equipe) disse: {texto_no_console(texto, canal)}")
-    if not pode_deixar_recado(membro):
-        return ResultadoTurno(texto=MENSAGEM_SO_DONO)
+    bloqueio = ae.antes_da_ia(loja_id, membro)
+    if bloqueio:
+        return ResultadoTurno(texto=bloqueio)
     try:
-        resultado = grafo.invoke(
+        resultado = invocar_com_nova_tentativa(
+            grafo,
             {"messages": [HumanMessage(content=texto)], "lead_id": lead_id,
              "loja_id": loja_id, "canal": canal, "equipe": dict(membro), "sombra": False},
-            {"configurable": {"thread_id": thread_id(loja_id, canal, lead_id)}},
-        )
+            {"configurable": {"thread_id": thread_da_equipe(loja_id, canal, lead_id)}}, rotulo)
     except Exception:
         print(f"{rotulo} ERRO no modo equipe:")
         traceback.print_exc()
         registro = registrar_uso(loja_id, None, canal, tipo="erro", latencia_ms=_ms_desde(inicio))
-        return ResultadoTurno(texto=MENSAGEM_ERRO, execucao_id=_id(registro))
+        return ResultadoTurno(texto=ae.texto_falha(membro), execucao_id=_id(registro))
 
     do_turno = mensagens_do_turno(resultado)
     gravados = [str(m.content) for m in do_turno
                 if isinstance(m, ToolMessage) and m.name == "registrar_recado"
                 and not str(m.content).startswith("Erro")]
-    tentou = any(isinstance(m, ToolMessage) and m.name == "registrar_recado" for m in do_turno)
+    midias = []
     if gravados:
         resposta = " ".join(gravados)
     else:
-        resposta = limpar_markdown(extrair_texto(resultado["messages"][-1].content))
-        if not resposta.strip() or (not tentou and _TEM_NUMERO.search(resposta)):
-            resposta = MENSAGEM_SO_RECADOS
-    print(f"{rotulo} Léo responde à equipe: {texto_no_console(resposta, canal)}")
+        resposta = limpar_markdown(extrair_texto(resultado["messages"][-1].content)).strip()
+        if not resposta:
+            resposta = ae.texto_falha(membro)
+        else:
+            resposta, sem_origem = ae.conferir_resposta(resposta, membro, _fontes_da_equipe(loja_id, texto, do_turno))
+            if sem_origem:
+                print(f"{rotulo} GUARDA (equipe): número sem origem na resposta ({len(sem_origem)}); texto fixo.")
+            else:
+                midias = extrair_midias(do_turno)
+    print(f"{rotulo} Assistente responde à equipe: {texto_no_console(resposta, canal)}")
     registro = registrar_uso(loja_id, None, canal, uso_das_mensagens(do_turno), tipo="equipe",
                              ferramentas=ferramentas_usadas(do_turno), latencia_ms=_ms_desde(inicio))
-    return ResultadoTurno(texto=resposta, custo=_custo(registro), execucao_id=_id(registro))
+    ae.contar(loja_id, membro)
+    return ResultadoTurno(texto=resposta, midias=midias, custo=_custo(registro), execucao_id=_id(registro))
 
 
 def turno_resposta_fixa(loja_id: int, canal: str, lead_id: str, registro_cliente: str,
@@ -945,7 +980,6 @@ MENSAGEM_DOCUMENTO = ("Recebi, mas por aqui eu não leio nem guardo documentos. 
                       "marcada uma visita aqui na loja?")                       # M7 V2 (A15): próximo passo
 MENSAGEM_IMAGEM_FALHOU = ("Não consegui ver a foto por aqui. Pode me contar por texto o que ela "
                           "mostra? Também passei para o pessoal da equipe dar uma olhada.")
-MENSAGEM_EQUIPE_SO_TEXTO = "Por aqui eu só anoto recados por texto."
 MOTIVO_DOCUMENTO = "Cliente mandou documento (nenhum dado foi lido nem guardado)."
 MOTIVO_IMAGEM_FALHOU = "Cliente mandou uma foto que não consegui ver."
 MOTIVO_AVALIACAO = "Avaliação: cliente mandou foto do carro."
@@ -1034,9 +1068,9 @@ def _turno_imagem(loja_id: int, canal: str, lead_id: str, imagem: bytes,
     if porta_fechada(loja_id, canal, lead_id):          # P7: nem lê a foto (custo)
         return ResultadoTurno(silenciado=True)
     membro = _quem_da_equipe(loja_id, canal, lead_id)
-    if membro:
-        return ResultadoTurno(texto=MENSAGEM_EQUIPE_SO_TEXTO if pode_deixar_recado(membro)
-                              else MENSAGEM_SO_DONO)
+    if membro:                      # Correções 1: o assistente da equipe lê só texto (a foto não é lida)
+        from app.assistente_equipe import texto_so_texto
+        return ResultadoTurno(texto=texto_so_texto(membro))
     if em_sombra(loja_id):          # L9: não lê a foto (custo) nem guarda o arquivo
         sombra.gravar(loja_id, lead_id, canal, f"[foto] {legenda}".strip(),
                       "(foto não lida no modo sombra)", [])

@@ -158,8 +158,10 @@ def salvar(loja_id: int, slug: str, entrada: Salvar, nivel: str | None = None,
         raise ErroApi("recusado", mensagem=" ".join(erros),
                       campos={c.chave: e.split(":", 1)[-1].strip() for e in erros for c in _campos(slug)
                               if e.startswith(c.rotulo + ":")} or None)
+    aviso = config_tela.aviso_ao_salvar(entrada.valores, mudancas, entrada.confirmar)   # Correções 1 (B7)
     if not mudancas:
-        return {**_visao(loja, slug, nivel), "mensagem": "Nada mudou neste assunto."}
+        saida = {**_visao(loja, slug, nivel), "mensagem": "Nada mudou neste assunto."}
+        return {**saida, "aviso": aviso} if aviso else saida
 
     def gravar(atual):
         # OPa: a versão conferida é a do assunto; a da loja só trava a gravação (relida a cada tentativa)
@@ -177,7 +179,8 @@ def salvar(loja_id: int, slug: str, entrada: Salvar, nivel: str | None = None,
             raise _erro_de_config(erro) from None
     if not mudancas:
         return {**_visao(carregar_loja(loja.id), slug, nivel), "mensagem": "Nada mudou neste assunto."}
-    return {**_visao(carregar_loja(loja.id), slug, nivel), "mensagem": f"{len(mudancas)} valor(es) salvo(s)."}
+    saida = {**_visao(carregar_loja(loja.id), slug, nivel), "mensagem": f"{len(mudancas)} valor(es) salvo(s)."}
+    return {**saida, "aviso": aviso} if aviso else saida
 
 
 @router.post("/lojas/{loja_id}/configuracao/{slug}/desfazer")

@@ -20,14 +20,14 @@
   "cidade": "",
   "no_ar_desde": null,
   "implantacao": {
-    "feitos": 2,
+    "feitos": 3,
     "total": 14,
-    "obrigatorios_faltando": 8,
+    "obrigatorios_faltando": 7,
     "pode_colocar_no_ar": false
   },
   "equipe": {
     "ativos": 2,
-    "recebem_avisos": 0
+    "recebem_avisos": 1
   },
   "canais": [
     {

@@ -161,6 +161,19 @@ def _taxa_a_confirmar(loja, pendente) -> bool:
     return "financiamento.taxa_mensal" in pendente
 
 
+def _equipe(loja_id: int) -> tuple[bool, str]:
+    """Correções 1 (B4): o item Equipe diz o porquê ("4 pessoas cadastradas; falta ligar o Telegram de pelo menos 1")."""
+    pessoas = listar_usuarios(loja_id)
+    com_telegram = sum(1 for u in pessoas if u["contato_telegram"])
+    if not pessoas:
+        return False, "Nenhuma pessoa cadastrada; cadastre quem atende e ligue o Telegram de pelo menos 1."
+    cadastradas = _plural(len(pessoas), "pessoa cadastrada", "pessoas cadastradas")
+    if not com_telegram:
+        return False, f"{cadastradas}; falta ligar o Telegram de pelo menos 1."
+    return True, f"{cadastradas}; " + _plural(com_telegram, "com Telegram ligado (recebe aviso).",
+                                               "com Telegram ligado (recebem aviso).")
+
+
 def _automaticos(loja) -> dict[str, tuple[bool, str]]:
     """(feito, detalhe) de cada item automático."""
     from app.config_tela import chaves_a_confirmar
@@ -169,7 +182,6 @@ def _automaticos(loja) -> dict[str, tuple[bool, str]]:
     identidade += [ROTULOS_CAMPO[c] for c in CHAVES_IDENTIDADE if c in pendente]
     horario = _horario_pendente(loja, pendente)
 
-    equipe = sum(1 for u in listar_usuarios(loja.id) if u["contato_telegram"])
     numeros = len(listar_numeros_de_teste(loja.id))
     documentos = len(listar_documentos(loja.id))
     if loja.segmento != SEGMENTO_COM_ESTOQUE:
@@ -183,7 +195,7 @@ def _automaticos(loja) -> dict[str, tuple[bool, str]]:
         "loja_criada": (True, ""),
         "identidade": _falta(identidade),
         "horario": _falta(horario),
-        "equipe": (equipe > 0, _plural(equipe, "pessoa recebe aviso", "pessoas recebem aviso") + "."),
+        "equipe": _equipe(loja.id),                                                      # Correções 1 (B4)
         "estoque": estoque,
         "canal": (canal, "Canal ativo e chave encontrada." if canal
                   else "Nenhum canal ativo com a chave encontrada no servidor."),

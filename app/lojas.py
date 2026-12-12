@@ -60,6 +60,7 @@ CHAVES_DO_OPERADOR = frozenset({
     "custos.teto_diario_llm",
     # SE6 (10/12/2026): limite de respostas do assistente por cliente (por hora e por dia), só o operador
     "custos.respostas_cliente_hora", "custos.respostas_cliente_dia",
+    "custos.respostas_equipe_dia",                # Correções 1 (A4): assistente da equipe, por pessoa
     "remarketing.limite_mensal", "remarketing.carencia_dias",
     "remarketing.limite_diario_reativacao",
     "remarketing.max_por_dia",                    # RG2: só o operador (o lojista não aumenta o próprio limite)
@@ -148,7 +149,8 @@ PADROES: dict = {
     },
     # SE6 (decisão do Samuel e do analista, 10/12/2026): o teto diário de IA PARA o assistente (US$ 3 por padrão);
     # cada cliente recebe no máximo 30 respostas da IA por hora e 100 por dia.
-    "custos": {"teto_diario_llm": 3.0, "respostas_cliente_hora": 30, "respostas_cliente_dia": 100},
+    "custos": {"teto_diario_llm": 3.0, "respostas_cliente_hora": 30, "respostas_cliente_dia": 100,
+               "respostas_equipe_dia": 50},      # Correções 1 (A4): assistente da equipe, por pessoa
     "envio_real": {"remarketing": False, "pos_venda": False, "reativacao": False},
     "dados": {"retencao_dias": None},            # a definir com o advogado
     # M9 (OP5, D7): na experiência ficam ligados só a cutucada e o 1º toque (clientes reais, sem modo sombra)
@@ -371,6 +373,7 @@ EDITAVEIS: dict[str, Callable] = {
     "custos.teto_diario_llm": _float(0.1, 1_000),
     "custos.respostas_cliente_hora": _int(1, 500),
     "custos.respostas_cliente_dia": _int(1, 5_000),
+    "custos.respostas_equipe_dia": _int(1, 5_000),
     "dados.retencao_dias": _opcional(_int(30, 3650)),
     **{f"modulos.{m}": _bool for m in MODULOS},
     **{f"envio_real.{t}": _bool for t in TIPOS_ENVIO},
@@ -532,6 +535,10 @@ def modulo_ativo(loja: Loja, nome: str) -> bool:
     return bool(loja.config.get("modulos", {}).get(nome, False))
 
 
+# Correções 1 (B7): chaves que, vazias, não contam como confirmadas com a loja (vazio = "a loja não informou").
+SEM_CONFIRMAR_VAZIO = ("endereco",)
+
+
 def pendentes(loja: Loja, papel: str | None = None) -> list[str]:
     """Variáveis ainda no padrão do produto, não confirmadas com o cliente
     (a marca 'padrão, a confirmar' da tela).
@@ -615,7 +622,10 @@ def salvar_config(loja_id: int, mudancas: dict[str, Any], usuario: str,
             except KeyError:
                 antigo = None
             _gravar_chave(custom, chave, valor)
-            confirmados.add(chave)
+            if chave in SEM_CONFIRMAR_VAZIO and not str(valor or "").strip():
+                confirmados.discard(chave)      # Correções 1 (B7): endereço vazio nunca fica "confirmado"
+            else:
+                confirmados.add(chave)
             historico.append((
                 loja_id, usuario, chave,
                 json.dumps(antigo, ensure_ascii=False),

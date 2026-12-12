@@ -149,7 +149,7 @@ def listar_usuarios(loja_id: int, incluir_inativos: bool = False) -> list[dict]:
     conexao = conectar()
     try:
         linhas = conexao.execute(
-            "SELECT id, nome, papel, contato_telegram, contato_whatsapp, ativo, criado_em "
+            "SELECT id, nome, papel, contato_telegram, contato_whatsapp, email, ativo, criado_em "
             f"FROM usuarios WHERE loja_id = ?{filtro} ORDER BY ativo DESC, papel, nome",
             (loja_id,),
         ).fetchall()

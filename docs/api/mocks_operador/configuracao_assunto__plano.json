@@ -204,7 +204,7 @@
       "chave": "remarketing.faixa_inicio",
       "rotulo": "1º toque: começa a partir de (hora)",
       "tipo": "inteiro",
-      "ajuda": "Vale todos os dias, sem depender do horário da loja. Padrão 9.",
+      "ajuda": "Vale todos os dias, sem depender do horário da loja nem do horário de envio. Padrão 9.",
       "padrao": "9",
       "opcoes": [],
       "valor": 9,
@@ -359,6 +359,22 @@
       "nivel": "avancado",
       "personalizado": false,
       "valor_padrao": 100
+    },
+    {
+      "chave": "custos.respostas_equipe_dia",
+      "rotulo": "Respostas do assistente por pessoa da equipe, por dia",
+      "tipo": "inteiro",
+      "ajuda": "Quantas respostas o assistente dá, no dia da loja, a cada pessoa da equipe que conversa com ele (estoque, horário, regras da loja). Passou disso, a pessoa recebe uma mensagem fixa até o dia virar.",
+      "padrao": "50",
+      "opcoes": [],
+      "valor": 50,
+      "exemplo": null,
+      "a_confirmar": false,
+      "so_operador": true,
+      "grupo": "Custos",
+      "nivel": "avancado",
+      "personalizado": false,
+      "valor_padrao": 50
     }
   ],
   "pode_desfazer": true,

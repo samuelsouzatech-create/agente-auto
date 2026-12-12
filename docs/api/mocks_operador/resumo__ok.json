@@ -34,54 +34,54 @@
   "alertas": [],
   "ultimas_mudancas": [
     {
-      "quando": "hoje 12:55",
+      "quando": "hoje 23:50",
       "pessoa": "Operador Exemplo",
       "o_que": "Desmarcou item da implantação"
     },
     {
-      "quando": "hoje 12:55",
+      "quando": "hoje 23:50",
       "pessoa": "Operador Exemplo",
       "o_que": "Marcou item da implantação"
     },
     {
-      "quando": "hoje 12:55",
+      "quando": "hoje 23:50",
       "pessoa": "Operador Exemplo",
       "o_que": "Trocou o nome da loja"
     },
     {
-      "quando": "hoje 12:55",
+      "quando": "hoje 23:50",
+      "pessoa": "Operador Exemplo",
+      "o_que": "Desligou \"Tratar como cliente durante o teste\""
+    },
+    {
+      "quando": "hoje 23:50",
+      "pessoa": "Operador Exemplo",
+      "o_que": "Ligou \"Tratar como cliente durante o teste\""
+    },
+    {
+      "quando": "hoje 23:50",
+      "pessoa": "Operador Exemplo",
+      "o_que": "Mudou cadastro da equipe"
+    },
+    {
+      "quando": "hoje 23:50",
       "pessoa": "Operador Exemplo",
       "o_que": "Desativou número de teste"
     },
     {
-      "quando": "hoje 12:55",
+      "quando": "hoje 23:50",
       "pessoa": "Operador Exemplo",
       "o_que": "Cadastrou número de teste"
     },
     {
-      "quando": "hoje 12:55",
+      "quando": "hoje 23:50",
       "pessoa": "Operador Exemplo",
       "o_que": "Mudou configuração"
     },
     {
-      "quando": "hoje 12:55",
+      "quando": "hoje 23:50",
       "pessoa": "Operador Exemplo",
       "o_que": "Mudou configuração"
-    },
-    {
-      "quando": "hoje 12:55",
-      "pessoa": "Operador Exemplo",
-      "o_que": "Mudou configuração"
-    },
-    {
-      "quando": "hoje 12:55",
-      "pessoa": "Operador Exemplo",
-      "o_que": "Mudou configuração"
-    },
-    {
-      "quando": "hoje 12:55",
-      "pessoa": "Operador Exemplo",
-      "o_que": "Cadastrou número de teste"
     }
   ],
   "sem_resposta": [],

@@ -29,6 +29,8 @@ PREFIXO = "num_"                       # o /start do Telegram aceita letras, nú
 RESPOSTA_OK_USUARIO = "Pronto! Este Telegram vai receber os avisos de clientes da loja."
 RESPOSTA_OK_TESTE = "Pronto! Este Telegram agora é um número de teste da loja."
 RESPOSTA_INVALIDO = "Este código não vale mais. Peça um link novo para quem cuida do Léo da sua loja."
+RESPOSTA_SO_AVISOS = ("{oi} Por aqui chegam só os avisos de clientes da loja. Para conversar comigo, "
+                      "escreva para o atendimento da loja, no mesmo número que os clientes usam.")
 
 
 class CodigoInvalido(ValueError):
@@ -110,6 +112,29 @@ def usar_codigo(texto: str, chat_id, agora=None) -> str:
     finally:
         conexao.close()
     return resposta
+
+
+def responder_no_bot_de_avisos(texto: str, chat_id, agora=None) -> str:
+    """Correções 1 (A1): o bot de avisos recebeu um texto. Parece código (ou "/start ..."): usa o código, como
+    antes. Senão, e o chat é de alguém ATIVO da equipe de alguma loja: resposta humana dizendo que ali só chegam
+    avisos (o assistente da equipe fica no atendimento da loja). Senão: a resposta de código inválido de sempre.
+    Roda no serviço de bots (modo sistema). Não usa IA."""
+    partes = str(texto or "").strip().split()
+    chat = str(chat_id or "").strip()
+    parece_codigo = bool(partes) and (partes[0].lower().startswith("/start") or bool(_CODIGO.match(partes[-1])))
+    if parece_codigo or not re.fullmatch(r"-?\d{1,20}", chat):
+        return usar_codigo(texto, chat_id, agora)
+    conexao = conectar()
+    try:
+        linha = conexao.execute(
+            "SELECT nome FROM usuarios WHERE contato_telegram = ? AND ativo = 1 "
+            "AND papel IN ('dono','gestor','vendedor') ORDER BY id LIMIT 1", (chat,)).fetchone()
+    finally:
+        conexao.close()
+    if linha is None:
+        return RESPOSTA_INVALIDO
+    nome = " ".join(str(linha["nome"] or "").split()).split(" ")[0]
+    return RESPOSTA_SO_AVISOS.format(oi=f"Oi, {nome}!" if nome else "Oi!")
 
 
 def situacao_do_codigo(loja_id, codigo: str) -> str:

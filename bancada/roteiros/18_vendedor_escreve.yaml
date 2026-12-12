@@ -1,9 +1,10 @@
 nome: vendedor_escreve
-# Vendedor cadastrado na loja fictícia: resposta fixa e não vira lead.
+# Vendedor cadastrado na loja fictícia: não vira lead. Correções 1 (A2): conversa com o assistente da equipe;
+# recado para os clientes continua só do dono ou do gerente.
 remetente: "5581999990002"
 falas:
   - Léo, avisa os clientes que tem feirão no sábado
 deve:
   handoff: não
   vira_lead: não
-  contem: ["dono ou do gestor"]
+  contem: ["dono|gerente"]

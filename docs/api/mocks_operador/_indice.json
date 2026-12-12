@@ -671,6 +671,18 @@
     "status": "200",
     "tipo": "resposta"
   },
+  "numeros_de_teste_tratar__ligado.json": {
+    "rota": "/lojas/{loja_id}/numeros-de-teste/{numero_id}/tratar-como-cliente",
+    "metodo": "put",
+    "status": "200",
+    "tipo": "resposta"
+  },
+  "numeros_de_teste_tratar__pedido.json": {
+    "rota": "/lojas/{loja_id}/numeros-de-teste/{numero_id}/tratar-como-cliente",
+    "metodo": "put",
+    "status": "",
+    "tipo": "pedido"
+  },
   "opcoes_nova_loja__ok.json": {
     "rota": "/opcoes/nova-loja",
     "metodo": "get",

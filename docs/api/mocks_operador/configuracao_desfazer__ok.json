@@ -7,9 +7,9 @@
   "aviso_avancado": "Decisão de produto; mude só com motivo.",
   "ultima_alteracao": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 12:55"
+    "quando": "hoje 23:50"
   },
-  "a_confirmar": 0,
+  "a_confirmar": 1,
   "campos": [
     {
       "chave": "nome_agente",
@@ -52,7 +52,7 @@
       "opcoes": [],
       "valor": "",
       "exemplo": null,
-      "a_confirmar": false,
+      "a_confirmar": true,
       "so_operador": false,
       "grupo": "Identidade",
       "nivel": "essencial",
@@ -124,7 +124,7 @@
   "pode_desfazer": true,
   "desfazer": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 12:55",
+    "quando": "hoje 23:50",
     "itens": [
       {
         "rotulo": "Nome do agente",

@@ -167,10 +167,23 @@ def preparar(dados: bytes) -> bytes:
 
 # ------------------------------------------------------------ guardar, ler, apagar
 
+MSG_REPETIDA = "Esta foto já está neste carro."          # Correções 1 (B1)
+
+
+def resumo(pronta: bytes) -> str:
+    """Correções 1 (B1): a "impressão digital" da foto JÁ preparada (o preparo é o mesmo para o mesmo arquivo)."""
+    import hashlib
+    return hashlib.sha256(pronta).hexdigest()
+
+
 def guardar(loja_id: int, dados: bytes) -> str:
     """Prepara e guarda no depósito. Devolve a referência para gravar no carro."""
+    return guardar_preparada(loja_id, preparar(dados))
+
+
+def guardar_preparada(loja_id: int, pronta: bytes) -> str:
+    """Guarda no depósito uma foto que JÁ passou por preparar() (o preparo único continua um só)."""
     loja = exigir_loja(loja_id)
-    pronta = preparar(dados)
     nome = secrets.token_urlsafe(24) + ".jpg"
     try:
         _deposito.deposito().guardar(f"loja-{loja}/{nome}", pronta)
