@@ -74,10 +74,10 @@
       "titulo": "Equipe",
       "descricao": "Cadastrar quem atende, descobrir o número do Telegram de cada um e gerar o link de senha.",
       "onde": "configuracao/equipe",
-      "completo": false,
-      "tudo_feito": false,
-      "situacao": "falta",
-      "situacao_rotulo": "Falta",
+      "completo": true,
+      "tudo_feito": true,
+      "situacao": "feito",
+      "situacao_rotulo": "Feito",
       "itens": [
         {
           "chave": "equipe",
@@ -86,8 +86,8 @@
           "nivel": "obrigatorio",
           "nivel_rotulo": "Obrigatório",
           "ajuda": "Ao menos uma pessoa ativa que recebe aviso (com Telegram), em Configuração > Equipe (botão \"Descobrir o número do Telegram\").",
-          "feito": false,
-          "detalhe": "0 pessoas recebem aviso.",
+          "feito": true,
+          "detalhe": "1 pessoa recebe aviso.",
           "marcado_por": null,
           "marcado_em": null,
           "observacao": null
@@ -305,7 +305,7 @@
   "faltando": [],
   "pode_colocar_no_ar": true,
   "proximo": "dados",
-  "feitos": 2,
+  "feitos": 3,
   "total": 14,
   "opcoes_no_ar": [
     {

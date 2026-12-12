@@ -209,6 +209,10 @@ CAMPOS: tuple[Campo, ...] = (
           "a responder esse cliente quando a hora virar.", dono="operador"),
     Campo("custos.respostas_cliente_dia", "Respostas do assistente por cliente, por dia", "inteiro", "Custos",
           "O mesmo limite, contado no dia da loja.", dono="operador"),
+    Campo("custos.respostas_equipe_dia", "Respostas do assistente por pessoa da equipe, por dia", "inteiro",
+          "Custos", "Quantas respostas o assistente dá, no dia da loja, a cada pessoa da equipe que conversa com ele "
+          "(estoque, horário, regras da loja). Passou disso, a pessoa recebe uma mensagem fixa até o dia virar.",
+          dono="operador"),
     Campo("experiencia.dias_padrao", "Dias da experiência", "inteiro", "Experiência",
           "Quantos dias vale o período de experiência quando ele começa. Entre 1 e 90.", dono="operador"),
     Campo("experiencia.cutucada", "Cutucada durante a experiência", "sim_nao", "Experiência",
@@ -335,6 +339,7 @@ NIVEL_DO_CAMPO: dict[str, str] = {
     "custos.teto_diario_llm": AVANCADO,           # M10 OB5 (09/12/2026): teto diário de IA
     "custos.respostas_cliente_hora": AVANCADO,    # SE6: limite por cliente (30 por hora)
     "custos.respostas_cliente_dia": AVANCADO,     # SE6: limite por cliente (100 por dia)
+    "custos.respostas_equipe_dia": AVANCADO,      # Correções 1 (A4): assistente da equipe (50 por dia)
     "dados.retencao_dias": AVANCADO,              # M10 OB5 (09/12/2026): retenção de dados
     # --- Experiência
     "experiencia.dias_padrao": ESSENCIAL,

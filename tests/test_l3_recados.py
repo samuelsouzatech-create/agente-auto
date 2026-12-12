@@ -181,13 +181,14 @@ def test_prompt_do_cliente_tem_so_os_recados_da_propria_loja(duas_lojas):
 
 
 def test_prompt_do_modo_equipe():
+    """Correções 1: o prompt do modo equipe virou o do assistente da equipe (tests/test_cr1_equipe.py)."""
     from app.core.montagem import montar_prompt_equipe
     _loja(LOJA_A)
     texto = montar_prompt_equipe(lojas.carregar_loja(LOJA_A), {"nome": "Carlos", "papel": "dono"},
                                  datetime(2026, 11, 17, 10, 0))
-    assert "Carlos, dono da loja Loja 1" in texto and "registrar_recado" in texto
-    assert "17/11/2026 (terça-feira)" in texto
-    assert "Por aqui eu só anoto recados; os números ficam no painel." in texto
+    assert "Carlos, dono da loja" in texto and "registrar_recado" in texto
+    assert "AGORA: 17/11/2026, terça-feira, 10:00" in texto
+    assert "só anoto recados" not in texto
 
 
 # ------------------------------------------------------------- a ferramenta
@@ -261,9 +262,10 @@ def test_gestor_tambem_deixa_recado(duas_lojas):
 
 
 def test_dono_pede_numero_do_dia_nao_recebe_numero_inventado(duas_lojas):
+    """Correções 1: número sem origem vira o texto do painel (antes: "só anoto recados")."""
     r = _turno(LOJA_A, DONO_A, "quantos clientes vieram hoje?",
                GrafoFalso(lambda e: [AIMessage(content="Hoje vieram 12 clientes!")]))
-    assert r.texto == rc.MENSAGEM_SO_RECADOS
+    assert "12" not in r.texto and "painel" in r.texto
     assert _ler("SELECT id FROM recados") == [] and _mensagens(DONO_A) == []
 
 
@@ -273,10 +275,12 @@ def test_dono_recebe_a_pergunta_do_modelo_quando_nao_tem_numero(duas_lojas):
     assert r.texto == "Claro! Qual é o recado?"
 
 
-def test_vendedor_cadastrado_recebe_resposta_fixa_sem_ia(duas_lojas):
-    grafo = GrafoFalso(lambda e: pytest.fail("vendedor não chama a IA"))
+def test_vendedor_cadastrado_conversa_mas_nao_vira_cliente(duas_lojas):
+    """Correções 1: o vendedor também conversa com o assistente da equipe (antes: frase fixa sem IA)."""
+    grafo = GrafoFalso(lambda e: [AIMessage(content="Oi, Vitor! Recado para os clientes só o dono ou o gerente "
+                                                     "deixam.")])
     r = _turno(LOJA_A, VENDEDOR_A, "Léo, avisa que tem feirão sábado", grafo)
-    assert r.texto == rc.MENSAGEM_SO_DONO and "dono ou do gestor" in r.texto
+    assert grafo.entradas[0]["equipe"]["papel"] == "vendedor" and "só o dono ou o gerente" in r.texto
     assert _mensagens(VENDEDOR_A) == [] and _ler("SELECT id FROM recados") == []
 
 

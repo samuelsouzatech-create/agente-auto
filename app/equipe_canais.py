@@ -233,8 +233,30 @@ def numeros_de_teste_da_loja(loja_id) -> list[dict]:
         if n["tipo_de_canal"] == "whatsapp":
             numero = formatar_telefone_br(numero) or numero
         partes = [nome_do_canal(n["tipo_de_canal"]), numero] + ([n["nome"]] if n["nome"] else [])
-        saida.append({"id": n["id"], "texto": " · ".join(partes)})
+        item = {"id": n["id"], "texto": " · ".join(partes)}
+        item.update(_equipe_do_numero(loja_id, n))           # Correções 1 (A5)
+        saida.append(item)
     return saida
+
+
+def _equipe_do_numero(loja_id, n: dict) -> dict:
+    """Correções 1 (A5): o número de teste é de alguém da equipe? Então mostra o aviso e a opção "Tratar como
+    cliente durante o teste" (com até quando vale, no fuso da loja). Erro ao ler: como se não fosse da equipe."""
+    from app import tratar_como_cliente as tc
+    from app.apresentacao import horario_para_tela
+    try:
+        pessoa = tc.pessoa_da_equipe(loja_id, n["tipo_de_canal"], n["id_externo"])
+    except Exception:
+        return {}
+    if pessoa is None:
+        return {}
+    ligado = tc.ligado_para(loja_id, n["tipo_de_canal"], n["id_externo"])
+    extra = {"pessoa_da_equipe": pessoa["nome"], "aviso_equipe": tc.TEXTO_AVISO,
+             "tratar_como_cliente": ligado}
+    if ligado:
+        extra["tratar_como_cliente_ate"] = ("Tratada como cliente até "
+                                            + horario_para_tela(carregar_loja(loja_id), n["cliente_ate"]))
+    return extra
 
 
 # ------------------------------------------------------------ Registro

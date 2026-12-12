@@ -12,26 +12,26 @@
     "estado": "humano_assumiu",
     "estado_rotulo": "Com vendedor",
     "vendedor": "Operador Exemplo",
-    "ultima": "hoje 12:55"
+    "ultima": "hoje 23:17"
   },
   "mensagens": [
     {
       "de": "cliente",
       "autor": "",
       "texto": "Oi, o Onix ainda está disponível?",
-      "quando": "hoje 12:55"
+      "quando": "hoje 23:17"
     },
     {
       "de": "agente",
       "autor": "",
       "texto": "Está sim! Quer agendar uma visita?",
-      "quando": "hoje 12:55"
+      "quando": "hoje 23:17"
     },
     {
       "de": "vendedor",
       "autor": "Operador Exemplo",
       "texto": "Pode vir amanhã às 10h.",
-      "quando": "hoje 12:55"
+      "quando": "hoje 23:17"
     }
   ],
   "cartao": {
@@ -72,6 +72,6 @@
       "rotulo": "Financiado"
     }
   ],
-  "hoje": "2026-12-10",
+  "hoje": "2026-12-11",
   "mensagem": "Mensagem enviada."
 }

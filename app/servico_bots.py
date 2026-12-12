@@ -180,16 +180,17 @@ class BotDoTelegram:
 async def responder_codigo(texto: str, chat_id) -> str:
     """O bot de avisos recebeu uma mensagem: tenta usar o código (no modo sistema, fora do laço)."""
     from app.ator import como_sistema
-    from app.codigos_telegram import usar_codigo
+    from app.codigos_telegram import responder_no_bot_de_avisos
 
     def _usar():
         with como_sistema("Serviço de bots", "webhook"):
-            return usar_codigo(texto, chat_id)
+            return responder_no_bot_de_avisos(texto, chat_id)
     return await asyncio.to_thread(_usar)
 
 
 class BotDeAvisos(BotDoTelegram):
-    """O bot de avisos só escuta os códigos do "Descobrir meu número"."""
+    """O bot de avisos só escuta os códigos do "Descobrir meu número" (Correções 1: texto que não é código, de
+    alguém da equipe, recebe uma resposta humana dizendo que ali só chegam avisos)."""
 
     def __init__(self, token: str):
         from telegram.ext import Application, MessageHandler, filters

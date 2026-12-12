@@ -111,6 +111,24 @@ CAMPOS_DO_PROMPT = {
         "agora.strftime('%d/%m/%Y %H:%M')": (SISTEMA, "relógio"),
         "DIAS_SEMANA[agora.weekday()]": (SISTEMA, "relógio"),
     },
+    # Correções 1 (A2): assistente da equipe (prompt próprio, prompts/equipe.md preenchido com .format: agente e
+    # loja do cadastro, nome e papel da pessoa do cadastro da equipe, textos fixos do código). O texto da pessoa
+    # vai só como mensagem da conversa.
+    "app.core.montagem.montar_prompt_equipe": {},
+    "app.core.montagem._dados_da_loja_para_equipe": {
+        "loja.nome": ("operador", "cadastro"),
+        "cidade": (LOJA, "validador de config"),
+        "endereco": (LOJA, "validador de config"),
+        "horario": (SISTEMA, "calculado do cadastro (app/relogio.py)"),
+        "status_agora(vista, agora)": (SISTEMA, "calculado (app/relogio.py)"),
+        "agora.strftime('%d/%m/%Y')": (SISTEMA, "relógio"),
+        "DIAS_SEMANA[agora.weekday()]": (SISTEMA, "relógio"),
+        "agora.strftime('%H:%M')": (SISTEMA, "relógio"),
+    },
+    "app.core.montagem._guia_da_equipe": {
+        "f.name": (SISTEMA, "nome fixo da ferramenta"),
+        "guia": (SISTEMA, "descrição fixa da ferramenta"),
+    },
     "app.jobs.remarketing._prompt_redator": {
         "agente": (LOJA, "validador de config"),
         "loja.nome": ("operador", "cadastro"),

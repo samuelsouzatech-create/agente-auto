@@ -154,6 +154,10 @@ def _por_acao(item: dict) -> str:
         return _generico({k: v for k, v in d.items() if k != "origem"})
     if acao == "numero_telegram_descoberto":
         return "Número de teste confirmado pelo código"
+    if acao == "tratar_como_cliente_ligar":
+        return " · ".join(x for x in (str(d.get("pessoa") or ""), "por 24 h") if x)
+    if acao in ("tratar_como_cliente_desligar", "tratar_como_cliente_venceu"):
+        return "Volta a ser tratada como equipe"
     if acao == "reativar_contato":
         return "O cliente pode voltar a receber mensagens"
     if acao == "experiencia_iniciar":

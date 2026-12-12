@@ -359,6 +359,22 @@
       "nivel": "avancado",
       "personalizado": false,
       "valor_padrao": 100
+    },
+    {
+      "chave": "custos.respostas_equipe_dia",
+      "rotulo": "Respostas do assistente por pessoa da equipe, por dia",
+      "tipo": "inteiro",
+      "ajuda": "Quantas respostas o assistente dá, no dia da loja, a cada pessoa da equipe que conversa com ele (estoque, horário, regras da loja). Passou disso, a pessoa recebe uma mensagem fixa até o dia virar.",
+      "padrao": "50",
+      "opcoes": [],
+      "valor": 50,
+      "exemplo": null,
+      "a_confirmar": false,
+      "so_operador": true,
+      "grupo": "Custos",
+      "nivel": "avancado",
+      "personalizado": false,
+      "valor_padrao": 50
     }
   ],
   "pode_desfazer": true,

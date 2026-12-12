@@ -127,11 +127,11 @@
   ],
   "ultima_alteracao": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 12:55"
+    "quando": "hoje 23:17"
   },
   "desfazer": {
     "quem": "Operador Exemplo",
-    "quando": "hoje 12:55",
+    "quando": "hoje 23:17",
     "texto": "Chevrolet Onix LT 2021 (Preço: R$ 69.900,00 → R$ 67.900,00). Desfazer devolve como estava"
   },
   "ultima_importacao": null

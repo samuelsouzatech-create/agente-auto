@@ -9,9 +9,10 @@ pelo modelo: mesmo que o modelo tente passar outros, são sobrescritos.
 Bloco 7A: o prompt também conhece o MOMENTO da conversa (primeiro contato,
 vendedor a caminho), lido do banco a cada mensagem.
 
-L3/L4: estado["equipe"] preenchido (dono ou gestor cadastrado escrevendo) =
-MODO EQUIPE: outro prompt e só a ferramenta registrar_recado. Cliente recebe os
-recados ativos da loja no prompt.
+L3/L4: estado["equipe"] preenchido (alguém da equipe cadastrada escrevendo) =
+MODO EQUIPE: outro prompt (prompts/equipe.md) e as ferramentas do assistente da equipe
+(Correções 1: estoque, conhecimento, fotos; registrar_recado só para dono/gerente).
+Cliente recebe os recados ativos da loja no prompt.
 """
 import contextlib
 import re
@@ -40,7 +41,7 @@ from app.relogio import dia_local
 from app.retomada import retomada_recente
 from app.core.montagem import (
     FERRAMENTAS_EQUIPE, TODAS_AS_FERRAMENTAS, ferramentas_da_loja, montar_prompt,
-    montar_prompt_equipe, fuso_da_loja,
+    montar_prompt_equipe, ferramentas_da_equipe, fuso_da_loja,
 )
 
 
@@ -78,7 +79,7 @@ class EstadoConversa(TypedDict):
     lead_id: str
     loja_id: int
     canal: str
-    equipe: dict      # L3/L4: vazio = cliente; preenchido = dono ou gestor (modo equipe)
+    equipe: dict      # L3/L4: vazio = cliente; preenchido = pessoa da equipe (modo equipe)
     sombra: bool      # L9: loja em modo sombra (ferramenta que grava não executa)
     vendedor_sumido: bool   # M7 V3: o vendedor não respondeu; o Léo responde só o básico
 
@@ -165,8 +166,9 @@ def no_agente(estado: EstadoConversa):
     loja_id, loja = _loja_do_estado(estado)
     if estado.get("equipe"):
         agora = datetime.now(fuso_da_loja(loja))
-        prompt = montar_prompt_equipe(loja, estado["equipe"], agora)
-        resposta = _modelo_com(FERRAMENTAS_EQUIPE).invoke([("system", prompt)] + estado["messages"])
+        ferramentas_equipe = ferramentas_da_equipe(loja, estado["equipe"])        # Correções 1 (A2)
+        prompt = montar_prompt_equipe(loja, estado["equipe"], agora, ferramentas_equipe)
+        resposta = _modelo_com(ferramentas_equipe).invoke([("system", prompt)] + estado["messages"])
         return {"messages": [resposta]}
     momento = _momento_da_conversa(estado, loja_id)
     ferramentas_loja = _so_o_basico(estado, ferramentas_da_loja(loja, em_espera=momento["em_espera"]))
@@ -190,8 +192,8 @@ def no_ferramentas(estado: EstadoConversa):
     canal = estado.get("canal", "") or ""
     loja_id, loja = _loja_do_estado(estado)
     equipe = estado.get("equipe") or {}
-    if equipe:      # L3/L4: modo equipe só tem registrar_recado
-        permitidas = {f.name: f for f in FERRAMENTAS_EQUIPE}
+    if equipe:      # Correções 1 (A2): as ferramentas do assistente da equipe (pelo papel)
+        permitidas = {f.name: f for f in ferramentas_da_equipe(loja, equipe)}
     else:
         momento = _momento_da_conversa(estado, loja_id)
         permitidas = {f.name: f for f in _so_o_basico(estado, ferramentas_da_loja(

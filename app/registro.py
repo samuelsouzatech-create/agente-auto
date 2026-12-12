@@ -133,6 +133,13 @@ ACOES_RELEVANTES.update({
     "desativar_numero_teste": "app.estado_loja.desativar_numero_de_teste",
 })
 
+# Correções 1 (A5): "Tratar como cliente durante o teste" (o "venceu" é do relógio).
+ACOES_RELEVANTES.update({
+    "tratar_como_cliente_ligar": "app.tratar_como_cliente.ligar",
+    "tratar_como_cliente_desligar": "app.tratar_como_cliente.desligar",
+    "tratar_como_cliente_venceu": "app.tratar_como_cliente.vencer_os_passados",
+})
+
 
 # S4c: Estoque e Conhecimento.
 ACOES_RELEVANTES.update({

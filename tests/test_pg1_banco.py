@@ -98,7 +98,8 @@ def test_base_tem_as_mesmas_tabelas_e_colunas_do_sqlite_v20():
                 "estoque": ("codigo_loja", "final_placa",          # M8 (ES1): migração 30 (importar estoque)
                             "ficha", "vendido_na_loja_em", "vendido_na_loja_motivo",
                             "vendido_na_loja_por"),                # M8 (ES2): migração 31
-                "vendas": ("veio_do_leo",)}                        # M10 (OB4): migração 34
+                "vendas": ("veio_do_leo",),                        # M10 (OB4): migração 34
+                "numeros_de_teste": ("cliente_ate",)}              # Correções 1 (A5): migração 36
     mig22 = {"cofre_credenciais"}      # SE2 (Maratona Segurança): só acrescenta a tabela do cofre
     mig25 = {"remarketing_cutucadas"}  # RG3b (Maratona 5): só acrescenta a tabela da cutucada
     mig29 = {"codigos_telegram", "bots_ouvindo"}   # M7 (IM): só acrescenta as duas tabelas

@@ -25,9 +25,6 @@ LIMITE_DIAS = 180
 MAX_TEXTO = 300
 DIAS_CURTOS = ("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")
 
-MENSAGEM_SO_DONO = ("Oi! Por aqui eu só anoto recados do dono ou do gestor da loja. "
-                    "Se tiver um aviso para os clientes, peça para um deles me mandar.")
-MENSAGEM_SO_RECADOS = "Por aqui eu só anoto recados; os números ficam no painel."
 
 _CONDICAO = re.compile(
     r"\b(preco|precos|valor|r\$|desconto|descontos|abatimento|entrada|taxa|taxas|juros|"

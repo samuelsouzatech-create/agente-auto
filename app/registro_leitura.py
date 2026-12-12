@@ -353,5 +353,8 @@ ROTULOS.update({
     "apagar_carro": "Apagou um carro (importação)",
     "importar_estoque": "Importou o estoque",
     "numero_telegram_descoberto": "Ligou um número de teste no Telegram",
+    "tratar_como_cliente_ligar": "Ligou \"Tratar como cliente durante o teste\"",
+    "tratar_como_cliente_desligar": "Desligou \"Tratar como cliente durante o teste\"",
+    "tratar_como_cliente_venceu": "\"Tratar como cliente durante o teste\" venceu (24 h)",
     "reativar_contato": "Reativou o contato do cliente",
 })

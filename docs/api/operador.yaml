@@ -542,6 +542,25 @@ paths:
         "401": {$ref: "#/components/responses/NaoAutenticado"}
         "403": {$ref: "#/components/responses/CsrfInvalido"}
         "404": {$ref: "#/components/responses/NaoEncontrado"}
+  /lojas/{loja_id}/numeros-de-teste/{numero_id}/tratar-como-cliente:
+    parameters:
+      - {$ref: "#/components/parameters/LojaId"}
+      - {name: numero_id, in: path, required: true, schema: {type: integer}}
+    put:
+      tags: [Equipe e canais]
+      summary: Tratar como cliente durante o teste (número de teste que é de alguém da equipe; vence em 24 h)
+      parameters: [{$ref: "#/components/parameters/Csrf"}]
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: "#/components/schemas/Ligado"}}}
+      responses:
+        "200":
+          description: Feito.
+          content: {application/json: {schema: {$ref: "#/components/schemas/Canais"}}}
+        "401": {$ref: "#/components/responses/NaoAutenticado"}
+        "403": {$ref: "#/components/responses/CsrfInvalido"}
+        "404": {$ref: "#/components/responses/NaoEncontrado"}
+        "422": {$ref: "#/components/responses/Recusado"}
   /lojas/{loja_id}/numeros-de-teste/telegram:
     parameters: [{$ref: "#/components/parameters/LojaId"}]
     post:
@@ -2405,7 +2424,17 @@ components:
             properties:
               id: {type: integer}
               texto: {type: string}
+              pessoa_da_equipe: {type: string, description: "Correções 1 (A5): o número é desta pessoa da equipe."}
+              aviso_equipe: {type: string, description: "Esta pessoa é da equipe e será tratada como equipe."}
+              tratar_como_cliente: {type: boolean, description: "Tratar como cliente durante o teste (24 h)."}
+              tratar_como_cliente_ate: {type: string, description: "Até quando, no fuso da loja (texto pronto)."}
         mensagem: {type: string}
+    Ligado:
+      type: object
+      required: [ligado]
+      additionalProperties: false
+      properties:
+        ligado: {type: boolean}
     CanalNovo:
       type: object
       required: [tipo, identificador]

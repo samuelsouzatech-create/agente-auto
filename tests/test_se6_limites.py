@@ -307,7 +307,7 @@ def test_gasto_de_ontem_nao_conta(relogio_parado, cambio):
 def test_migracao_35_cria_a_configuracao_do_sistema():
     c = banco.conectar()
     try:
-        assert banco.versao_schema(c) == banco.VERSAO_SCHEMA == 35
+        assert banco.versao_schema(c) == banco.VERSAO_SCHEMA >= 35          # Correções 1: a 36 veio depois
         colunas = {l[0] for l in c.execute(
             "SELECT column_name FROM information_schema.columns WHERE table_schema = current_schema() "
             "AND table_name = 'config_sistema'")}

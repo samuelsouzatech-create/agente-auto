@@ -245,6 +245,31 @@ def desativar_numero(loja_id: int, numero_id: int, sessao: dict = Depends(exigir
     return {**_canais(loja), "mensagem": "Número de teste desativado."}
 
 
+class Ligado(EntradaEstrita):
+    ligado: bool
+
+
+@router.put("/lojas/{loja_id}/numeros-de-teste/{numero_id}/tratar-como-cliente")
+def tratar_como_cliente(loja_id: int, numero_id: int, entrada: Ligado, sessao: dict = Depends(exigir_csrf)):
+    """Correções 1 (A5): número de teste que é de alguém da equipe pode ser tratado como cliente por 24 h."""
+    from app import tratar_como_cliente as tc
+    loja = loja_do_endereco(loja_id)
+    if numero_id not in {n["id"] for n in equipe_canais.numeros_de_teste_da_loja(loja.id)}:
+        raise ErroApi("nao_encontrado", mensagem="Número de teste não encontrado nesta loja.")
+    with ator(sessao):
+        try:
+            if entrada.ligado:
+                tc.ligar(loja.id, numero_id)
+                mensagem = ("Pronto: por 24 h esta pessoa conversa com o assistente como cliente. Os avisos da "
+                            "equipe continuam chegando para ela.")
+            else:
+                tc.desligar(loja.id, numero_id)
+                mensagem = "Pronto: esta pessoa volta a ser tratada como equipe."
+        except (tc.NaoPode, SoOperador) as erro:
+            raise recusado(erro) from None
+    return {**_canais(loja), "mensagem": mensagem}
+
+
 @router.post("/lojas/{loja_id}/numeros-de-teste/telegram")
 def telegram_de_teste(loja_id: int, entrada: NomeOpcional, sessao: dict = Depends(exigir_csrf)):
     loja = loja_do_endereco(loja_id)

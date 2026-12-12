@@ -214,10 +214,9 @@ def test_ler_imagem_nunca_quebra(monkeypatch):
 
 
 def test_dono_mandando_foto_nao_gasta_leitura(duas_lojas):
-    from app.core.turno import MENSAGEM_EQUIPE_SO_TEXTO
     ler = leitor(CARRO, "x")
     r = _foto(LOJA_A, ler, lead="5581999990001")
-    assert r.texto == MENSAGEM_EQUIPE_SO_TEXTO and ler.chamadas == []
+    assert "só mensagem de texto" in r.texto and ler.chamadas == []         # Correções 1
     assert _mensagens("5581999990001") == []
 
 

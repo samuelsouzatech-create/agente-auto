@@ -122,6 +122,14 @@ def test_gerar(monkeypatch):
     outro = [n["id"] for n in c.get(L + "/canais").json()["numeros_de_teste"] if n["id"] != num_id][0]
     guardar("numeros_de_teste__desativado", "/lojas/{loja_id}/numeros-de-teste/{numero_id}", "delete",
             c.delete(f"{L}/numeros-de-teste/{outro}", headers=h))
+    # Correções 1 (A5): o número de teste é também da Ana (equipe): aviso e "Tratar como cliente durante o teste"
+    versao_ana = next(p for p in c.get(L + "/equipe").json()["pessoas"] if p["id"] == ana["id"])["versao"]
+    c.put(f"{L}/equipe/{ana['id']}", json={**editada, "telegram": "123456789", "versao": versao_ana}, headers=h)
+    pedido("numeros_de_teste_tratar__pedido", "/lojas/{loja_id}/numeros-de-teste/{numero_id}/tratar-como-cliente",
+           "put", {"ligado": True})
+    guardar("numeros_de_teste_tratar__ligado", "/lojas/{loja_id}/numeros-de-teste/{numero_id}/tratar-como-cliente",
+            "put", c.put(f"{L}/numeros-de-teste/{num_id}/tratar-como-cliente", json={"ligado": True}, headers=h))
+    c.put(f"{L}/numeros-de-teste/{num_id}/tratar-como-cliente", json={"ligado": False}, headers=h)
 
     # configuração
     guardar("configuracao__ok", "/lojas/{loja_id}/configuracao", "get", c.get(L + "/configuracao"))
