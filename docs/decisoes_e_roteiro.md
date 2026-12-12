@@ -551,3 +551,10 @@ Cada bloco anota aqui, em 1 ou 2 linhas, o que mudou nas decisões (ou "nada mud
   continuam (faixa do 1º toque e horário de envio dos outros envios): só os rótulos ficaram claros; juntar é decisão
   em aberto. (5) Desfazer do Estoque desfaz o envio de fotos em massa inteiro (todos os lotes); foto repetida no
   mesmo carro é recusada.
+- 12/12/2026, Merge do Correções 1 (validado pelo analista): merge `7acec75` na `main`, tag `agente-cr1` (suíte
+  4169 passed, e2e 18 passed); leo-painel-web `fa0bbed`, tag `painel-v2.2`. Decisões das 7 perguntas: (1) os dois
+  horários das mensagens automáticas ficam como estão; (2) pós-venda vale para as réguas novas, com frase na tela;
+  (3) loja que entrou como cliente não volta para experiência (certo); (4) robô de avisos sem IA aceito, a frase cita
+  o @usuário do robô da loja; (5) limpeza dos arquivos de foto desfeitos vai para o HS0; (6) "Tudo bem?" repetido:
+  corrigir; (7) taxa "1,99" na API: corrigir. (2), (4), (6) e (7) entram no SE7 (B14). Banco v36; próxima migração
+  livre: 37.

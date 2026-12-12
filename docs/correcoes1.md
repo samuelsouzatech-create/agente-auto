@@ -307,3 +307,20 @@ aparecem como "•••".
    ("could not convert string to float"). A tela usa campo numérico, então o operador não vê.
 
 Migração usada: **36**. Próxima livre: **37**.
+
+## Fechamento do merge (12/12/2026)
+
+Merge `7acec75` na `main` (agente-auto, tag `agente-cr1`; suíte 4169 passed, e2e 18 passed) e `fa0bbed` no
+leo-painel-web (tag `painel-v2.2`, porque a `painel-v2.1` já existia no SE6 e não foi mexida; 179 testes, os dois
+builds). Docker subiu da `main`: 12 peças healthy, banco v36, relógio sem reiniciar por 3 min, contagens iguais ao
+backup `leo_2026-12-12_155422.dump.cifrado`.
+
+Decisões do analista sobre as 7 perguntas:
+
+1. Os dois horários das mensagens automáticas ficam como estão (só os rótulos claros).
+2. As mudanças de pós-venda valem para as réguas novas, com a frase na tela: "Vale para as próximas réguas." (SE7, B14).
+3. Loja que entrou como cliente não volta para experiência: está certo.
+4. Robô de avisos sem IA está aceito; a frase cita o @usuário do robô da loja (SE7, B14).
+5. Limpeza dos arquivos de foto desfeitos vai para o HS0.
+6. "Tudo bem?" repetido no assistente da equipe: corrigir (SE7, B14).
+7. Taxa "1,99" na API: corrigir (SE7, B14).
